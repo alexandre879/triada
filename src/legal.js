@@ -11,7 +11,7 @@ export const TERMS = {
     sections: [
       { h: 'გამყიდველი', p: ['საიტზე წარმოდგენილ ნაწარმს ამზადებს და ყიდის ტრიადა — ქართული ტყავის სახელოსნო.'] },
       { h: 'შეკვეთა', p: ['შეკვეთა განთავსებულად ითვლება საიტზე დადასტურების შემდეგ; შეკვეთის ნომერს ეკრანზე ნახავთ.', 'ჩვენი გუნდი დაგიკავშირდებათ შეკვეთის დასადასტურებლად. ნივთის ხელმიუწვდომლობის შემთხვევაში შეგატყობინებთ და შემოგთავაზებთ ალტერნატივას ან გავაუქმებთ შეკვეთას.'] },
-      { h: 'ფასები და გადახდა', p: ['ფასები მითითებულია ლარში (₾). საბოლოო თანხა — ნივთები, პერსონალიზაცია, ფასდაკლება და მიწოდება — ჩანს შეკვეთის დადასტურებამდე.', 'გადახდა შესაძლებელია მიტანისას (ნაღდით ან ბარათით) ან საბანკო გადარიცხვით.'] },
+      { h: 'ფასები და გადახდა', p: ['ფასები მითითებულია ლარში (₾). საბოლოო თანხა — ნივთები, პერსონალიზაცია, ფასდაკლება და მიწოდება — ჩანს შეკვეთის დადასტურებამდე.', 'გადახდა შესაძლებელია მიტანისას (ნაღდით ან ბარათით), საბანკო გადარიცხვით ან ბარათით ონლაინ — ბანკის დაცულ გადახდის გვერდზე.', 'ონლაინ გადახდილი თანხის დაბრუნება ხდება იმავე ბარათზე, ბანკის მეშვეობით.'] },
       { h: 'პერსონალიზაცია', p: ['ქარგვით ან გრავირებით პერსონალიზებული ნივთი მზადდება ინდივიდუალურად, თქვენ მიერ მითითებული ტექსტით. გთხოვთ, ყურადღებით გადაამოწმოთ ტექსტი.', 'საიტზე ნაჩვენები გამოსახულება საორიენტაციოა; ხელნაკეთ ნივთზე მცირე განსხვავება ბუნებრივია.'] },
       { h: 'მიწოდება', p: ['თბილისში მიწოდება ხდება 1–2 სამუშაო დღეში, რეგიონებში 2–4 სამუშაო დღეში. პერსონალიზებულ ნივთს დამატებით 1–2 დღე სჭირდება.', 'შესაძლებელია თვითგატანა სახელოსნოდან.'] },
       { h: 'დაბრუნება და გაცვლა', p: ['გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა შესაძლებელია მიღებიდან 14 დღის განმავლობაში, თავდაპირველი სახით.', 'პერსონალიზებული ნივთი დაბრუნებას არ ექვემდებარება, გარდა წუნის შემთხვევისა.', 'თანხა უბრუნდება მყიდველს ნივთის მიღებიდან 14 დღის განმავლობაში, იმავე ან შეთანხმებული მეთოდით.'] },
@@ -25,7 +25,7 @@ export const TERMS = {
     sections: [
       { h: 'Seller', p: ['The products on this site are made and sold by Triad — a Georgian leather workshop.'] },
       { h: 'Orders', p: ['An order is placed once you confirm it on the site; you will see your order number on screen.', 'Our team will contact you to confirm. If an item is unavailable we will let you know and offer an alternative or cancel the order.'] },
-      { h: 'Prices & payment', p: ['Prices are in Georgian lari (₾). The final amount — items, personalisation, discounts and delivery — is shown before you confirm.', 'You can pay on delivery (cash or card) or by bank transfer.'] },
+      { h: 'Prices & payment', p: ['Prices are in Georgian lari (₾). The final amount — items, personalisation, discounts and delivery — is shown before you confirm.', 'You can pay on delivery (cash or card), by bank transfer, or by card online on the bank’s secure payment page.', 'Refunds for online payments go back to the same card through the bank.'] },
       { h: 'Personalisation', p: ['Embroidered or engraved items are made individually with the text you provide — please check it carefully.', 'Product previews are illustrative; small differences are natural for handmade goods.'] },
       { h: 'Delivery', p: ['Tbilisi: 1–2 working days. Regions: 2–4 working days. Personalised items need 1–2 extra days.', 'You can also pick up your order from the workshop.'] },
       { h: 'Returns & exchanges', p: ['Unused, non-personalised items in their original condition can be returned or exchanged within 14 days of delivery.', 'Personalised items cannot be returned unless they are faulty.', 'Refunds are made within 14 days of receiving the returned item, using the original or an agreed method.'] },
@@ -43,6 +43,7 @@ export const PRIVACY = {
       { h: 'რა მონაცემებს ვაგროვებთ', p: ['შეკვეთისას: სახელი, გვარი, ტელეფონი, ელ-ფოსტა (არასავალდებულო), მიწოდების მისამართი და შეკვეთის დეტალები, მათ შორის ქარგვის ტექსტი.', 'კორპორატიული მოთხოვნისას: კომპანიის დასახელება, საკონტაქტო პირი და საკონტაქტო მონაცემები.'] },
       { h: 'რისთვის ვიყენებთ', p: ['შეკვეთის დასადასტურებლად, დასამზადებლად და მისაწოდებლად, თქვენთან დასაკავშირებლად და შეკვეთის სტატუსის საჩვენებლად.', 'მონაცემებს არ ვყიდით და სარეკლამო მიზნით არ გადავცემთ მესამე პირებს.'] },
       { h: 'ვის ვუზიარებთ', p: ['მხოლოდ იმას, ვისაც მიწოდებისთვის სჭირდება (მაგ. საკურიერო მომსახურება), და მხოლოდ საჭირო მოცულობით.'] },
+      { h: 'ბარათით გადახდა', p: ['ბარათით გადახდისას ბარათის მონაცემები შეგყავთ პირდაპირ ბანკის დაცულ გვერდზე. ჩვენ ბარათის მონაცემებს ვერ ვხედავთ და არ ვინახავთ — ბანკისგან მხოლოდ გადახდის შედეგს ვიღებთ.'] },
       { h: 'შენახვა', p: ['მონაცემები ინახება დაცულ სერვერზე იმ ვადით, რაც საჭიროა შეკვეთის შესასრულებლად და კანონით დადგენილი ვალდებულებების შესასრულებლად.', 'კალათა და რჩეულები ინახება მხოლოდ თქვენს ბრაუზერში.'] },
       { h: 'თქვენი უფლებები', p: ['საქართველოს კანონმდებლობის შესაბამისად, შეგიძლიათ მოითხოვოთ თქვენი მონაცემების ნახვა, შესწორება ან წაშლა — მოგვწერეთ საკონტაქტო არხებით.'] }
     ]
@@ -54,6 +55,7 @@ export const PRIVACY = {
       { h: 'What we collect', p: ['When you order: first and last name, phone, email (optional), delivery address and order details, including engraving text.', 'For corporate requests: company name, contact person and contact details.'] },
       { h: 'How we use it', p: ['To confirm, make and deliver your order, to contact you, and to show your order status.', 'We never sell your data or share it with third parties for advertising.'] },
       { h: 'Who we share it with', p: ['Only those who need it for delivery (e.g. a courier service), and only what they need.'] },
+      { h: 'Card payments', p: ['When you pay by card you enter your details directly on the bank’s secure page. We never see or store your card details — the bank only tells us whether the payment succeeded.'] },
       { h: 'Storage', p: ['Data is kept on a secure server for as long as needed to fulfil your order and meet legal obligations.', 'Your cart and wishlist are stored only in your browser.'] },
       { h: 'Your rights', p: ['Under Georgian law you can ask to see, correct or delete your data — just message us through our contact channels.'] }
     ]

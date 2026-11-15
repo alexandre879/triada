@@ -1,21 +1,28 @@
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Prefetch
-from django.http import FileResponse, HttpResponse
+import logging
+
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect
+from django.shortcuts import get_object_or_404
 from django.utils.html import escape
+from django.views.decorators.csrf import csrf_exempt
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import api_view
+from rest_framework.parsers import FormParser, JSONParser
+from rest_framework.views import APIView
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from . import notify
-from .models import Order, OrderEvent, OrderItem, Product
+from . import notify, payments
+from .models import OnlinePayment, Order, OrderEvent, OrderItem, Product
 from . import constants as C
 from .serializers import (InquirySerializer, OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
                           QuoteSerializer, normalize_phone)
 
 SHOP = settings.SHOP
+log = logging.getLogger('shop')
 
 
 def public_config():
@@ -27,6 +34,7 @@ def public_config():
         'beltSizes': SHOP['BELT_SIZES'],
         'maxEngraving': SHOP['MAX_ENGRAVING'],
         'paymentMethods': [c for c, _ in Order.Payment.choices],
+        'paymentProviders': payments.public_providers(),
         'whatsapp': SHOP['WHATSAPP'],
     }
 
@@ -97,6 +105,103 @@ class OrderLookupView(generics.RetrieveAPIView):
 
     def retrieve(self, request, *args, **kwargs):
         return Response({'order': self.get_serializer(self.get_object()).data})
+
+
+def _customer_order(number, phone):
+    """An order the caller has proven is theirs (order number + the phone used at checkout)."""
+    phone = normalize_phone(phone or '')
+    order = _order_queryset().filter(number=str(number).upper()).first()
+    if not order or not phone or order.phone != phone:
+        raise NotFound()
+    return order
+
+
+class OrderPayView(APIView):
+    """Start (or retry) a card payment → URL of the bank's secure payment page."""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'lookup'
+
+    def post(self, request, number):
+        order = _customer_order(number, request.data.get('phone'))
+        if order.payment_method != Order.Payment.CARD:
+            return Response({'error': 'not_card'}, status=status.HTTP_400_BAD_REQUEST)
+        if order.payment_status in (Order.PaymentStatus.PAID, Order.PaymentStatus.REFUNDED, Order.PaymentStatus.PARTIALLY_REFUNDED):
+            return Response({'error': 'already_paid'}, status=status.HTTP_409_CONFLICT)
+        if order.status == Order.Status.CANCELLED:
+            return Response({'error': 'cancelled'}, status=status.HTTP_409_CONFLICT)
+        try:
+            payment = payments.start_payment(order)
+        except payments.PaymentError:
+            return Response({'error': 'payment_unavailable'}, status=status.HTTP_502_BAD_GATEWAY)
+        return Response({'redirectUrl': payment.redirect_url})
+
+
+class OrderPaymentStatusView(APIView):
+    """Called when the customer returns from the bank: refresh the status from the bank itself."""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'lookup'
+
+    def post(self, request, number):
+        order = _customer_order(number, request.data.get('phone'))
+        latest = order.online_payments.exclude(provider_payment_id='').first()
+        if latest and latest.status == OnlinePayment.Status.PENDING:
+            try:
+                payments.sync_payment(latest)
+            except payments.PaymentError as exc:
+                log.warning('payment sync failed for %s: %s', order.number, exc)
+            order = _order_queryset().get(pk=order.pk)
+        return Response({'order': OrderPublicSerializer(order).data})
+
+
+class PaymentCallbackView(APIView):
+    """Server-to-server notice from the bank. Its content is only used to find the payment;
+    the status always comes from the bank's API, so a forged callback can't mark anything paid."""
+    parser_classes = [JSONParser, FormParser]
+
+    def post(self, request, provider):
+        if provider not in payments.enabled_providers():
+            raise NotFound()
+        payment_id = payments.ADAPTERS[provider]().callback_payment_id(request.data if isinstance(request.data, dict) else {})
+        payment = OnlinePayment.objects.filter(provider=provider, provider_payment_id=payment_id or '-').first()
+        if payment is None:
+            log.warning('callback from %s for unknown payment %r', provider, payment_id)
+            return Response({'ok': True})
+        try:
+            payments.sync_payment(payment)
+        except payments.PaymentError as exc:
+            log.warning('callback sync failed for %s: %s', payment_id, exc)
+            return Response({'error': 'retry'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        return Response({'ok': True})
+
+
+TEST_BANK_PAGE = """<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>სატესტო ბანკი</title><link rel="icon" href="/img/logo-original.jpg"><style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0908;color:#f3ece2;font:16px/1.6 system-ui,sans-serif}
+.card{width:min(420px,92vw);padding:32px;border-radius:24px;background:#15110e;border:1px solid rgba(243,236,226,.12);text-align:center}
+.tag{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(240,117,101,.12);color:#ffb3a9;font-size:12px;font-weight:700;letter-spacing:.08em}
+h1{margin:16px 0 4px;font-size:22px}.amount{font-size:44px;font-weight:600;color:#f1dcb4;margin:8px 0 24px}
+button{width:100%;height:52px;border:0;border-radius:99px;font:600 15px system-ui;cursor:pointer;margin-top:10px}
+.ok{background:#f3ece2;color:#0b0908}.no{background:transparent;color:#f3ece2;border:1px solid rgba(243,236,226,.3)}
+p{color:#9a8e80;font-size:13px}</style></head><body><form class="card" method="post">
+<span class="tag">TEST MODE · სატესტო რეჟიმი</span><h1>შეკვეთა {number}</h1><div class="amount">{amount} ₾</div>
+<button class="ok" name="result" value="paid">გადახდა (წარმატებული)</button>
+<button class="no" name="result" value="failed">უარყოფა (წარუმატებელი)</button>
+<p>ეს არის სატესტო ბანკი — ნამდვილი თანხა არ ჩამოიჭრება.</p></form></body></html>"""
+
+
+@csrf_exempt
+def test_bank(request, payment_uuid):
+    """The pretend bank's payment page (development / demos only)."""
+    if 'test' not in payments.enabled_providers():
+        raise Http404()
+    payment = get_object_or_404(OnlinePayment, uuid=payment_uuid, provider='test')
+    if request.method == 'POST' and payment.status == OnlinePayment.Status.PENDING:
+        result = 'paid' if request.POST.get('result') == 'paid' else 'failed'
+        payment.raw = {**payment.raw, 'test_status': result}
+        payment.save(update_fields=['raw', 'updated_at'])
+        payments.sync_payment(payment)
+        return HttpResponseRedirect(f"{settings.PAYMENTS['SITE_URL']}/order/{payment.order.number}?payment=return")
+    return HttpResponse(TEST_BANK_PAGE.replace('{number}', escape(payment.order.number)).replace('{amount}', str(payment.amount)))
 
 
 class InquiryCreateView(generics.CreateAPIView):

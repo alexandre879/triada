@@ -66,7 +66,7 @@ class ShopAPITests(TestCase):
         self.assertEqual(o['items'][0]['unitPrice'], 250)
 
     def test_invalid_customer_returns_field_codes(self):
-        res = self.order([{'id': 'belt-classic', 'color': 'black', 'size': 120}], payment='card',
+        res = self.order([{'id': 'belt-classic', 'color': 'black', 'size': 120}], payment='bitcoin',
                          customer={'firstName': '', 'phone': '123', 'city': 'თბილისი'})
         self.assertEqual(res.status_code, 400)
         fields = res.json()['fields']

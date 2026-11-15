@@ -44,6 +44,7 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 |---|---|
 | Products & prices | Stored in the database and edited in the admin (**პროდუქტები**). The storefront loads them from `/api/catalog/`. If the API can't be reached, it falls back to the copy bundled in `src/data.js`. |
 | Checkout | `POST /api/cart/quote/` shows live totals; `POST /api/orders/` places the order. The server recalculates every price, the engraving fee, discounts and the delivery cost, so prices sent from the browser are ignored. |
+| Card payments | Bank of Georgia and TBC. The customer pays on the bank's secure page; our server then asks the bank for the result (callbacks are never trusted on their own), and the order is marked **paid** automatically. Admin: payment status column, **ონლაინ გადახდები** tab, "sync with bank" and "refund" actions (refunds only for cancelled orders). |
 | Promo codes | Admin → **პრომო კოდები**: percentage or fixed amount, minimum order, start/end dates and a usage limit (counted safely even with simultaneous orders). Customers enter the code at checkout. |
 | Order tracking | `/order` page and `GET /api/orders/<number>/?phone=…`. A customer needs both the order number and the phone number they used. |
 | Admin dashboard | `/admin/`: today's and 30-day sales, a 14-day revenue chart, orders by status, recent orders and top sellers. The sidebar shows badges for new orders and requests. |
@@ -61,11 +62,26 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | GET | `/api/products/`, `/api/products/<id>/` | Products |
 | POST | `/api/cart/quote/` | Cart totals (items, delivery method, promo code) |
 | POST | `/api/orders/` | Place an order |
+| POST | `/api/orders/<number>/pay/` | Start a card payment → bank payment page URL |
+| POST | `/api/orders/<number>/payment/` | Re-check payment status with the bank |
+| POST | `/api/payments/<bog\|tbc>/callback/` | Bank notifications |
 | GET | `/api/orders/<number>/?phone=` | Track an order |
 | POST | `/api/inquiries/` | Corporate request |
 | GET | `/api/health/` | Health check |
 
 Validation errors come back as `{"error": "validation", "fields": {"customer.phone": "invalid", "items.0.size": "required"}}`.
+
+## Going live with card payments
+
+1. Sign a merchant (e-commerce) agreement with **Bank of Georgia** and/or **TBC**.
+2. Put the site on its real domain with HTTPS and set `SITE_URL`, e.g. `https://triada.ge`.
+3. Add the credentials (see `backend/.env.example`):
+   - **BOG**: `BOG_CLIENT_ID`, `BOG_CLIENT_SECRET`
+   - **TBC**: `TBC_API_KEY`, `TBC_CLIENT_ID`, `TBC_CLIENT_SECRET`. Also register `<SITE_URL>/api/payments/tbc/callback/` as the callback URL in the TBC merchant dashboard.
+4. Keep `PAYMENT_TEST_MODE=0` in production. The test bank exists only for development and demos.
+5. Make one small real payment, then refund it from the admin (cancel the order first, then use the refund action).
+
+Each bank appears at checkout only once its credentials are set. If both are enabled, the customer chooses which bank's payment page to use. Liberty Bank can be added the same way (`shop/payments/`) once they provide their integration specification.
 
 ## Admin translations
 

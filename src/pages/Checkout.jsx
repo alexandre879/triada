@@ -56,6 +56,14 @@ export default function Checkout() {
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState('');
   const [sending, setSending] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
+  const banks = CONFIG.paymentProviders || [];
+  const cardOn = banks.length > 0;
+  const [bank, setBank] = useState('');
+  // default bank once the server tells us which are enabled (real banks before the test bank)
+  useEffect(() => {
+    if (!bank && banks.length) setBank((banks.find(b => !b.test) || banks[0]).id);
+  }, [banks, bank]);
   const [promoInput, setPromoInput] = useState(() => { try { return sessionStorage.getItem(PROMO_KEY) || ''; } catch { return ''; } });
   const [code, setCode] = useState(promoInput);
   usePageMeta(t('co_title'));
@@ -121,6 +129,7 @@ export default function Checkout() {
     try {
       const { order } = await api.createOrder({
         customer: form, shippingMethod: ship, paymentMethod: pay, lang,
+        paymentProvider: pay === 'card' ? bank : '',
         couponCode: couponOk ? code : '',
         items: toApiItems(cart)
       });
@@ -129,6 +138,17 @@ export default function Checkout() {
         sessionStorage.removeItem(PROMO_KEY);
       } catch { /* ignore */ }
       clear();
+      if (pay === 'card') {
+        // order is saved — now hand over to the bank's secure payment page
+        setRedirecting(true);
+        try {
+          const { redirectUrl } = await api.pay(order.number, order.phone);
+          window.location.assign(redirectUrl);
+        } catch {
+          navigate(`/order/${order.number}?payment=error`);
+        }
+        return;
+      }
       navigate(`/order/${order.number}`);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'validation') {
@@ -139,6 +159,7 @@ export default function Checkout() {
           if (key.startsWith('customer.')) fieldErrors[key.slice(9)] = errorKey(key, c);
           else if (key.startsWith('items')) itemProblem = true;
           else if (key === 'couponCode') couponProblem = t(`coupon_${c}`);
+          else if (key === 'paymentProvider') couponProblem = t('err_payment');
         });
         setErrors(fieldErrors);
         setAlert(couponProblem || (itemProblem ? t('err_items') : t('err_fix')));
@@ -231,13 +252,36 @@ export default function Checkout() {
                   <span />
                 </label>
               ))}
-              <label className="radio-card is-disabled" aria-disabled="true">
-                <input type="radio" name="pay" disabled />
+              <label className={`radio-card ${cardOn ? '' : 'is-disabled'}`} aria-disabled={!cardOn}>
+                <input type="radio" name="pay" value="card" checked={pay === 'card'} disabled={!cardOn} onChange={() => setPay('card')} />
                 <span className="rc-dot" />
-                <span><b>{t('pay_card')} <span className="soon">{t('pay_card_d')}</span></b><small>Visa · Mastercard</small></span>
-                <span />
+                <span>
+                  <b>{t('pay_card')} {!cardOn && <span className="soon">{t('pay_card_d')}</span>}</b>
+                  <small>{cardOn ? t('pay_card_desc') : 'Visa · Mastercard'}</small>
+                </span>
+                <span className="card-marks" aria-hidden="true"><i>VISA</i><i>MC</i></span>
               </label>
             </div>
+            {pay === 'card' && (
+              <div className="pay-card-box">
+                {banks.length > 1 && (
+                  <div className="bank-choice" role="radiogroup" aria-label={t('choose_bank')}>
+                    <p className="small muted">{t('choose_bank')} {t('any_card_note')}</p>
+                    <div className="bank-pills">
+                      {banks.map(b => (
+                        <button key={b.id} type="button" role="radio" aria-checked={bank === b.id}
+                          className={`bank-pill bank-${b.id} ${bank === b.id ? 'is-active' : ''}`} onClick={() => setBank(b.id)}>
+                          <span className="bank-dot" />{L(b.name)}
+                          {b.test && <small>{t('test_bank_note')}</small>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <p className="secure-note"><Icon name="shield" /> {t('secure_payment')}</p>
+                {banks.length === 1 && banks[0].test && <p className="test-note">{t('test_bank_note')}</p>}
+              </div>
+            )}
           </fieldset>
         </div>
 
@@ -297,8 +341,9 @@ export default function Checkout() {
               <div className="grand"><span>{t('total')}</span><span>{money(totals.total)}</span></div>
             </div>
             {alert && <p className="form-alert" role="alert">{alert}</p>}
-            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={sending}>
-              {sending ? t('co_sending') : <>{t('co_place')} · {money(totals.total)}</>}
+            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={sending || redirecting}>
+              {redirecting ? t('co_redirecting') : sending ? t('co_sending')
+                : <>{pay === 'card' ? <><Icon name="card" /> {t('co_pay')}</> : t('co_place')} · {money(totals.total)}</>}
             </button>
             <p className="muted small">
               <Icon name="shield" className="inline-ic" /> {t('co_terms')} <a className="link-btn" href="/terms" target="_blank" rel="noopener">{t('footer_terms')}</a>

@@ -1,3 +1,4 @@
+import uuid
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import ValidationError
@@ -77,6 +78,15 @@ class Order(models.Model):
     class Payment(models.TextChoices):
         COD = 'cod', 'გადახდა მიტანისას'
         TRANSFER = 'transfer', 'საბანკო გადარიცხვა'
+        CARD = 'card', 'ბარათით ონლაინ'
+
+    class PaymentStatus(models.TextChoices):
+        UNPAID = 'unpaid', 'გადასახდელი'
+        PENDING = 'pending', 'ელოდება გადახდას'
+        PAID = 'paid', 'გადახდილი'
+        FAILED = 'failed', 'გადახდა ვერ შესრულდა'
+        REFUNDED = 'refunded', 'დაბრუნებული'
+        PARTIALLY_REFUNDED = 'partially_refunded', 'ნაწილობრივ დაბრუნებული'
 
     number = models.CharField('ნომერი', max_length=20, unique=True, editable=False)
     status = models.CharField('სტატუსი', max_length=20, choices=Status.choices, default=Status.NEW, db_index=True)
@@ -89,6 +99,9 @@ class Order(models.Model):
     note = models.TextField('კლიენტის კომენტარი', blank=True)
     shipping_method = models.CharField('მიწოდება', max_length=20, choices=Shipping.choices)
     payment_method = models.CharField('გადახდა', max_length=20, choices=Payment.choices)
+    payment_provider = models.CharField('ბანკი', max_length=10, blank=True, help_text='ონლაინ გადახდისას: bog / tbc')
+    payment_status = models.CharField('გადახდის სტატუსი', max_length=20, choices=PaymentStatus.choices,
+                                      default=PaymentStatus.UNPAID, db_index=True)
     subtotal = models.DecimalField('ჯამი', max_digits=10, decimal_places=2)
     coupon_code = models.CharField('პრომო კოდი', max_length=30, blank=True)
     discount = models.DecimalField('ფასდაკლება', max_digits=10, decimal_places=2, default=0)
@@ -264,3 +277,36 @@ class Coupon(models.Model):
     def discount_for(self, subtotal: Decimal) -> Decimal:
         raw = subtotal * self.value / 100 if self.kind == self.Kind.PERCENT else min(self.value, subtotal)
         return Decimal(raw).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)
+
+
+class OnlinePayment(models.Model):
+    """One attempt to pay an order by card through a bank (BOG / TBC)."""
+
+    class Status(models.TextChoices):
+        PENDING = 'pending', 'მოლოდინში'
+        PAID = 'paid', 'გადახდილი'
+        FAILED = 'failed', 'წარუმატებელი'
+        REFUNDED = 'refunded', 'დაბრუნებული'
+        PARTIALLY_REFUNDED = 'partially_refunded', 'ნაწილობრივ დაბრუნებული'
+
+    uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='online_payments', verbose_name='შეკვეთა')
+    provider = models.CharField('ბანკი', max_length=10)
+    provider_payment_id = models.CharField('ბანკის გადახდის ID', max_length=80, blank=True, db_index=True)
+    status = models.CharField('სტატუსი', max_length=20, choices=Status.choices, default=Status.PENDING)
+    amount = models.DecimalField('თანხა', max_digits=10, decimal_places=2)
+    refunded_amount = models.DecimalField('დაბრუნებული', max_digits=10, decimal_places=2, default=0)
+    redirect_url = models.URLField('გადახდის გვერდი', max_length=500, blank=True)
+    raw = models.JSONField('ბანკის ბოლო პასუხი', default=dict, blank=True)
+    created_at = models.DateTimeField('შეიქმნა', auto_now_add=True)
+    updated_at = models.DateTimeField('განახლდა', auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'ონლაინ გადახდა'
+        verbose_name_plural = 'ონლაინ გადახდები'
+        constraints = [models.UniqueConstraint(fields=['provider', 'provider_payment_id'],
+                                               condition=~models.Q(provider_payment_id=''), name='uniq_provider_payment')]
+
+    def __str__(self):
+        return f'{self.order.number} · {self.provider} · {self.get_status_display()}'

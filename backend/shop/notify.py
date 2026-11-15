@@ -40,11 +40,19 @@ def order_message(order) -> str:
         f'ჯამი: {order.subtotal} ₾' + (f' − {order.discount} ₾ ({escape(order.coupon_code)})' if order.discount else '')
         + f' + მიწოდება {order.shipping_cost} ₾ = <b>{order.total} ₾</b>',
         f'👤 {escape(order.customer_name)}', f'📞 {order.phone}', where,
-        f'🚚 {order.get_shipping_method_display()} · 💳 {order.get_payment_method_display()}',
+        f'🚚 {order.get_shipping_method_display()} · 💳 {order.get_payment_method_display()}'
+        + (' — ელოდება ონლაინ გადახდას' if order.payment_method == 'card' else ''),
     ]
     if order.note:
         parts.append(f'📝 {escape(order.note)}')
     return '\n'.join(parts)
+
+
+def paid_message(payment) -> str:
+    from .payments import NAMES
+    order = payment.order
+    return (f'✅ <b>გადახდილია {order.number}</b> — {payment.amount} ₾\n'
+            f'💳 {NAMES.get(payment.provider, {}).get("ka", payment.provider)} · 👤 {escape(order.customer_name)} · 📞 {order.phone}')
 
 
 def inquiry_message(q) -> str:

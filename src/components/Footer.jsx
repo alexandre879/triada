@@ -1,10 +1,13 @@
 import { CATEGORIES, CONFIG } from '../data.js';
+import { useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import Icon from './Icon.jsx';
 import { Logo } from './ProductArt.jsx';
 
 export default function Footer() {
   const { lang, setLang, t, L } = useLang();
+  useCatalog(); // payment methods come from the server
+  const cardOnline = (CONFIG.paymentProviders || []).some(b => !b.test);
   return (
     <footer className="site-footer">
       <div className="wrap footer-grid">
@@ -50,7 +53,7 @@ export default function Footer() {
       <div className="tri-line" />
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} ტრიადა • Triad. {t('footer_rights')}</span>
-        <nav className="footer-legal"><a href="/terms">{t('footer_terms')}</a><a href="/privacy">{t('footer_privacy')}</a><span>{t('footer_pay')}</span></nav>
+        <nav className="footer-legal"><a href="/terms">{t('footer_terms')}</a><a href="/privacy">{t('footer_privacy')}</a><span>{t('footer_pay')}{cardOnline ? ` • ${t('pay_card')}` : ''}</span></nav>
         <button className="lang-btn" onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')}>{t('lang_switch')}</button>
       </div>
     </footer>

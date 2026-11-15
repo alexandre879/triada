@@ -168,6 +168,27 @@ SHOP = {
     'TELEGRAM_CHAT_ID': os.environ.get('TELEGRAM_CHAT_ID', ''),
 }
 
+# ---- Online card payments (BOG / TBC). A bank is used only once its credentials are set. ----
+PAYMENTS = {
+    'PROVIDERS': env_list('PAYMENT_PROVIDERS', 'bog,tbc'),
+    # pretend bank for development and demos — never enable on the live site
+    'TEST_MODE': env_bool('PAYMENT_TEST_MODE', DEBUG),
+    # public address of the shop: the bank sends customers back here and posts payment results to it
+    'SITE_URL': os.environ.get('SITE_URL', 'http://localhost:5173').rstrip('/'),
+    'BOG': {
+        'CLIENT_ID': os.environ.get('BOG_CLIENT_ID', ''),
+        'CLIENT_SECRET': os.environ.get('BOG_CLIENT_SECRET', ''),
+        'API_URL': os.environ.get('BOG_API_URL', 'https://api.bog.ge/payments/v1').rstrip('/'),
+        'AUTH_URL': os.environ.get('BOG_AUTH_URL', 'https://oauth2.bog.ge/auth/realms/bog/protocol/openid-connect/token'),
+    },
+    'TBC': {
+        'API_KEY': os.environ.get('TBC_API_KEY', ''),
+        'CLIENT_ID': os.environ.get('TBC_CLIENT_ID', ''),
+        'CLIENT_SECRET': os.environ.get('TBC_CLIENT_SECRET', ''),
+        'API_URL': os.environ.get('TBC_API_URL', 'https://api.tbcbank.ge/v1/tpay').rstrip('/'),
+    },
+}
+
 # ---- Production hardening ----
 X_FRAME_OPTIONS = 'DENY'
 SECURE_CONTENT_TYPE_NOSNIFF = True

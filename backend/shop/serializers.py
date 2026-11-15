@@ -179,10 +179,17 @@ class OrderCreateSerializer(serializers.Serializer):
     items = OrderItemInputSerializer(many=True, allow_empty=False, max_length=50)
     shippingMethod = serializers.ChoiceField(choices=Order.Shipping.choices)
     paymentMethod = serializers.ChoiceField(choices=Order.Payment.choices)
+    paymentProvider = serializers.CharField(max_length=10, required=False, allow_blank=True, default='')
     couponCode = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
     lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
 
     def validate(self, data):
+        from .payments import enabled_providers
+        if data['paymentMethod'] == Order.Payment.CARD:
+            if data['paymentProvider'] not in enabled_providers():
+                raise serializers.ValidationError({'paymentProvider': err('invalid')})
+        else:
+            data['paymentProvider'] = ''
         customer = data['customer']
         if data['shippingMethod'] == Order.Shipping.PICKUP:
             customer['city'] = customer['address'] = ''
@@ -213,6 +220,7 @@ class OrderCreateSerializer(serializers.Serializer):
             first_name=c['firstName'], last_name=c['lastName'], phone=c['phone'], email=c['email'],
             city=c['city'], address=c['address'], note=c['note'],
             shipping_method=validated['shippingMethod'], payment_method=validated['paymentMethod'],
+            payment_provider=validated['paymentProvider'],
             subtotal=subtotal, coupon_code=coupon.code if coupon else '', discount=totals['discount'],
             shipping_cost=totals['shipping'], total=totals['total'], lang=validated['lang'],
         )
@@ -260,6 +268,8 @@ class OrderPublicSerializer(serializers.ModelSerializer):
     lastName = serializers.CharField(source='last_name')
     shippingMethod = serializers.CharField(source='shipping_method')
     paymentMethod = serializers.CharField(source='payment_method')
+    paymentProvider = serializers.CharField(source='payment_provider')
+    paymentStatus = serializers.CharField(source='payment_status')
     shipping = serializers.DecimalField(source='shipping_cost', max_digits=10, decimal_places=2)
     couponCode = serializers.CharField(source='coupon_code')
     items = OrderItemPublicSerializer(many=True)
@@ -268,7 +278,8 @@ class OrderPublicSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = ['number', 'status', 'createdAt', 'firstName', 'lastName', 'phone', 'city', 'address', 'note',
-                  'shippingMethod', 'paymentMethod', 'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events']
+                  'shippingMethod', 'paymentMethod', 'paymentProvider', 'paymentStatus',
+                  'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events']
 
     def get_events(self, obj):
         return [{'status': e.status, 'at': e.created_at} for e in obj.events.all()]

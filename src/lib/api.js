@@ -29,6 +29,8 @@ export const api = {
   catalog: () => request('GET', '/api/catalog/'),
   quote: payload => request('POST', '/api/cart/quote/', payload),
   createOrder: payload => request('POST', '/api/orders/', payload),
+  pay: (number, phone) => request('POST', `/api/orders/${encodeURIComponent(number)}/pay/`, { phone }),
+  paymentStatus: (number, phone) => request('POST', `/api/orders/${encodeURIComponent(number)}/payment/`, { phone }),
   getOrder: (number, phone) => request('GET', `/api/orders/${encodeURIComponent(number)}/?phone=${encodeURIComponent(phone)}`),
   createInquiry: payload => request('POST', '/api/inquiries/', payload)
 };

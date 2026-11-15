@@ -23,6 +23,7 @@ const TRIADA = (() => {
     shipping: { tbilisi: 5, regions: 8, pickup: 0 }, // TODO delivery prices (₾)
     beltSizes: [110, 115, 120, 125, 130, 135, 140, 145, 150],
     maxEngraving: 12,
+    paymentProviders: [],      // filled from the server: banks enabled for card payments
     stats: { followers: '10.4K', likes: '162.7K', videos: '125' } // from TikTok, Nov 2026
   };
 
@@ -473,6 +474,19 @@ const TRIADA = (() => {
       help_care_text: ['შეინახეთ მშრალ ადგილას, პირდაპირი მზისგან მოშორებით.', 'დაბინძურებისას გაწმინდეთ მშრალი რბილი ქსოვილით.', '2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი.', 'ნატურალურ ტყავს დროთა განმავლობაში ლამაზი პატინა უჩნდება — ეს მისი ხასიათია.'],
       help_contact_text: 'გაქვთ კითხვა? მოგვწერეთ TikTok-ზე ან WhatsApp-ით — ვპასუხობთ სამუშაო საათებში.',
       track_cta: 'შეამოწმე შეკვეთის სტატუსი',
+      // card payments
+      pay_card_desc: 'Visa · Mastercard · Apple Pay · Google Pay — ბანკის დაცულ გვერდზე',
+      help_card_on: names => `ბარათით ონლაინ — Visa, Mastercard, Apple Pay ან Google Pay, ${names}-ის დაცულ გადახდის გვერდზე.`,
+      choose_bank: 'რომელი ბანკის გვერდზე გსურთ გადახდა?', any_card_note: 'ნებისმიერი ბანკის ბარათი მიიღება.',
+      co_pay: 'გადახდა', co_redirecting: 'ბანკის გვერდზე გადასვლა…',
+      err_payment: 'ბანკთან კავშირი ვერ მოხერხდა. შეკვეთა შენახულია — სცადეთ გადახდა ცოტა ხანში.',
+      pay_status: 'გადახდა', pay_status_unpaid: 'გადასახდელი', pay_status_pending: 'ელოდება გადახდას', pay_status_paid: 'გადახდილია',
+      pay_status_failed: 'გადახდა ვერ შესრულდა', pay_status_refunded: 'თანხა დაბრუნებულია', pay_status_partially_refunded: 'თანხა ნაწილობრივ დაბრუნებულია',
+      pay_checking: 'ვამოწმებთ გადახდას ბანკთან…', pay_ok_title: 'გადახდა მიღებულია', pay_failed_title: 'გადახდა ვერ შესრულდა',
+      pay_failed_text: 'ბანკმა გადახდა ვერ დაადასტურა. შეკვეთა შენახულია — შეგიძლიათ სცადოთ თავიდან.',
+      pay_pending_text: 'ბანკი ჯერ ამუშავებს გადახდას. სტატუსი ავტომატურად განახლდება.',
+      pay_now: 'გადახდა ბარათით', pay_retry: 'ხელახლა ცდა', secure_payment: 'ბარათის მონაცემები შეგყავთ ბანკის დაცულ გვერდზე — ჩვენ მათ ვერ ვხედავთ.',
+      test_bank_note: 'სატესტო რეჟიმი — ნამდვილი თანხა არ ჩამოიჭრება',
       // promo codes
       promo_code: 'პრომო კოდი', promo_ph: 'მაგ. TIKTOK10', promo_apply: 'გამოყენება', promo_remove: 'მოხსნა',
       promo_applied: x => `კოდი ${x} გამოყენებულია`, discount: 'ფასდაკლება',
@@ -648,6 +662,19 @@ const TRIADA = (() => {
       help_care_text: ['Keep dry and away from direct sunlight.', 'Wipe with a soft dry cloth when needed.', 'Condition with leather cream every 2–3 months.', 'Genuine leather develops a beautiful patina over time — that’s its character.'],
       help_contact_text: 'Have a question? Message us on TikTok or WhatsApp — we reply during opening hours.',
       track_cta: 'Check your order status',
+      // card payments
+      pay_card_desc: 'Visa · Mastercard · Apple Pay · Google Pay — on the bank’s secure page',
+      help_card_on: names => `Card online — Visa, Mastercard, Apple Pay or Google Pay on ${names}’s secure payment page.`,
+      choose_bank: 'Which bank’s payment page would you like to use?', any_card_note: 'Cards from any bank are accepted.',
+      co_pay: 'Pay', co_redirecting: 'Taking you to the bank…',
+      err_payment: 'We couldn’t reach the bank. Your order is saved — please try paying again shortly.',
+      pay_status: 'Payment', pay_status_unpaid: 'Unpaid', pay_status_pending: 'Awaiting payment', pay_status_paid: 'Paid',
+      pay_status_failed: 'Payment failed', pay_status_refunded: 'Refunded', pay_status_partially_refunded: 'Partially refunded',
+      pay_checking: 'Checking your payment with the bank…', pay_ok_title: 'Payment received', pay_failed_title: 'Payment didn’t go through',
+      pay_failed_text: 'The bank didn’t confirm the payment. Your order is saved — you can try again.',
+      pay_pending_text: 'The bank is still processing the payment. This page updates automatically.',
+      pay_now: 'Pay by card', pay_retry: 'Try again', secure_payment: 'You enter your card on the bank’s secure page — we never see it.',
+      test_bank_note: 'Test mode — no real money is charged',
       // promo codes
       promo_code: 'Promo code', promo_ph: 'e.g. TIKTOK10', promo_apply: 'Apply', promo_remove: 'Remove',
       promo_applied: x => `Code ${x} applied`, discount: 'Discount',

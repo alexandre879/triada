@@ -1,6 +1,7 @@
 import { CONFIG, FAQ } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import { SizeCalculator } from '../components/ProductConfigurator.jsx';
+import { useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { money } from '../lib/store.jsx';
 import { usePageMeta } from '../lib/seo.js';
@@ -27,6 +28,10 @@ function Section({ id, title, icon, children }) {
 export default function Help() {
   const { t, L } = useLang();
   usePageMeta(t('help_title'), t('help_sub'));
+  useCatalog(); // re-render once the server says which banks take card payments
+  const banks = (CONFIG.paymentProviders || []).filter(b => !b.test);
+  const payLines = [...t('help_payment_text').slice(0, 2),
+    banks.length ? t('help_card_on', banks.map(b => L(b.name)).join(' / ')) : t('help_payment_text')[2]];
   const methods = [
     ['tbilisi', CONFIG.shipping.tbilisi],
     ['regions', CONFIG.shipping.regions],
@@ -65,7 +70,8 @@ export default function Help() {
           </Section>
 
           <Section id="payment" title={t('help_payment')} icon="card">
-            <ul className="help-list">{t('help_payment_text').map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="help-list">{payLines.map(x => <li key={x}>{x}</li>)}</ul>
+            {banks.length > 0 && <p className="muted small">{t('secure_payment')}</p>}
           </Section>
 
           <Section id="returns" title={t('help_returns')} icon="ret">

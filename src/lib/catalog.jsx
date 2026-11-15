@@ -21,6 +21,7 @@ function applyServerConfig(c) {
     maxEngraving: c.maxEngraving
   });
   if (c.whatsapp) CONFIG.whatsapp = c.whatsapp;
+  CONFIG.paymentProviders = c.paymentProviders || [];
 }
 
 export function CatalogProvider({ children }) {

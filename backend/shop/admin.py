@@ -12,7 +12,11 @@ from unfold.decorators import action, display
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
 from .dashboard import STATUS_LABEL
-from .models import Coupon, Inquiry, Order, OrderEvent, OrderItem, Product
+from . import payments
+from .models import Coupon, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product
+
+PAYMENT_LABEL = {'unpaid': 'default', 'pending': 'warning', 'paid': 'success', 'failed': 'danger',
+                 'refunded': 'info', 'partially_refunded': 'info'}
 
 INQUIRY_LABEL = {'new': 'info', 'contacted': 'warning', 'closed': 'success'}
 
@@ -73,6 +77,19 @@ class OrderItemInline(TabularInline):
         return False
 
 
+class OnlinePaymentInline(TabularInline):
+    model = OnlinePayment
+    extra = 0
+    can_delete = False
+    tab = True
+    verbose_name_plural = 'ონლაინ გადახდები'
+    fields = ['provider', 'provider_payment_id', 'status', 'amount', 'refunded_amount', 'created_at']
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 class OrderEventInline(TabularInline):
     model = OrderEvent
     extra = 0
@@ -106,26 +123,63 @@ def _status_action(new_status, icon):
 @admin.register(Order)
 class OrderAdmin(ModelAdmin):
     # status is changed with the bulk actions or on the order page — the list stays clean
-    list_display = ['order', 'status_label', 'total_display', 'phone_link', 'shipping_method', 'payment_method', 'created_at']
+    list_display = ['order', 'status_label', 'payment_label', 'total_display', 'phone_link', 'shipping_method', 'payment_method', 'created_at']
     list_display_links = ['order']
-    list_filter = ['status', 'shipping_method', 'payment_method', 'created_at']
+    list_filter = ['status', 'payment_status', 'payment_method', 'shipping_method', 'created_at']
     list_filter_submit = True
     search_fields = ['number', 'phone', 'first_name', 'last_name', 'email']
     list_per_page = 50
-    inlines = [OrderItemInline, OrderEventInline]
+    inlines = [OrderItemInline, OnlinePaymentInline, OrderEventInline]
     actions = [_status_action(s, i) for s, i in [
         ('confirmed', 'task_alt'), ('in_production', 'construction'), ('shipped', 'local_shipping'),
         ('delivered', 'inventory'), ('cancelled', 'cancel'),
-    ]] + ['export_csv']
-    readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang']
+    ]] + ['sync_payments', 'refund_payments', 'export_csv']
+    readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'payment_provider']
     warn_unsaved_form = True
     compressed_fields = True
     fieldsets = [
         ('შეკვეთა', {'fields': ['number', 'status', 'created_at', 'admin_note']}),
         ('კლიენტი', {'fields': ['first_name', 'last_name', 'phone', 'email', 'note']}),
-        ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'payment_method']}),
+        ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'payment_method', 'payment_provider', 'payment_status']}),
         ('თანხა', {'fields': ['subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'updated_at']}),
     ]
+
+    @display(description='გადახდა', ordering='payment_status', label=PAYMENT_LABEL)
+    def payment_label(self, obj):
+        if obj.payment_method != Order.Payment.CARD and obj.payment_status == Order.PaymentStatus.UNPAID:
+            return None  # cash / transfer: nothing to show until marked paid
+        return obj.payment_status, obj.get_payment_status_display()
+
+    @action(description='გადახდის სტატუსის განახლება (ბანკიდან)', icon='sync')
+    def sync_payments(self, request, queryset):
+        done = failed = 0
+        for p in OnlinePayment.objects.filter(order__in=queryset).exclude(provider_payment_id=''):
+            try:
+                payments.sync_payment(p)
+                done += 1
+            except payments.PaymentError:
+                failed += 1
+        self.message_user(request, f'განახლდა {done} გადახდა' + (f', ბანკთან კავშირი ვერ მოხერხდა: {failed}' if failed else ''),
+                          messages.WARNING if failed else messages.SUCCESS)
+
+    @action(description='თანხის დაბრუნება ბანკით (მხოლოდ გაუქმებული შეკვეთები)', icon='currency_exchange')
+    def refund_payments(self, request, queryset):
+        # safety gate: cancel the order first, then refund it
+        paid = OnlinePayment.objects.filter(order__in=queryset.filter(status=Order.Status.CANCELLED), status=OnlinePayment.Status.PAID)
+        done, errors = 0, []
+        for p in paid:
+            try:
+                payments.refund_payment(p)
+                done += 1
+            except payments.PaymentError as exc:
+                errors.append(f'{p.order.number}: {exc}')
+        skipped = queryset.exclude(status=Order.Status.CANCELLED).count()
+        msg = f'დაბრუნდა {done} გადახდა.'
+        if skipped:
+            msg += f' {skipped} შეკვეთა გამოტოვებულია — ჯერ გააუქმეთ შეკვეთა.'
+        if errors:
+            msg += ' შეცდომა: ' + '; '.join(errors)
+        self.message_user(request, msg, messages.WARNING if (skipped or errors) else messages.SUCCESS)
 
     @action(description='CSV ექსპორტი (Excel)', icon='download')
     def export_csv(self, request, queryset):
@@ -134,14 +188,15 @@ class OrderAdmin(ModelAdmin):
         response.write('\ufeff')  # BOM so Excel shows Georgian correctly
         writer = csv.writer(response)
         writer.writerow(['ნომერი', 'თარიღი', 'სტატუსი', 'კლიენტი', 'ტელეფონი', 'ქალაქი', 'მისამართი', 'ნივთები',
-                         'ჯამი', 'პრომო კოდი', 'ფასდაკლება', 'მიწოდება', 'სულ', 'მიწოდების ტიპი', 'გადახდა', 'კომენტარი'])
+                         'ჯამი', 'პრომო კოდი', 'ფასდაკლება', 'მიწოდება', 'სულ', 'მიწოდების ტიპი', 'გადახდა', 'გადახდის სტატუსი', 'კომენტარი'])
         for o in queryset.prefetch_related('items'):
             items = '; '.join(
                 f'{i.name_ka} ({i.color_name}{f", {i.size} სმ" if i.size else ""}{f", „{i.engraving}“" if i.engraving else ""}) ×{i.qty}'
                 for i in o.items.all())
             writer.writerow([o.number, timezone.localtime(o.created_at).strftime('%Y-%m-%d %H:%M'), o.get_status_display(),
                              o.customer_name, o.phone, o.city, o.address, items, o.subtotal, o.coupon_code, o.discount,
-                             o.shipping_cost, o.total, o.get_shipping_method_display(), o.get_payment_method_display(), o.note])
+                             o.shipping_cost, o.total, o.get_shipping_method_display(), o.get_payment_method_display(),
+                             o.get_payment_status_display(), o.note])
         return response
 
     @display(description='შეკვეთა', header=True, ordering='created_at')

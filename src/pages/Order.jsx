@@ -1,15 +1,27 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COLORS, CONFIG, ORDER_STATUSES } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
 import { ApiError, api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
+import { useRoute } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
 import { money } from '../lib/store.jsx';
 import { LAST_ORDER_KEY } from './Checkout.jsx';
 
 const FLOW = ['new', 'confirmed', 'in_production', 'shipped', 'delivered'];
+
+const PAID = ['paid', 'refunded', 'partially_refunded'];
+
+function saveLastOrder(order) {
+  try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order)); } catch { /* ignore */ }
+}
+
+function bankName(id, L) {
+  const b = (CONFIG.paymentProviders || []).find(x => x.id === id);
+  return b ? L(b.name) : (id || '').toUpperCase();
+}
 
 function readLastOrder(number) {
   try {
@@ -46,15 +58,60 @@ function StatusSteps({ order }) {
   );
 }
 
-function OrderDetails({ order, fresh }) {
+/** Card orders that aren't paid yet: pay / retry through the bank. */
+function PayPanel({ order }) {
+  const { t } = useLang();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const failed = order.paymentStatus === 'failed';
+  const pay = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const { redirectUrl } = await api.pay(order.number, order.phone);
+      window.location.assign(redirectUrl);
+    } catch {
+      setError(t('err_payment'));
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`co-card pay-panel ${failed ? 'is-failed' : ''}`}>
+      <p>{failed ? t('pay_failed_text') : t('secure_payment')}</p>
+      {error && <p className="form-alert" role="alert">{error}</p>}
+      <button className="btn btn-primary btn-lg" onClick={pay} disabled={busy}>
+        <Icon name="card" /> {busy ? t('co_redirecting') : `${failed ? t('pay_retry') : t('pay_now')} · ${money(order.total)}`}
+      </button>
+    </div>
+  );
+}
+
+function OrderDetails({ order, fresh, returning, checking, startFailed }) {
   const { t, L, lang } = useLang();
   const waText = `${t('order_no')}: ${order.number}`;
+  const card = order.paymentMethod === 'card';
+  const paid = PAID.includes(order.paymentStatus);
+
+  // headline: thank-you for new orders; for card payments, what the bank said
+  let head = fresh ? { icon: 'check', tone: '', title: t('thanks') } : { icon: null, title: t('track_title') };
+  if (card && (returning || fresh)) {
+    if (checking) head = { icon: 'clock', tone: 'wait', title: t('pay_checking') };
+    else if (paid) head = { icon: 'check', tone: '', title: returning ? t('pay_ok_title') : t('thanks') };
+    else if (order.paymentStatus === 'failed') head = { icon: 'close', tone: 'bad', title: t('pay_failed_title') };
+    else if (order.paymentStatus === 'pending') head = { icon: 'clock', tone: 'wait', title: t('pay_status_pending') };
+  }
+  const showPay = card && !paid && !checking && order.status !== 'cancelled';
+
   return (
     <div className="order-done">
-      {fresh && <div className="order-check"><Icon name="check" /></div>}
-      <h1>{fresh ? t('thanks') : t('track_title')}</h1>
+      {head.icon && <div className={`order-check ${head.tone}`}><Icon name={head.icon} /></div>}
+      <h1>{head.title}</h1>
       <span className="order-no">{t('order_no')}: {order.number}</span>
-      {fresh && <p className="muted">{t('order_next')}</p>}
+      {fresh && (!card || paid) && <p className="muted">{t('order_next')}</p>}
+      {card && order.paymentStatus === 'pending' && !checking && returning && <p className="muted">{t('pay_pending_text')}</p>}
+
+      {startFailed && showPay && <p className="form-alert" role="alert">{t('err_payment')}</p>}
+      {showPay && <PayPanel order={order} />}
 
       <div className="co-card">
         <StatusSteps order={order} />
@@ -89,7 +146,15 @@ function OrderDetails({ order, fresh }) {
         <dl className="order-meta">
           <div><dt>{t('order_placed')}</dt><dd>{formatDate(order.createdAt, lang)}</dd></div>
           <div><dt>{t('co_delivery')}</dt><dd>{t(`ship_${order.shippingMethod}`)}{order.address && ` — ${order.city}, ${order.address}`}</dd></div>
-          <div><dt>{t('co_payment')}</dt><dd>{t(`pay_${order.paymentMethod}`)}</dd></div>
+          <div>
+            <dt>{t('co_payment')}</dt>
+            <dd>
+              {t(`pay_${order.paymentMethod}`)}{card && order.paymentProvider && ` · ${bankName(order.paymentProvider, L)}`}
+              {(card || order.paymentStatus !== 'unpaid') && (
+                <span className={`pay-badge pay-${order.paymentStatus}`}>{t(`pay_status_${order.paymentStatus}`)}</span>
+              )}
+            </dd>
+          </div>
         </dl>
       </div>
 
@@ -151,13 +216,41 @@ function Lookup({ initialNumber, onFound }) {
 
 export default function OrderPage({ number }) {
   const { t } = useLang();
+  const { query } = useRoute();
   usePageMeta(t('track_title'));
-  const [fresh] = useState(() => (number ? readLastOrder(number) : null));
-  const [found, setFound] = useState(null);
-  const order = found || fresh;
+  const [initial] = useState(() => (number ? readLastOrder(number) : null));
+  const [order, setOrder] = useState(initial);
+  const returning = query.payment === 'return' || query.payment === 'error';
+  const [checking, setChecking] = useState(returning && query.payment === 'return');
+
+  // back from the bank: ask our server, which asks the bank (retry a few times while it's still processing)
+  useEffect(() => {
+    if (!returning || !order?.phone) return undefined;
+    let alive = true;
+    let tries = 0;
+    let timer;
+    const check = async () => {
+      try {
+        const { order: fresh } = await api.paymentStatus(order.number, order.phone);
+        if (!alive) return;
+        setOrder(fresh);
+        if (initial) saveLastOrder(fresh);
+        if (fresh.paymentStatus === 'pending' && ++tries < 8) {
+          timer = setTimeout(check, 2500);
+          return;
+        }
+      } catch { /* show what we have */ }
+      if (alive) setChecking(false);
+    };
+    check();
+    return () => { alive = false; clearTimeout(timer); };
+  }, [returning, order?.number]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <section className="wrap">
-      {order ? <OrderDetails order={order} fresh={!!fresh && !found} /> : <Lookup key={number} initialNumber={number} onFound={setFound} />}
+      {order
+        ? <OrderDetails order={order} fresh={!!initial} returning={returning} checking={checking} startFailed={query.payment === 'error'} />
+        : <Lookup key={number} initialNumber={number} onFound={setOrder} />}
     </section>
   );
 }

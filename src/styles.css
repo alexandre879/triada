@@ -953,3 +953,31 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .filters-body.is-open { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; width: 100%; padding-top: 6px; }
   .shop-sort { margin-left: 0; }
 }
+
+/* ---------- card payments ---------- */
+.card-marks { display: flex; gap: 4px; }
+.card-marks i { padding: 3px 6px; border-radius: 5px; border: 1px solid var(--line-2); font-size: 9.5px; font-style: normal; font-weight: 800; letter-spacing: .06em; color: var(--ink-2); }
+.pay-card-box { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }
+.bank-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bank-pill { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 16px; border-radius: 12px; border: 1px solid var(--line-2); font-size: 14px; font-weight: 600; color: var(--ink-2); text-align: left; transition: all .25s; }
+.bank-pill small { flex-basis: 100%; font-size: 11.5px; font-weight: 500; color: #ffb3a9; }
+.bank-pill:hover { border-color: var(--line-3); color: var(--ink); }
+.bank-pill.is-active { border-color: var(--gold); background: rgba(214, 179, 123, .08); color: var(--ink); }
+.bank-dot { width: 10px; height: 10px; border-radius: 99px; background: var(--muted); }
+.bank-bog .bank-dot { background: #ff6a13; }
+.bank-tbc .bank-dot { background: #00a3e0; }
+.bank-test .bank-dot { background: #f07565; }
+.secure-note { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--muted); }
+.secure-note .ic { width: 16px; height: 16px; margin-top: 2px; color: var(--ok); flex: none; }
+.pay-badge { display: inline-block; margin-left: 10px; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; border: 1px solid var(--line-2); color: var(--ink-2); vertical-align: 1px; }
+.pay-paid { color: var(--ok); border-color: rgba(124, 195, 138, .45); background: rgba(124, 195, 138, .08); }
+.pay-pending { color: var(--gold-2); border-color: rgba(214, 179, 123, .45); }
+.pay-failed { color: #ffb3a9; border-color: rgba(240, 117, 101, .5); }
+.pay-refunded, .pay-partially_refunded { color: #bac5ff; border-color: rgba(80, 104, 255, .45); }
+.pay-panel { justify-items: center; margin: 22px 0 0; text-align: center; }
+.pay-panel p { max-width: 52ch; color: var(--ink-2); }
+.pay-panel.is-failed { border-color: rgba(240, 117, 101, .35); }
+.order-check.wait { background: rgba(214, 179, 123, .08); border-color: rgba(214, 179, 123, .35); color: var(--gold); }
+.order-check.wait .ic { animation: spin 2.4s linear infinite; }
+.order-check.bad { background: rgba(240, 117, 101, .1); border-color: rgba(240, 117, 101, .4); color: var(--err); }
+.test-note { font-size: 12.5px; font-weight: 600; color: #ffb3a9; }

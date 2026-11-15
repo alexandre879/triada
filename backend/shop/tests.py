@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.management import call_command
@@ -201,7 +202,10 @@ class CouponAndQuoteTests(TestCase):
         self.assertContains(xml, '/product/belt-classic</loc>')
         self.assertContains(xml, '/shop/nardi</loc>')
         robots = self.client.get('/robots.txt').content.decode()
-        self.assertIn('Disallow: /admin/', robots)
+        if settings.ADMIN_URL == 'admin/':
+            self.assertIn('Disallow: /admin/', robots)
+        else:  # a custom admin address must never be advertised
+            self.assertNotIn(settings.ADMIN_URL, robots)
         self.assertIn('/sitemap.xml', robots)
 
 
@@ -212,33 +216,33 @@ class AdminTests(TestCase):
         cls.staff = get_user_model().objects.create_superuser('owner', 'o@example.com', 'pass-12345!')
 
     def test_admin_requires_login(self):
-        self.assertEqual(self.client.get('/admin/shop/order/').status_code, 302)
+        self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}shop/order/').status_code, 302)
 
     def test_dashboard_and_bulk_status_action(self):
         api = APIClient()
         number = api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                            'items': [{'id': 'keychain', 'color': 'red'}]}, format='json').json()['order']['number']
         self.client.force_login(self.staff)
-        index = self.client.get('/admin/')
+        index = self.client.get(f'/{settings.ADMIN_URL}')
         self.assertContains(index, 'ახალი შეკვეთა')
         self.assertEqual(index.context['dash']['new_orders'], 1)
         self.assertEqual(index.context['dash']['top_products'][0]['name'], 'ტყავის ბრელოკი')
-        self.assertContains(self.client.get('/admin/shop/order/'), number)
-        self.assertContains(self.client.get('/admin/shop/product/'), 'კლასიკური ტყავის ქამარი')
-        self.assertEqual(self.client.get('/admin/shop/inquiry/').status_code, 200)
-        self.assertEqual(self.client.get(f'/admin/shop/order/{Order.objects.get(number=number).pk}/change/').status_code, 200)
-        self.assertEqual(self.client.get(f'/admin/shop/product/{Product.objects.first().pk}/change/').status_code, 200)
-        self.assertEqual(self.client.get('/admin/auth/user/').status_code, 200)
+        self.assertContains(self.client.get(f'/{settings.ADMIN_URL}shop/order/'), number)
+        self.assertContains(self.client.get(f'/{settings.ADMIN_URL}shop/product/'), 'კლასიკური ტყავის ქამარი')
+        self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}shop/inquiry/').status_code, 200)
+        self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}shop/order/{Order.objects.get(number=number).pk}/change/').status_code, 200)
+        self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}shop/product/{Product.objects.first().pk}/change/').status_code, 200)
+        self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}auth/user/').status_code, 200)
 
         order = Order.objects.get(number=number)
-        self.client.post('/admin/shop/order/', {'action': 'mark_confirmed', '_selected_action': [order.pk]})
+        self.client.post(f'/{settings.ADMIN_URL}shop/order/', {'action': 'mark_confirmed', '_selected_action': [order.pk]})
         order.refresh_from_db()
         self.assertEqual(order.status, 'confirmed')
         self.assertEqual(list(order.events.values_list('status', flat=True)), ['new', 'confirmed'])
 
-        csv_response = self.client.post('/admin/shop/order/', {'action': 'export_csv', '_selected_action': [order.pk]})
+        csv_response = self.client.post(f'/{settings.ADMIN_URL}shop/order/', {'action': 'export_csv', '_selected_action': [order.pk]})
         self.assertEqual(csv_response['Content-Type'], 'text/csv; charset=utf-8')
         body = csv_response.content.decode('utf-8-sig')
         self.assertIn(number, body)
         self.assertIn('ტყავის ბრელოკი', body)
-        self.assertEqual(self.client.get('/admin/shop/coupon/').status_code, 200)
+        self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}shop/coupon/').status_code, 200)

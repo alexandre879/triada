@@ -17,16 +17,17 @@ export default function Footer() {
           <p className="motto-sm">{t('motto')}</p>
         </div>
         <div>
-          <h4>{t('footer_shop')}</h4>
+          <h2 className="f-title">{t('footer_shop')}</h2>
           <ul>
             {CATEGORIES.map(c => <li key={c.id}><a href={`/shop/${c.id}`}>{L(c)}</a></li>)}
             <li><a href="/personalize">{t('nav_personalize')}</a></li>
           </ul>
         </div>
         <div>
-          <h4>{t('footer_help')}</h4>
+          <h2 className="f-title">{t('footer_help')}</h2>
           <ul>
             <li><a href="/order">{t('footer_track')}</a></li>
+            <li><a href="/app">{t('nav_app')}</a></li>
             <li><a href="/help#delivery">{t('footer_delivery')}</a></li>
             <li><a href="/help#returns">{t('footer_returns')}</a></li>
             <li><a href="/help#size">{t('footer_size')}</a></li>
@@ -36,7 +37,7 @@ export default function Footer() {
           </ul>
         </div>
         <div>
-          <h4>{t('footer_contact')}</h4>
+          <h2 className="f-title">{t('footer_contact')}</h2>
           <ul className="f-contact">
             <li><Icon name="pin" />{L(CONFIG.address)}</li>
             <li><Icon name="clock" />{L(CONFIG.hours)}</li>

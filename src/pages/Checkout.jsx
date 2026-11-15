@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { COLORS, CONFIG } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
+import ProductVisual from '../components/ProductVisual.jsx';
 import { ApiError, api, errorKey } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
 import { navigate } from '../lib/router.jsx';
@@ -294,7 +295,7 @@ export default function Checkout() {
                 return (
                   <li key={l.key} className="sum-line">
                     <span className="sum-thumb">
-                      <ProductArt type={p.art} color={l.color} text={l.text} font={l.font} />
+                      <ProductVisual p={p} color={l.color} text={l.text} font={l.font} />
                       <i>{l.qty}</i>
                     </span>
                     <span>

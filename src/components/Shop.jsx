@@ -5,6 +5,7 @@ import { useLang } from '../lib/i18n.jsx';
 import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
+import ProductVisual from './ProductVisual.jsx';
 
 export const productUrl = (id, color) => `/product/${id}${color ? `?color=${color}` : ''}`;
 
@@ -26,8 +27,8 @@ export function ProductCard({ p, initialColor }) {
 
   return (
     <article className="card">
-      <a className="card-media" href={href} aria-label={L(p.name)}>
-        <ProductArt type={p.art} color={color} label={L(p.name)} />
+      <a className="card-media" href={href}>
+        <ProductVisual p={p} color={color} label={L(p.name)} />
         {badge && <span className={`badge badge-${badge}`}>{t(`badge_${badge}`)}</span>}
       </a>
       <button className={`wish ${wished ? 'is-active' : ''}`} onClick={() => toggleWish(p.id)} aria-label={t('wishlist')} aria-pressed={wished}>

@@ -13,7 +13,7 @@ from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationFo
 
 from .dashboard import STATUS_LABEL
 from . import payments
-from .models import Coupon, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product
+from .models import Coupon, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product, ProductImage
 
 PAYMENT_LABEL = {'unpaid': 'default', 'pending': 'warning', 'paid': 'success', 'failed': 'danger',
                  'refunded': 'info', 'partially_refunded': 'info'}
@@ -29,9 +29,24 @@ BADGE_TEXT = {'promo': 'აქცია', 'new': 'ახალი', 'bestseller'
 
 # ------------------------------------------------------------------ products
 
+class ProductImageInline(TabularInline):
+    model = ProductImage
+    extra = 1
+    tab = True
+    verbose_name_plural = 'ფოტოები'
+    fields = ['preview', 'image', 'color', 'alt', 'sort_order']
+    readonly_fields = ['preview']
+
+    @display(description='')
+    def preview(self, obj):
+        if obj and obj.thumb:
+            return format_html('<img src="{}" alt="" style="height:72px;width:72px;object-fit:cover;border-radius:10px">', obj.thumb.url)
+        return '—'
+
+
 @admin.register(Product)
 class ProductAdmin(ModelAdmin):
-    list_display = ['product', 'category', 'price', 'is_active', 'popularity', 'badge_labels', 'updated_at']
+    list_display = ['product', 'photo', 'category', 'price', 'is_active', 'popularity', 'badge_labels', 'updated_at']
     list_display_links = ['product']
     list_editable = ['price', 'is_active', 'popularity']
     list_filter = ['category', 'is_active', 'has_sizes', 'personalizable']
@@ -41,6 +56,7 @@ class ProductAdmin(ModelAdmin):
     readonly_fields = ['updated_at']
     warn_unsaved_form = True
     compressed_fields = True
+    inlines = [ProductImageInline]
     fieldsets = [
         ('ძირითადი', {'classes': ['tab'], 'fields': ['name_ka', 'name_en', 'slug', 'category', 'price', 'is_active']}),
         ('ვარიანტები', {'classes': ['tab'], 'fields': ['colors', 'has_sizes', 'personalizable', 'personalization_included']}),
@@ -51,6 +67,16 @@ class ProductAdmin(ModelAdmin):
     @display(description='პროდუქტი', header=True, ordering='name_ka')
     def product(self, obj):
         return obj.name_ka, f'{obj.name_en} · {len(obj.colors or [])} ფერი'
+
+    @display(description='ფოტო')
+    def photo(self, obj):
+        first = obj.images.first()
+        if first and first.thumb:
+            return format_html('<img src="{}" alt="" style="height:40px;width:40px;object-fit:cover;border-radius:8px">', first.thumb.url)
+        return format_html('<span style="opacity:.5">{}</span>', '—')
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related('images')
 
     @display(description='ნიშანი', label={'promo': 'danger', 'new': 'info', 'bestseller': 'primary', 'gift': 'success'})
     def badge_labels(self, obj):

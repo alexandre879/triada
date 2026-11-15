@@ -5,7 +5,8 @@ import { NavLink, navigate } from '../lib/router.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
-import ProductArt, { Logo } from './ProductArt.jsx';
+import { Logo } from './ProductArt.jsx';
+import ProductVisual from './ProductVisual.jsx';
 
 const NAV = [
   ['/shop', 'nav_shop'],
@@ -57,7 +58,7 @@ function SearchPanel({ onClose }) {
           {q.trim() && !results.length && <p className="sr-none">{t('search_none')}</p>}
           {results.map(p => (
             <a key={p.id} className="sr-item" href={`/product/${p.id}`} onClick={onClose}>
-              <ProductArt className="sr-art" type={p.art} color={p.colors[0]} />
+              <ProductVisual className="sr-art" p={p} color={p.colors[0]} />
               <span>
                 <span className="sr-name">{L(p.name)}</span><br />
                 <span className="sr-cat">{L(CATEGORIES.find(c => c.id === p.cat))}</span>
@@ -83,12 +84,12 @@ function MenuDrawer({ open, onClose }) {
           <button className="icon-btn" onClick={onClose} aria-label={t('close')}><Icon name="close" /></button>
         </div>
         <nav className="menu-nav">
-          {[...NAV, ['/wishlist', 'wishlist'], ['/help', 'nav_help'], ['/order', 'nav_track']].map(([href, key]) => (
+          {[...NAV, ['/wishlist', 'wishlist'], ['/help', 'nav_help'], ['/order', 'nav_track'], ['/app', 'nav_app']].map(([href, key]) => (
             <NavLink key={key} to={href} onClick={onClose}>{t(key)}<Icon name="arrow" /></NavLink>
           ))}
         </nav>
         <div className="menu-section">
-          <h4>{t('cats_title')}</h4>
+          <h2 className="f-title">{t('cats_title')}</h2>
           <div className="menu-cats">
             {CATEGORIES.map(c => <a key={c.id} className="chip" href={`/shop/${c.id}`} onClick={onClose}>{L(c)}</a>)}
           </div>

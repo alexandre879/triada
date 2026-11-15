@@ -3,6 +3,7 @@ import Icon from '../components/Icon.jsx';
 import { Pillars, TikTokSection } from '../components/Sections.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { usePageMeta } from '../lib/seo.js';
+import { photoProps } from '../lib/media.js';
 
 export default function About() {
   const { t } = useLang();
@@ -22,7 +23,7 @@ export default function About() {
         <div className="wrap about-blocks">
           {t('about_blocks').map(b => (
             <article key={b.t} className="about-block" data-reveal>
-              <figure><img src={`/img/${b.img}`} alt={b.t} loading="lazy" /></figure>
+              <figure><img {...photoProps(b.img)} alt={b.t} loading="lazy" /></figure>
               <div><h2>{b.t}</h2><p>{b.d}</p></div>
             </article>
           ))}

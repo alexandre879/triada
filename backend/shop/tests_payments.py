@@ -151,6 +151,7 @@ class CardPaymentTests(TestCase):
         self.assertEqual(Order.objects.get(number=order['number']).payment_status, 'paid')
 
     def test_bog_refund_from_admin_needs_a_cancelled_order(self):
+        from django.conf import settings
         from django.contrib.auth import get_user_model
         order = self.card_order('bog')
         self.pay(order['number'])
@@ -158,11 +159,11 @@ class CardPaymentTests(TestCase):
         staff = get_user_model().objects.create_superuser('owner', 'o@example.com', 'pass-12345!')
         self.client.force_login(staff)
         obj = Order.objects.get(number=order['number'])
-        self.client.post('/admin/shop/order/', {'action': 'refund_payments', '_selected_action': [obj.pk]})
+        self.client.post(f'/{settings.ADMIN_URL}shop/order/', {'action': 'refund_payments', '_selected_action': [obj.pk]})
         self.assertFalse(any('/refund/' in c[1] for c in self.bank.calls))  # not cancelled → no refund
         obj.status = Order.Status.CANCELLED
         obj.save()
-        self.client.post('/admin/shop/order/', {'action': 'refund_payments', '_selected_action': [obj.pk]})
+        self.client.post(f'/{settings.ADMIN_URL}shop/order/', {'action': 'refund_payments', '_selected_action': [obj.pk]})
         self.assertTrue(any(c[1].endswith('/payment/refund/bog-order-1') for c in self.bank.calls))
         obj.refresh_from_db()
         self.assertEqual(obj.payment_status, 'refunded')

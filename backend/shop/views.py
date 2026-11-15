@@ -1,12 +1,16 @@
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Prefetch
+import html as html_lib
 import logging
+import re
 
-from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.html import escape
+from django.db import connection
 from django.views.decorators.csrf import csrf_exempt
+from django.views.static import serve as static_serve
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import api_view
 from rest_framework.parsers import FormParser, JSONParser
@@ -15,7 +19,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
-from . import notify, payments
+from . import notify, payments, sms
 from .models import OnlinePayment, Order, OrderEvent, OrderItem, Product
 from . import constants as C
 from .serializers import (InquirySerializer, OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
@@ -41,18 +45,24 @@ def public_config():
 
 @api_view(['GET'])
 def health(request):
-    return Response({'ok': True})
+    """For uptime monitors / load balancers: app and database are reachable."""
+    try:
+        connection.ensure_connection()
+        db = True
+    except Exception:  # noqa: BLE001
+        db = False
+    return Response({'ok': db, 'db': db}, status=200 if db else 503)
 
 
 @api_view(['GET'])
 def catalog(request):
     """Everything the storefront needs in one request."""
-    products = Product.objects.filter(is_active=True)
+    products = Product.objects.filter(is_active=True).prefetch_related('images')
     return Response({'products': ProductSerializer(products, many=True).data, 'config': public_config()})
 
 
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Product.objects.filter(is_active=True)
+    queryset = Product.objects.filter(is_active=True).prefetch_related('images')
     serializer_class = ProductSerializer
     lookup_field = 'slug'
     pagination_class = None
@@ -75,6 +85,8 @@ class OrderCreateView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         order = _order_queryset().get(pk=serializer.save().pk)
         transaction.on_commit(lambda: notify.send_async(notify.order_message(order)))
+        if order.payment_method != Order.Payment.CARD:  # card orders: SMS once the payment succeeds
+            transaction.on_commit(lambda: sms.notify(order, 'created'))
         return Response({'order': OrderPublicSerializer(order).data}, status=status.HTTP_201_CREATED)
 
 
@@ -175,7 +187,7 @@ class PaymentCallbackView(APIView):
 
 
 TEST_BANK_PAGE = """<!doctype html><html lang="ka"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>სატესტო ბანკი</title><link rel="icon" href="/img/logo-original.jpg"><style>
+<title>სატესტო ბანკი</title><link rel="icon" href="/icons/favicon-48.png"><style>
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0908;color:#f3ece2;font:16px/1.6 system-ui,sans-serif}
 .card{width:min(420px,92vw);padding:32px;border-radius:24px;background:#15110e;border:1px solid rgba(243,236,226,.12);text-align:center}
 .tag{display:inline-block;padding:4px 12px;border-radius:99px;background:rgba(240,117,101,.12);color:#ffb3a9;font-size:12px;font-weight:700;letter-spacing:.08em}
@@ -216,7 +228,7 @@ class InquiryCreateView(generics.CreateAPIView):
 
 # ---------------------------------------------------------------- SEO
 
-STATIC_PAGES = ['/', '/shop', '/personalize', '/corporate', '/about', '/help', '/terms', '/privacy']
+STATIC_PAGES = ['/', '/shop', '/personalize', '/corporate', '/about', '/help', '/app', '/terms', '/privacy']
 
 
 def sitemap(request):
@@ -233,16 +245,105 @@ def sitemap(request):
 
 def robots(request):
     base = request.build_absolute_uri('/').rstrip('/')
-    lines = ['User-agent: *', 'Allow: /', 'Disallow: /admin/', 'Disallow: /api/', 'Disallow: /checkout',
-             'Disallow: /order', '', f'Sitemap: {base}/sitemap.xml']
+    lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /checkout', 'Disallow: /order']
+    if settings.ADMIN_URL == 'admin/':  # never advertise a custom (secret) admin address
+        lines.append('Disallow: /admin/')
+    lines += ['', f'Sitemap: {base}/sitemap.xml']
     return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
 
 
-def spa(request, *args, **kwargs):
-    """Serve the built React app for every non-API URL (production)."""
+def media(request, path):
+    """Uploaded photos from local disk (when S3 isn't used). Names are unique, so cache forever."""
+    response = static_serve(request, path, document_root=settings.MEDIA_ROOT)
+    response['Cache-Control'] = 'public, max-age=31536000, immutable'
+    return response
+
+
+# ---------------------------------------------------------------- storefront HTML (link previews + CSP)
+
+PAGE_META = {
+    '/': ('', 'ხელნაკეთი ქართული ტყავის ქამრები, საფულეები, ჩანთები და ნარდი. სახელის ქარგვა, კორპორატიული საჩუქრები.'),
+    '/shop': ('მაღაზია', 'ქართული ტყავის ნაწარმი — ქამრები 25 ₾-დან, საფულეები, ნარდი და სასაჩუქრე ნაკრებები.'),
+    '/personalize': ('პერსონალიზაციის სტუდია', 'შექმენი საკუთარი ნივთი — სახელი, ინიციალები ან ლოგო ნებისმიერ ტყავის ნივთზე.'),
+    '/corporate': ('კორპორატიული საჩუქრები', 'ქამრები, საფულეები და ნარდი თქვენი კომპანიის ლოგოთი. ფასდაკლება რაოდენობის მიხედვით.'),
+    '/about': ('ჩვენ შესახებ', 'ტრიადა — ქართული ტყავის სახელოსნო. შევიძინოთ მხოლოდ ქართული, არაფერი ქართულის გარდა!'),
+    '/help': ('დახმარება', 'მიწოდება, გადახდა, დაბრუნება, ქამრის ზომა და ტყავის მოვლა.'),
+    '/terms': ('წესები და პირობები', 'ტრიადას ონლაინ მაღაზიის წესები და პირობები.'),
+    '/privacy': ('კონფიდენციალურობის პოლიტიკა', 'როგორ ვიყენებთ და ვიცავთ თქვენს მონაცემებს.'),
+    '/app': ('აპლიკაცია', 'დააყენე ტრიადას აპლიკაცია ტელეფონზე — Android და iPhone.'),
+}
+_index_cache = {}
+
+
+def _index_html() -> str | None:
     index = settings.FRONTEND_DIST / 'index.html'
-    if index.exists():
-        return FileResponse(index.open('rb'), content_type='text/html; charset=utf-8')
+    if not index.exists():
+        return None
+    mtime = index.stat().st_mtime
+    if _index_cache.get('mtime') != mtime:
+        _index_cache.update(mtime=mtime, html=index.read_text(encoding='utf-8'))
+    return _index_cache['html']
+
+
+def _absolute(request, url: str) -> str:
+    return url if url.startswith('http') else request.build_absolute_uri(url)
+
+
+def page_meta(request, path: str) -> dict:
+    """Title, description and preview image for the page being shared."""
+    default_image = _absolute(request, '/img/og-default.jpg')
+    if m := re.match(r'^/product/([\w-]+)$', path):
+        product = Product.objects.filter(slug=m[1], is_active=True).prefetch_related('images').first()
+        if product:
+            first = product.images.first()
+            image = (_absolute(request, first.image.url) if first
+                     else _absolute(request, f'/img/{product.workshop_photo}') if product.workshop_photo else default_image)
+            price = f'{product.price:.0f}' if product.price == int(product.price) else f'{product.price}'
+            return {'title': f'{product.name_ka} — {price} ₾', 'description': product.short_ka, 'image': image, 'type': 'product'}
+    if m := re.match(r'^/shop/([\w-]+)$', path):
+        name = dict(C.CATEGORY_CHOICES).get(m[1])
+        if name:
+            return {'title': name, 'description': PAGE_META['/shop'][1], 'image': default_image, 'type': 'website'}
+    title, description = PAGE_META.get(path, PAGE_META['/'])
+    return {'title': title, 'description': description, 'image': default_image, 'type': 'website'}
+
+
+def render_index(page: str, meta: dict, url: str) -> str:
+    esc = lambda v: html_lib.escape(v or '', quote=True)  # noqa: E731
+    title = f"{meta['title']} — ტრიადა • Triad" if meta['title'] else 'ტრიადა • Triad — ქართული ტყავის ნაწარმი'
+    page = re.sub(r'<title>.*?</title>', f'<title>{esc(title)}</title>', page, count=1, flags=re.S)
+    page = re.sub(r'\s*<meta (name="description"|property="og:[^"]+"|name="twitter:[^"]+")[^>]*>', '', page)
+    page = re.sub(r'\s*<link rel="canonical"[^>]*>', '', page)
+    tags = (
+        f'<meta name="description" content="{esc(meta["description"])}">'
+        f'<link rel="canonical" href="{esc(url)}">'
+        f'<meta property="og:type" content="{meta["type"]}"><meta property="og:site_name" content="ტრიადა • Triad">'
+        f'<meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(meta["description"])}">'
+        f'<meta property="og:image" content="{esc(meta["image"])}"><meta property="og:url" content="{esc(url)}">'
+        f'<meta property="og:locale" content="ka_GE"><meta name="twitter:card" content="summary_large_image">'
+    )
+    return page.replace('</head>', f'{tags}</head>', 1)
+
+
+def storefront_csp() -> str:
+    media = ' '.join(filter(None, [f"https://{d}" for d in [settings.STORAGES['default'].get('OPTIONS', {}).get('custom_domain')] if d]))
+    return '; '.join([
+        "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+        "font-src 'self'", f"img-src 'self' data: blob: {media}".strip(), "connect-src 'self'",
+        "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
+    ])
+
+
+def spa(request, *args, **kwargs):
+    """Serve the built React app for every non-API URL, with page-specific link-preview tags."""
+    page = _index_html()
+    if page:
+        path = request.path.rstrip('/') or '/'
+        url = request.build_absolute_uri(path)
+        response = HttpResponse(render_index(page, page_meta(request, path), url), content_type='text/html; charset=utf-8')
+        response['Content-Security-Policy'] = storefront_csp()
+        response['Cache-Control'] = 'no-cache'
+        return response
     return HttpResponse(
         '<p style="font-family:sans-serif">Frontend is not built. In development open '
         '<a href="http://localhost:5173">http://localhost:5173</a>, or run <code>npm run build</code>.</p>',

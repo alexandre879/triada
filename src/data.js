@@ -24,6 +24,8 @@ const TRIADA = (() => {
     beltSizes: [110, 115, 120, 125, 130, 135, 140, 145, 150],
     maxEngraving: 12,
     paymentProviders: [],      // filled from the server: banks enabled for card payments
+    // store links for the native apps, shown on /app once they exist (apk = file hosted on our site, e.g. '/download/triada.apk')
+    app: { android: '', ios: '', apk: '' },
     stats: { followers: '10.4K', likes: '162.7K', videos: '125' } // from TikTok, Nov 2026
   };
 
@@ -369,7 +371,7 @@ const TRIADA = (() => {
       tab_desc: 'აღწერა', tab_details: 'დეტალები', tab_care: 'მოვლა', tab_shipping: 'მიწოდება და დაბრუნება',
       shipping_text: x => `თბილისში მიწოდება 1–2 სამუშაო დღეში, რეგიონებში 2–4 დღეში. უფასო მიწოდება ${x} ₾-დან. გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება შესაძლებელია 14 დღის განმავლობაში.`,
       related: 'შეიძლება მოგეწონოს',
-      view_main: 'ნივთი', view_detail: 'დეტალი', view_photo: 'სახელოსნოდან',
+      view_main: 'ნივთი', view_detail: 'დეტალი', view_photo: 'სახელოსნოდან', view_preview: 'პერსონალიზაციის პრევიუ',
       from_workshop: 'კადრი ჩვენი TikTok-იდან',
       not_found: 'გვერდი ვერ მოიძებნა', not_found_text: 'შესაძლოა ბმული შეიცვალა. სცადეთ მაღაზიიდან.',
 
@@ -504,6 +506,16 @@ const TRIADA = (() => {
       footer_delivery: 'მიწოდება', footer_returns: 'დაბრუნება', footer_faq: 'კითხვები', footer_size: 'ზომების გზამკვლევი',
       footer_pay: 'გადახდა მიტანისას • საბანკო გადარიცხვა',
       footer_rights: 'ყველა უფლება დაცულია.',
+      // mobile app (/app)
+      nav_app: 'აპლიკაცია', app_title: 'ტრიადა შენს ტელეფონში',
+      app_sub: 'დააყენე აპლიკაცია — გაიხსნება მთავარი ეკრანიდან ერთი შეხებით, სრულ ეკრანზე, და შეკვეთის სტატუსიც ყოველთვის ხელთ გექნება.',
+      app_install: 'აპლიკაციის დაყენება', app_installed: 'აპლიკაცია დაყენებულია — გახსენი მთავარი ეკრანიდან',
+      app_desktop: 'გახსენი ეს გვერდი ტელეფონზე:', app_apk: 'Android-ის ფაილის (APK) ჩამოტვირთვა',
+      app_ios: 'iPhone / iPad', app_android: 'Android',
+      app_ios_steps: ['გახსენი ეს გვერდი Safari-ში', 'შეეხე „გაზიარების“ ღილაკს (კვადრატი ისრით)', 'აირჩიე „მთავარ ეკრანზე დამატება“ (Add to Home Screen)'],
+      app_android_steps: ['გახსენი ეს გვერდი Chrome-ში', 'შეეხე მენიუს ⋮ ზედა მარჯვენა კუთხეში', 'აირჩიე „აპლიკაციის დაყენება“ (Install app)'],
+      app_perk1: 'მთელი კოლექცია და კალათა ერთ შეხებაზე', app_perk2: 'შეკვეთის სტატუსი ნებისმიერ დროს', app_perk3: 'მსუბუქია და ყოველთვის განახლებული',
+      load_error: 'გვერდი ვერ ჩაიტვირთა', load_error_text: 'შეამოწმეთ ინტერნეტთან კავშირი და სცადეთ თავიდან.', retry: 'თავიდან ცდა',
       write_us: 'მოგვწერეთ'
     },
 
@@ -565,7 +577,7 @@ const TRIADA = (() => {
       tab_desc: 'Description', tab_details: 'Details', tab_care: 'Care', tab_shipping: 'Delivery & returns',
       shipping_text: x => `Tbilisi delivery in 1–2 working days, regions in 2–4 days. Free delivery from ${x} ₾. Unused, non-personalised items can be returned within 14 days.`,
       related: 'You may also like',
-      view_main: 'Product', view_detail: 'Detail', view_photo: 'Workshop',
+      view_main: 'Product', view_detail: 'Detail', view_photo: 'Workshop', view_preview: 'Personalisation preview',
       from_workshop: 'Frame from our TikTok',
       not_found: 'Page not found', not_found_text: 'The link may have changed. Try the shop.',
 
@@ -690,6 +702,16 @@ const TRIADA = (() => {
       footer_delivery: 'Delivery', footer_returns: 'Returns', footer_faq: 'FAQ', footer_size: 'Size guide',
       footer_pay: 'Pay on delivery • Bank transfer',
       footer_rights: 'All rights reserved.',
+      // mobile app (/app)
+      nav_app: 'Mobile app', app_title: 'Triada on your phone',
+      app_sub: 'Install the app — it opens from your home screen in one tap, full screen, with your order status always at hand.',
+      app_install: 'Install the app', app_installed: 'The app is installed — open it from your home screen',
+      app_desktop: 'Open this page on your phone:', app_apk: 'Download for Android (APK)',
+      app_ios: 'iPhone / iPad', app_android: 'Android',
+      app_ios_steps: ['Open this page in Safari', 'Tap the Share button (square with an arrow)', 'Choose “Add to Home Screen”'],
+      app_android_steps: ['Open this page in Chrome', 'Tap the ⋮ menu (top right)', 'Choose “Install app”'],
+      app_perk1: 'The whole collection and your cart, one tap away', app_perk2: 'Order status any time', app_perk3: 'Light, and always up to date',
+      load_error: 'This page didn’t load', load_error_text: 'Check your internet connection and try again.', retry: 'Try again',
       write_us: 'Message us'
     }
   };

@@ -1,5 +1,9 @@
 /* Triada admin — additions on top of the Unfold theme */
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700&family=Noto+Serif+Georgian:wght@400;500;600&display=swap');
+/* self-hosted Georgian fonts (same files as the storefront). Triada Mtavruli = Noto Georgian with every letter
+   drawn as its same-height Mtavruli capital — used for titles; running text stays regular Mkhedruli. */
+@font-face { font-family: 'Noto Sans Georgian'; font-weight: 400 800; font-display: swap; src: url(fonts/noto-sans-georgian-normal-georgian.woff2) format('woff2'); unicode-range: U+0589, U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+205A, U+2D00-2D2F, U+2E31; }
+@font-face { font-family: 'Triada Mtavruli Sans'; font-weight: 400 800; font-display: swap; src: url(fonts/triada-mtavruli-sans.woff2) format('woff2'); unicode-range: U+0589, U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+205A, U+2D00-2D2F, U+2E31; }
+@font-face { font-family: 'Triada Mtavruli Serif'; font-weight: 300 700; font-display: swap; src: url(fonts/triada-mtavruli-serif.woff2) format('woff2'); unicode-range: U+0589, U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+205A, U+2D00-2D2F, U+2E31; }
 
 html, body, input, select, textarea, button {
   font-family: Inter, 'Noto Sans Georgian', ui-sans-serif, system-ui, sans-serif;
@@ -16,7 +20,7 @@ body::before {
 .td { display: grid; gap: 24px; }
 .td-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .td-date { font-size: 13px; color: var(--color-base-500); margin: 0 0 4px; }
-.td-title { font-family: 'Noto Serif Georgian', Georgia, serif; font-size: 30px; font-weight: 500; line-height: 1.15; margin: 0; color: var(--color-base-900); }
+.td-title { font-family: 'Triada Mtavruli Serif', Georgia, serif; letter-spacing: .02em; font-size: 30px; font-weight: 500; line-height: 1.15; margin: 0; color: var(--color-base-900); }
 .dark .td-title { color: var(--color-base-50); }
 .td-sub { margin: 6px 0 0; color: var(--color-base-500); }
 .td-actions { display: flex; gap: 10px; flex-wrap: wrap; }
@@ -55,3 +59,6 @@ body::before {
 .td-empty .material-symbols-outlined { font-size: 34px; color: var(--color-primary-500); }
 .td-link { font-weight: 600; color: var(--color-primary-600); }
 .dark .td-link { color: var(--color-primary-400); }
+
+/* Mtavruli for the admin's section titles and table headers */
+#nav-sidebar h2, .td-kpi-label, thead th, fieldset > h2, .module > h2 { font-family: Inter, 'Triada Mtavruli Sans', 'Noto Sans Georgian', ui-sans-serif, system-ui, sans-serif; }

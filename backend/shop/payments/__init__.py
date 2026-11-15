@@ -97,8 +97,10 @@ def sync_payment(payment):
         payment.save(update_fields=['status', 'refunded_amount', 'raw', 'updated_at'])
         refresh_order_status(payment.order)
     if not was_paid and payment.status == 'paid':
+        from .. import sms
         log.info('payment received for %s (%s ₾ via %s)', payment.order.number, paid, payment.provider)
         transaction.on_commit(lambda: notify.send_async(notify.paid_message(payment)))
+        transaction.on_commit(lambda: sms.notify(payment.order, 'created'))
     return payment
 
 

@@ -5,21 +5,37 @@ import { navigate } from '../lib/router.jsx';
 import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
+import { pickImage } from './ProductVisual.jsx';
+import { photoProps } from '../lib/media.js';
 
 const FONTS = ['classic', 'modern', 'block'];
 export const recommendSize = waist => Math.min(150, Math.max(110, Math.ceil((waist + 15) / 5) * 5));
 
 /** All choices a customer makes for one product (colour, size, engraving, quantity). */
+const photoView = (p, color) => {
+  const img = pickImage(p, color);
+  return img ? `img${p.images.indexOf(img)}` : 'main';
+};
+
 export function useConfigurator(p, { initialColor, initialText = '', forcePersonal = false } = {}) {
-  const [color, setColor] = useState(initialColor && p.colors.includes(initialColor) ? initialColor : p.colors[0]);
+  const [color, setColorRaw] = useState(initialColor && p.colors.includes(initialColor) ? initialColor : p.colors[0]);
   const [size, setSizeRaw] = useState(null);
   const [sizeErr, setSizeErr] = useState(false);
   const [shake, setShake] = useState(false);
   const [personal, setPersonal] = useState(!!p.personalIncluded || forcePersonal || !!initialText);
-  const [text, setText] = useState(initialText.slice(0, CONFIG.maxEngraving));
+  const [text, setTextRaw] = useState(initialText.slice(0, CONFIG.maxEngraving));
   const [font, setFont] = useState('classic');
   const [qty, setQty] = useState(1);
-  const [view, setView] = useState('main');
+  // with photos: start on the photo of the chosen colour; studio / personalisation start on the live preview
+  const [view, setView] = useState(() => (forcePersonal || initialText ? 'main' : photoView(p, color)));
+  const setColor = c => {
+    setColorRaw(c);
+    setView(v => (v.startsWith('img') ? photoView(p, c) : v));
+  };
+  const setText = value => {
+    setTextRaw(value);
+    setView(v => (v === 'main' || v === 'detail' ? v : 'main')); // show the engraving preview while typing
+  };
 
   const engraved = personal && p.personal ? text.trim() : '';
   const unit = p.price + (engraved && !p.personalIncluded ? CONFIG.engravingFee : 0);
@@ -36,13 +52,17 @@ export function useConfigurator(p, { initialColor, initialText = '', forcePerson
 export function ProductGallery({ cfg, photoCaption = true }) {
   const { t, L } = useLang();
   const { p, color, engraved, font, view, setView } = cfg;
-  const views = ['main', 'detail', ...(p.photo ? ['photo'] : [])];
+  const photos = p.images || [];
+  const views = [...photos.map((_, i) => `img${i}`), 'main', 'detail', ...(p.photo ? ['photo'] : [])];
+  const current = view.startsWith('img') ? photos[Number(view.slice(3))] : null;
   return (
     <div className="gallery">
       <div className="pdp-stage">
-        {view === 'photo' ? (
+        {current ? (
+          <img key={current.url} className="stage-img" src={current.url} alt={current.alt || L(p.name)} width={current.w || undefined} height={current.h || undefined} />
+        ) : view === 'photo' ? (
           <figure className="stage-photo">
-            <img src={`/img/${p.photo}`} alt={L(p.name)} />
+            <img {...photoProps(p.photo)} alt={L(p.name)} />
             {photoCaption && <figcaption><Icon name="tiktok" /> {t('from_workshop')}</figcaption>}
           </figure>
         ) : (
@@ -50,11 +70,17 @@ export function ProductGallery({ cfg, photoCaption = true }) {
         )}
       </div>
       <div className="pdp-thumbs" role="tablist" aria-label={L(p.name)}>
-        {views.map(v => (
-          <button key={v} role="tab" aria-selected={view === v} className={`thumb ${view === v ? 'is-active' : ''}`} onClick={() => setView(v)} aria-label={t(`view_${v}`)}>
-            {v === 'photo' ? <img src={`/img/${p.photo}`} alt="" /> : <ProductArt type={p.art} color={color} text={engraved} font={font} view={v} />}
-          </button>
-        ))}
+        {views.map(v => {
+          const photo = v.startsWith('img') ? photos[Number(v.slice(3))] : null;
+          return (
+            <button key={v} role="tab" aria-selected={view === v} className={`thumb ${view === v ? 'is-active' : ''} ${v === 'main' && photos.length ? 'is-preview' : ''}`}
+              onClick={() => setView(v)} aria-label={photo ? (photo.alt || L(p.name)) : t(`view_${v}`)} title={v === 'main' && photos.length ? t('view_preview') : undefined}>
+              {photo ? <img src={photo.thumb} alt="" loading="lazy" />
+                : v === 'photo' ? <img {...photoProps(p.photo)} alt="" loading="lazy" />
+                : <ProductArt type={p.art} color={color} text={engraved} font={font} view={v} />}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

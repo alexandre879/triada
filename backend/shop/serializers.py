@@ -106,11 +106,16 @@ class ProductSerializer(serializers.ModelSerializer):
     pop = serializers.IntegerField(source='popularity')
     added = serializers.SerializerMethodField()
     photo = serializers.CharField(source='workshop_photo')
+    images = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = ['id', 'cat', 'art', 'price', 'colors', 'sizes', 'personal', 'personalIncluded',
-                  'badges', 'pop', 'added', 'photo', 'name', 'short', 'details', 'care']
+                  'badges', 'pop', 'added', 'photo', 'images', 'name', 'short', 'details', 'care']
+
+    def get_images(self, obj):
+        return [{'url': i.image.url, 'thumb': (i.thumb or i.image).url, 'color': i.color, 'alt': i.alt,
+                 'w': i.width, 'h': i.height} for i in obj.images.all()]
 
     @staticmethod
     def _pair(obj, field):

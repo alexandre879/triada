@@ -9,10 +9,16 @@
   <meta property="og:title" content="ტრიადა • Triad — მხოლოდ ქართული">
   <meta property="og:description" content="ხელნაკეთი ქართული ტყავის ნაწარმი. ქამრები 25 ₾-დან.">
   <meta property="og:image" content="/img/tt-wallets.jpg">
-  <link rel="icon" href="/img/logo-original.jpg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300..700;1,300..700&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Georgian:wght@400;500;600;700;800&family=Noto+Serif+Georgian:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href="/icons/favicon-48.png" type="image/png">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <!-- installable app (Android: "Install app"; iPhone: Share → "Add to Home Screen") -->
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ტრიადა">
+  <!-- self-hosted fonts (src/fonts.css); the hero title is Georgian Mtavruli serif, so fetch it early -->
+  <link rel="preload" href="/fonts/triada-mtavruli-serif.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
   <!-- Shared SVG textures used by every product illustration (leather grain, wood, croc, metals) -->

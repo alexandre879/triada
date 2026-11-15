@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { COLORS, CONFIG, ORDER_STATUSES } from '../data.js';
 import Icon from '../components/Icon.jsx';
-import ProductArt from '../components/ProductArt.jsx';
+import ProductVisual from '../components/ProductVisual.jsx';
 import { ApiError, api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
@@ -125,7 +125,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed }) {
             return (
               <li key={idx} className="sum-line">
                 <span className="sum-thumb">
-                  {p && <ProductArt type={p.art} color={i.color} text={i.engraving} font={i.font || 'classic'} />}
+                  {p && <ProductVisual p={p} color={i.color} text={i.engraving} font={i.font || 'classic'} />}
                   <i>{i.qty}</i>
                 </span>
                 <span>

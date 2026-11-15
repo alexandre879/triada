@@ -13,3 +13,7 @@ __pycache__/
 # local tooling
 .claude/settings.local.json
 *.log
+
+# production secrets & uploads
+.env.production
+backend/media/

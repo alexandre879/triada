@@ -1,0 +1,44 @@
+"""Build the 'Triada Mtavruli' fonts used for Georgian headings and labels.
+
+Browsers don't uppercase Georgian (text-transform has no effect on Mkhedruli), so instead of rewriting text
+we ship a font in which every Mkhedruli letter (ა–ჰ, U+10D0–10FF) is drawn with its Mtavruli capital
+(U+1C90–1CBF): all letters the same height. The page text stays ordinary Georgian — search engines,
+copy-paste, translation and screen readers see normal words.
+
+Source: the Georgian subsets of Noto Sans / Noto Serif Georgian in public/fonts (SIL Open Font License).
+Run once after updating those files:   pip install fonttools brotli && python scripts/build-mtavruli.py
+"""
+import shutil
+from pathlib import Path
+
+from fontTools.ttLib import TTFont
+
+ROOT = Path(__file__).resolve().parent.parent
+FONTS = ROOT / 'public' / 'fonts'
+ADMIN_FONTS = ROOT / 'backend' / 'shop' / 'static' / 'shop' / 'fonts'  # the Django admin uses the same files
+SOURCES = {'Sans': 'noto-sans-georgian-normal-georgian.woff2', 'Serif': 'noto-serif-georgian-normal-georgian.woff2'}
+OFFSET = 0x1C90 - 0x10D0  # Mkhedruli → Mtavruli
+LETTERS = list(range(0x10D0, 0x10FB)) + [0x10FD, 0x10FE, 0x10FF]
+
+for style, filename in SOURCES.items():
+    font = TTFont(FONTS / filename)
+    for table in font['cmap'].tables:
+        if table.isUnicode():
+            for cp in LETTERS:
+                if cp in table.cmap and cp + OFFSET in table.cmap:
+                    table.cmap[cp] = table.cmap[cp + OFFSET]
+    family = f'Triada Mtavruli {style}'
+    for rec in font['name'].names:
+        if rec.nameID in (1, 4, 16):
+            rec.string = family
+        elif rec.nameID == 6:
+            rec.string = family.replace(' ', '')
+    font.flavor = 'woff2'
+    out = FONTS / f'triada-mtavruli-{style.lower()}.woff2'
+    font.save(out)
+    print('wrote', out.relative_to(ROOT))
+
+ADMIN_FONTS.mkdir(parents=True, exist_ok=True)
+for name in ['noto-sans-georgian-normal-georgian.woff2', 'triada-mtavruli-sans.woff2', 'triada-mtavruli-serif.woff2']:
+    shutil.copy2(FONTS / name, ADMIN_FONTS / name)
+print('copied to', ADMIN_FONTS.relative_to(ROOT))

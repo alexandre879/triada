@@ -61,7 +61,7 @@ export default function Hero() {
             const p = byId(s.id);
             return (
               <a key={s.id} className={`stage-slide ${n === i ? 'is-active' : ''}`} tabIndex={n === i ? 0 : -1}
-                aria-hidden={n !== i} href={`/product/${s.id}?color=${s.color}`} aria-label={L(p.name)}>
+                aria-hidden={n !== i} href={`/product/${s.id}?color=${s.color}`} aria-label={[L(p.name), s.text].filter(Boolean).join(' — ')}>
                 <ProductArt type={p.art} color={s.color} text={s.text} font={s.font} label={L(p.name)} />
               </a>
             );

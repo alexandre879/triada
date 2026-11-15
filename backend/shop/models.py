@@ -61,6 +61,55 @@ class Product(models.Model):
             raise ValidationError(errors)
 
 
+def product_image_path(instance, filename):
+    return f'products/{instance.product.slug}/{uuid.uuid4().hex[:12]}-{filename}'
+
+
+class ProductImage(models.Model):
+    """A real photo of a product. Optional colour → shown when the customer picks that colour."""
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images', verbose_name='პროდუქტი')
+    image = models.ImageField('ფოტო', upload_to=product_image_path,
+                              help_text='JPG, PNG, WebP ან HEIC (iPhone). ავტომატურად სწორდება, მცირდება და გადადის WebP-ში.')
+    thumb = models.ImageField('მინიატურა', upload_to=product_image_path, blank=True, editable=False)
+    width = models.PositiveIntegerField(default=0, editable=False)
+    height = models.PositiveIntegerField(default=0, editable=False)
+    color = models.CharField('ფერი', max_length=20, blank=True, choices=[(k, v['ka']) for k, v in C.COLOR_NAMES.items()],
+                             help_text='რომელი ფერის ნივთია ფოტოზე (არასავალდებულო)')
+    alt = models.CharField('აღწერა (alt)', max_length=160, blank=True, help_text='მოკლე აღწერა ეკრანის მკითხველებისა და Google-ისთვის')
+    sort_order = models.PositiveIntegerField('რიგი', default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+        verbose_name = 'ფოტო'
+        verbose_name_plural = 'ფოტოები'
+
+    def __str__(self):
+        return f'{self.product.name_ka} #{self.pk}'
+
+    def clean(self):
+        from django.conf import settings
+        f = self.image
+        if f and getattr(f, 'size', 0) > settings.MAX_IMAGE_UPLOAD_MB * 1024 * 1024:
+            raise ValidationError({'image': f'ფაილი ძალიან დიდია (მაქს. {settings.MAX_IMAGE_UPLOAD_MB} MB)'})
+
+    def save(self, *args, **kwargs):
+        from .images import process
+        new_upload = self.image and not getattr(self.image, '_committed', True)
+        if new_upload:
+            full, thumb, (self.width, self.height) = process(self.image.file)
+            self.image.save(full.name, full, save=False)
+            self.thumb.save(thumb.name, thumb, save=False)
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        image, thumb = self.image, self.thumb
+        super().delete(*args, **kwargs)
+        for f in (image, thumb):
+            if f:
+                f.storage.delete(f.name)
+
+
 class Order(models.Model):
     class Status(models.TextChoices):
         NEW = 'new', 'ახალი'
@@ -143,6 +192,11 @@ class Order(models.Model):
         # every status change is recorded, so customers see a timeline
         if creating or changed:
             OrderEvent.objects.create(order=self, status=self.status)
+        if changed:
+            from django.db import transaction
+            from . import sms
+            status = self.status
+            transaction.on_commit(lambda: sms.notify(self, status))
         self._loaded_status = self.status
 
     @property

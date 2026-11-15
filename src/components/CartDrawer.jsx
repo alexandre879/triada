@@ -5,6 +5,7 @@ import { navigate } from '../lib/router.jsx';
 import { byId, money, unitPrice, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
+import ProductVisual from './ProductVisual.jsx';
 
 // small add-ons suggested in the cart (never items already in it)
 const UPSELL = ['keychain', 'cardholder', 'passport', 'wallet-bifold'];
@@ -17,7 +18,7 @@ function CartLine({ line, onNavigate }) {
   return (
     <li className="cart-line">
       <a href={href} onClick={onNavigate} tabIndex={-1} aria-hidden="true">
-        <ProductArt className="cart-thumb" type={p.art} color={line.color} text={line.text} font={line.font} />
+        <ProductVisual className="cart-thumb" p={p} color={line.color} text={line.text} font={line.font} />
       </a>
       <div className="cart-info">
         <a className="cart-name" href={href} onClick={onNavigate}>{L(p.name)}</a>
@@ -51,7 +52,7 @@ function Upsell({ onNavigate }) {
       <p className="upsell-title">{t('complete_set')}</p>
       {picks.map(p => (
         <div key={p.id} className="upsell-item">
-          <a href={`/product/${p.id}`} onClick={onNavigate}><ProductArt className="upsell-art" type={p.art} color={p.colors[0]} /></a>
+          <a href={`/product/${p.id}`} onClick={onNavigate}><ProductVisual className="upsell-art" p={p} color={p.colors[0]} /></a>
           <a className="upsell-name" href={`/product/${p.id}`} onClick={onNavigate}>{L(p.name)}<small>{money(p.price)}</small></a>
           <button className="quick" onClick={() => add({ id: p.id, color: p.colors[0] })} aria-label={`${t('quick_add')}: ${L(p.name)}`}><Icon name="plus" /> {t('quick_add')}</button>
         </div>

@@ -3,6 +3,7 @@ import { COLORS, CONFIG, CORP_TIERS, FAQ, TIKTOK } from '../data.js';
 import { useLang } from '../lib/i18n.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
+import { photoProps } from '../lib/media.js';
 
 export function Ticker() {
   const { t } = useLang();
@@ -139,7 +140,7 @@ export function TikTokSection() {
       <div className="wrap">
         <div className="tt-head" data-reveal>
           <div className="tt-id">
-            <span className="tt-avatar"><img src="/img/logo-original.jpg" alt="" /></span>
+            <span className="tt-avatar"><img src="/img/logo-192.webp" alt="" width="66" height="66" /></span>
             <div>
               <h2>{t('tt_title')}</h2>
               <p>{t('tt_sub')}</p>
@@ -154,7 +155,7 @@ export function TikTokSection() {
         <div className="tt-row">
           {TIKTOK.map(v => (
             <a key={v.id} className="tt-card" href={`${CONFIG.tiktok}/video/${v.id}`} target="_blank" rel="noopener noreferrer">
-              <img src={`/img/${v.img}`} alt="" loading="lazy" />
+              <img {...photoProps(v.img)} alt="" loading="lazy" />
               <span className="tt-plays"><Icon name="play" /> {v.plays}</span>
               <span className="tt-play"><Icon name="play" /></span>
               <span className="tt-cap">{L(v)}</span>
@@ -172,8 +173,8 @@ export function Story() {
     <section className="section" id="story">
       <div className="wrap story-grid">
         <div className="story-photos" data-reveal>
-          <figure><img src="/img/tt-machines.jpg" alt="" loading="lazy" /></figure>
-          <figure><img src="/img/tt-croc-hide.jpg" alt="" loading="lazy" /></figure>
+          <figure><img src="/img/tt-machines.webp" alt="" loading="lazy" /></figure>
+          <figure><img src="/img/tt-croc-hide.webp" alt="" loading="lazy" /></figure>
         </div>
         <div className="story-copy" data-reveal>
           <p className="eyebrow">{t('story_eyebrow')}</p>

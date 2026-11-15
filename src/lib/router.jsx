@@ -21,6 +21,12 @@ function scrollToHash(hash) {
   return !!el;
 }
 
+/** Lazily loaded pages render a moment after navigation — keep looking for the #anchor briefly. */
+function scrollToHashWhenReady(hash, tries = 25) {
+  if (scrollToHash(hash) || tries <= 0) return;
+  setTimeout(() => scrollToHashWhenReady(hash, tries - 1), 80);
+}
+
 export function navigate(to, { replace = false, scroll = true } = {}) {
   const url = new URL(to, location.href);
   const samePage = url.pathname === location.pathname && url.search === location.search;
@@ -28,7 +34,10 @@ export function navigate(to, { replace = false, scroll = true } = {}) {
   window.dispatchEvent(new Event(EVENT));
   // let the new page render, then honour #anchors or start at the top
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    if (!scrollToHash(url.hash) && scroll && !samePage) window.scrollTo(0, 0);
+    if (!scrollToHash(url.hash)) {
+      if (scroll && !samePage) window.scrollTo(0, 0);
+      if (url.hash) scrollToHashWhenReady(url.hash);
+    }
     if (!samePage) document.getElementById('main')?.focus({ preventScroll: true });
   }));
 }
@@ -64,7 +73,7 @@ export function RouterProvider({ children }) {
     window.addEventListener(EVENT, sync);
     document.addEventListener('click', onClick);
     // deep link with #anchor on first load
-    if (location.hash) setTimeout(() => scrollToHash(location.hash), 300);
+    if (location.hash) setTimeout(() => scrollToHashWhenReady(location.hash), 300);
     return () => {
       window.removeEventListener('popstate', sync);
       window.removeEventListener(EVENT, sync);

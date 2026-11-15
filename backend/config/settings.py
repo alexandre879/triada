@@ -50,6 +50,7 @@ if not SECRET_KEY:
     SECRET_KEY = 'dev-only-insecure-key-change-me'
 
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+ALLOWED_HOSTS += [h for h in ('localhost', '127.0.0.1') if h not in ALLOWED_HOSTS]  # container health checks
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173')
 
 INSTALLED_APPS = [
@@ -120,6 +121,25 @@ STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Serve the built React app (dist/) at the site root: /assets/…, /img/…
 WHITENOISE_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else None
+# Vite puts content-hashed bundles in /assets/ → safe to cache forever
+WHITENOISE_IMMUTABLE_FILE_TEST = lambda path, url: url.startswith('/assets/')  # noqa: E731
+# other files (photos, fonts, icons) keep their names between deploys: cache them for a week
+WHITENOISE_MAX_AGE = 0 if DEBUG else 7 * 24 * 3600
+
+
+def _revalidate(headers, path, url):
+    """The service worker, app manifest and raw index must be re-checked on every visit so updates reach installed apps."""
+    if url in ('/sw.js', '/manifest.webmanifest', '/index.html') or url.startswith('/.well-known/'):
+        headers['Cache-Control'] = 'no-cache'
+
+
+WHITENOISE_ADD_HEADERS_FUNCTION = _revalidate
+
+# Uploaded product photos. Local disk by default (needs a persistent volume in production);
+# set S3_BUCKET to use S3 / Cloudflare R2 / DigitalOcean Spaces instead.
+MEDIA_URL = '/media/'
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
+S3_BUCKET = os.environ.get('S3_BUCKET', '')
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
     'staticfiles': {
@@ -127,12 +147,36 @@ STORAGES = {
         else 'whitenoise.storage.CompressedManifestStaticFilesStorage',
     },
 }
+if S3_BUCKET:
+    STORAGES['default'] = {
+        'BACKEND': 'storages.backends.s3.S3Storage',
+        'OPTIONS': {
+            'bucket_name': S3_BUCKET,
+            'endpoint_url': os.environ.get('S3_ENDPOINT_URL') or None,      # R2 / Spaces endpoint
+            'region_name': os.environ.get('S3_REGION') or None,
+            'access_key': os.environ.get('S3_ACCESS_KEY_ID', ''),
+            'secret_key': os.environ.get('S3_SECRET_ACCESS_KEY', ''),
+            'custom_domain': os.environ.get('S3_PUBLIC_DOMAIN') or None,     # e.g. media.triada.ge
+            'querystring_auth': False,
+            'file_overwrite': False,
+            'object_parameters': {'CacheControl': 'public, max-age=31536000, immutable'},
+        },
+    }
+MAX_IMAGE_UPLOAD_MB = 15
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # the only login is the admin's — never fall through to /accounts/profile/
 LOGIN_URL = 'admin:login'
 LOGIN_REDIRECT_URL = 'admin:index'
+# a less obvious admin address keeps password-guessing bots away (e.g. ADMIN_URL=manage-7f3k/)
+ADMIN_URL = os.environ.get('ADMIN_URL', 'admin/').strip('/') + '/'
+
+# Cache: rate limits and bank tokens must be shared by all server processes in production
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'} if DEBUG
+    else {'BACKEND': 'django.core.cache.backends.db.DatabaseCache', 'LOCATION': 'django_cache'},
+}
 
 REST_FRAMEWORK = {
     # The public API is anonymous; staff work in the Django admin.
@@ -197,15 +241,41 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', True)
+    SECURE_REDIRECT_EXEMPT = [r'^api/health/$']  # internal health checks talk plain HTTP
     SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
     if env_bool('DJANGO_BEHIND_PROXY', False):
         SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+# ---- SMS to customers (order received / shipped). Off until a provider is set. ----
+SMS = {
+    'PROVIDER': os.environ.get('SMS_PROVIDER', ''),            # smsoffice | gosms | twilio
+    'SENDER': os.environ.get('SMS_SENDER', 'TRIADA'),           # sender name shown on the phone
+    'EVENTS': env_list('SMS_EVENTS', 'created,shipped'),         # which moments send an SMS
+    'LATIN': env_bool('SMS_LATIN', True),                       # Latin letters: 160 chars per SMS instead of 70
+    'SMSOFFICE_KEY': os.environ.get('SMSOFFICE_KEY', ''),
+    'GOSMS_KEY': os.environ.get('GOSMS_KEY', ''),
+    'TWILIO_ACCOUNT_SID': os.environ.get('TWILIO_ACCOUNT_SID', ''),
+    'TWILIO_AUTH_TOKEN': os.environ.get('TWILIO_AUTH_TOKEN', ''),
+}
+
+# ---- Error monitoring (optional) ----
+if os.environ.get('SENTRY_DSN'):
+    import sentry_sdk
+    sentry_sdk.init(
+        dsn=os.environ['SENTRY_DSN'],
+        environment=os.environ.get('SENTRY_ENVIRONMENT', 'production'),
+        traces_sample_rate=float(os.environ.get('SENTRY_TRACES_SAMPLE_RATE', '0')),
+        send_default_pii=False,
+    )
 
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'handlers': {'console': {'class': 'logging.StreamHandler'}},
-    'loggers': {'shop': {'handlers': ['console'], 'level': os.environ.get('SHOP_LOG_LEVEL', 'INFO')}},
+    'loggers': {
+        'shop': {'handlers': ['console'], 'level': os.environ.get('SHOP_LOG_LEVEL', 'INFO')},
+        'django.request': {'handlers': ['console'], 'level': 'ERROR', 'propagate': False},
+    },
 }
 
 # ---- Admin theme (django-unfold) ----

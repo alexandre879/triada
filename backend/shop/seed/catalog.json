@@ -1,0 +1,672 @@
+{
+  "colors": {
+    "black": {
+      "ka": "შავი",
+      "en": "Black"
+    },
+    "espresso": {
+      "ka": "მუქი ყავისფერი",
+      "en": "Espresso"
+    },
+    "cognac": {
+      "ka": "კონიაკისფერი",
+      "en": "Cognac"
+    },
+    "tan": {
+      "ka": "ღია ყავისფერი",
+      "en": "Tan"
+    },
+    "forest": {
+      "ka": "მწვანე",
+      "en": "Forest green"
+    },
+    "burgundy": {
+      "ka": "ბორდო",
+      "en": "Burgundy"
+    },
+    "red": {
+      "ka": "წითელი",
+      "en": "Red"
+    },
+    "navy": {
+      "ka": "მუქი ლურჯი",
+      "en": "Navy"
+    },
+    "lavender": {
+      "ka": "იასამნისფერი",
+      "en": "Lavender"
+    },
+    "walnut": {
+      "ka": "კაკალი",
+      "en": "Walnut"
+    },
+    "oak": {
+      "ka": "მუხა",
+      "en": "Oak"
+    },
+    "wenge": {
+      "ka": "ვენგე",
+      "en": "Wenge"
+    }
+  },
+  "categories": [
+    {
+      "id": "belts",
+      "ka": "ქამრები",
+      "en": "Belts"
+    },
+    {
+      "id": "wallets",
+      "ka": "საფულეები",
+      "en": "Wallets"
+    },
+    {
+      "id": "accessories",
+      "ka": "აქსესუარები",
+      "en": "Accessories"
+    },
+    {
+      "id": "nardi",
+      "ka": "ნარდი",
+      "en": "Nardi"
+    },
+    {
+      "id": "bags",
+      "ka": "ჩანთები",
+      "en": "Bags"
+    },
+    {
+      "id": "sets",
+      "ka": "სასაჩუქრე ნაკრები",
+      "en": "Gift sets"
+    }
+  ],
+  "products": [
+    {
+      "id": "belt-classic",
+      "cat": "belts",
+      "art": "belt",
+      "price": 25,
+      "sizes": true,
+      "personal": true,
+      "colors": [
+        "black",
+        "espresso",
+        "cognac",
+        "tan",
+        "forest",
+        "burgundy",
+        "navy"
+      ],
+      "badges": [
+        "promo",
+        "bestseller"
+      ],
+      "pop": 96,
+      "added": 3,
+      "photo": "tt-green-belts.jpg",
+      "name": {
+        "ka": "კლასიკური ტყავის ქამარი",
+        "en": "Classic Leather Belt"
+      },
+      "short": {
+        "ka": "ნატურალური ტყავი, მყარი ბალთა და ხელით დამუშავებული კიდეები. ყოველდღიური ქამარი, რომელიც წლობით გაგიძლებს.",
+        "en": "Genuine leather, a solid buckle and hand-finished edges. An everyday belt built to last for years."
+      },
+      "details": {
+        "ka": [
+          "100% ნატურალური ტყავი",
+          "სიგანე: 3.5 სმ",
+          "ზომები: 110–150 სმ",
+          "მეტალის ბალთა",
+          "დამზადებულია საქართველოში"
+        ],
+        "en": [
+          "100% genuine leather",
+          "Width: 3.5 cm",
+          "Sizes: 110–150 cm",
+          "Metal buckle",
+          "Made in Georgia"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "belt-croc",
+      "cat": "belts",
+      "art": "beltCroc",
+      "price": 25,
+      "sizes": true,
+      "personal": true,
+      "colors": [
+        "espresso",
+        "cognac",
+        "black",
+        "burgundy"
+      ],
+      "badges": [
+        "promo"
+      ],
+      "pop": 82,
+      "added": 4,
+      "photo": "tt-croc-belts.jpg",
+      "name": {
+        "ka": "ქამარი კროკოდილის ტექსტურით",
+        "en": "Croc-Embossed Belt"
+      },
+      "short": {
+        "ka": "ტყავი კროკოდილის ტექსტურის რელიეფით — გამორჩეული დეტალი კლასიკური სტილისთვის.",
+        "en": "Leather with a crocodile-texture emboss — a standout detail for a classic look."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ტყავი რელიეფური დამუშავებით",
+          "სიგანე: 3.5 სმ",
+          "ზომები: 110–150 სმ",
+          "მეტალის ბალთა"
+        ],
+        "en": [
+          "Genuine embossed leather",
+          "Width: 3.5 cm",
+          "Sizes: 110–150 cm",
+          "Metal buckle"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "belt-buffalo",
+      "cat": "belts",
+      "art": "beltBuffalo",
+      "price": 45,
+      "sizes": true,
+      "personal": true,
+      "colors": [
+        "black",
+        "espresso",
+        "cognac"
+      ],
+      "badges": [
+        "new"
+      ],
+      "pop": 90,
+      "added": 6,
+      "photo": "tt-buffalo.jpg",
+      "name": {
+        "ka": "კამეჩის ტყავის ქამარი",
+        "en": "Buffalo Leather Belt"
+      },
+      "short": {
+        "ka": "სქელი და მკვრივი კამეჩის ტყავი — ძლიერი ხასიათის ქამარი, რომელიც დროთა განმავლობაში სულ უფრო ლამაზდება.",
+        "en": "Thick, dense buffalo leather — a belt with real character that only gets better with age."
+      },
+      "details": {
+        "ka": [
+          "კამეჩის (ბუფალოს) ნატურალური ტყავი",
+          "სიგანე: 4 სმ",
+          "ზომები: 110–150 სმ",
+          "ანტიკური ბალთა"
+        ],
+        "en": [
+          "Genuine buffalo leather",
+          "Width: 4 cm",
+          "Sizes: 110–150 cm",
+          "Antique-finish buckle"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "wallet-bifold",
+      "cat": "wallets",
+      "art": "wallet",
+      "price": 45,
+      "personal": true,
+      "colors": [
+        "black",
+        "espresso",
+        "cognac",
+        "forest",
+        "burgundy",
+        "lavender",
+        "navy"
+      ],
+      "badges": [
+        "bestseller"
+      ],
+      "pop": 100,
+      "added": 5,
+      "photo": "tt-wallets.jpg",
+      "name": {
+        "ka": "კლასიკური საფულე",
+        "en": "Classic Bifold Wallet"
+      },
+      "short": {
+        "ka": "კომპაქტური, ორად მოკეცილი საფულე ბარათების ოთხი უჯრით და კუპიურების განყოფილებით.",
+        "en": "A compact bifold with four card slots and a full-length note pocket."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ტყავი",
+          "4 ბარათის უჯრა + კუპიურების განყოფილება",
+          "ზომა: 11 × 9 სმ",
+          "ხელით ნაკერი"
+        ],
+        "en": [
+          "Genuine leather",
+          "4 card slots + note pocket",
+          "Size: 11 × 9 cm",
+          "Hand-stitched"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "wallet-croc",
+      "cat": "wallets",
+      "art": "walletCroc",
+      "price": 55,
+      "personal": true,
+      "colors": [
+        "espresso",
+        "cognac",
+        "black"
+      ],
+      "badges": [
+        "new"
+      ],
+      "pop": 92,
+      "added": 7,
+      "photo": "tt-wallets.jpg",
+      "name": {
+        "ka": "საფულე კროკოს ტექსტურით",
+        "en": "Croc-Textured Wallet"
+      },
+      "short": {
+        "ka": "ჩვენი ყველაზე ნანახი TikTok-ის სიახლე — კლასიკური საფულე კროკოდილის ტექსტურის ტყავისგან.",
+        "en": "Our most-watched TikTok drop — the classic bifold in crocodile-textured leather."
+      },
+      "details": {
+        "ka": [
+          "რელიეფური ნატურალური ტყავი",
+          "4 ბარათის უჯრა + კუპიურების განყოფილება",
+          "ზომა: 11 × 9 სმ"
+        ],
+        "en": [
+          "Genuine embossed leather",
+          "4 card slots + note pocket",
+          "Size: 11 × 9 cm"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "wallet-long",
+      "cat": "wallets",
+      "art": "walletLong",
+      "price": 65,
+      "personal": true,
+      "colors": [
+        "black",
+        "burgundy",
+        "espresso",
+        "forest",
+        "red"
+      ],
+      "badges": [],
+      "pop": 70,
+      "added": 2,
+      "photo": "tt-colors.jpg",
+      "name": {
+        "ka": "გრძელი საფულე ღილით",
+        "en": "Long Snap Wallet"
+      },
+      "short": {
+        "ka": "ფართო საფულე ღილიანი ჩამკეტით — ადგილი ბარათებისთვის, კუპიურებისთვის და ხურდისთვის.",
+        "en": "A roomy long wallet with a snap closure — space for cards, notes and coins."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ტყავი",
+          "8 ბარათის უჯრა, ხურდის ჯიბე",
+          "ზომა: 19 × 10 სმ",
+          "მეტალის ღილი"
+        ],
+        "en": [
+          "Genuine leather",
+          "8 card slots, coin pocket",
+          "Size: 19 × 10 cm",
+          "Metal snap"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "cardholder",
+      "cat": "accessories",
+      "art": "cardholder",
+      "price": 20,
+      "personal": true,
+      "colors": [
+        "black",
+        "cognac",
+        "forest",
+        "lavender",
+        "burgundy",
+        "navy",
+        "tan"
+      ],
+      "badges": [],
+      "pop": 86,
+      "added": 4,
+      "photo": "tt-colors.jpg",
+      "name": {
+        "ka": "ბარათის ქეისი",
+        "en": "Card Holder"
+      },
+      "short": {
+        "ka": "მსუბუქი და თხელი — 4–6 ბარათი და მოკეცილი კუპიურა ჯიბეში თითქმის შეუმჩნევლად.",
+        "en": "Slim and light — 4–6 cards and a folded note, barely noticeable in your pocket."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ტყავი",
+          "3 ჯიბე",
+          "ზომა: 10 × 7 სმ"
+        ],
+        "en": [
+          "Genuine leather",
+          "3 pockets",
+          "Size: 10 × 7 cm"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "passport",
+      "cat": "accessories",
+      "art": "passport",
+      "price": 35,
+      "personal": true,
+      "colors": [
+        "black",
+        "espresso",
+        "cognac",
+        "burgundy",
+        "navy",
+        "forest"
+      ],
+      "badges": [],
+      "pop": 60,
+      "added": 1,
+      "photo": "tt-colors.jpg",
+      "name": {
+        "ka": "პასპორტის ყდა",
+        "en": "Passport Cover"
+      },
+      "short": {
+        "ka": "დაიცავით პასპორტი სტილით — იდეალური საჩუქარი მოგზაურისთვის, სახელის ქარგვით.",
+        "en": "Protect your passport in style — the perfect traveller’s gift, with your name on it."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ტყავი",
+          "2 ბარათის უჯრა შიგნით",
+          "ზომა: 14 × 10 სმ"
+        ],
+        "en": [
+          "Genuine leather",
+          "2 inner card slots",
+          "Size: 14 × 10 cm"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "keychain",
+      "cat": "accessories",
+      "art": "keychain",
+      "price": 12,
+      "personal": true,
+      "colors": [
+        "black",
+        "cognac",
+        "tan",
+        "forest",
+        "burgundy",
+        "navy",
+        "lavender",
+        "red"
+      ],
+      "badges": [],
+      "pop": 66,
+      "added": 2,
+      "photo": "tt-croc-hide.jpg",
+      "name": {
+        "ka": "ტყავის ბრელოკი",
+        "en": "Leather Key Fob"
+      },
+      "short": {
+        "ka": "პატარა საჩუქარი დიდი ყურადღებით — ტყავის ბრელოკი ინიციალებით.",
+        "en": "A small gift with big thought — a leather key fob with your initials."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ტყავი",
+          "მეტალის რგოლი",
+          "სიგრძე: 10 სმ"
+        ],
+        "en": [
+          "Genuine leather",
+          "Metal key ring",
+          "Length: 10 cm"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "bag-cross",
+      "cat": "bags",
+      "art": "bag",
+      "price": 120,
+      "personal": true,
+      "colors": [
+        "forest",
+        "black",
+        "cognac",
+        "burgundy"
+      ],
+      "badges": [],
+      "pop": 74,
+      "added": 3,
+      "photo": "tt-wallets.jpg",
+      "name": {
+        "ka": "მხარზე გადასაკიდი ჩანთა",
+        "en": "Leather Crossbody Bag"
+      },
+      "short": {
+        "ka": "კომპაქტური ჩანთა რეგულირებადი სახელურით — ტელეფონი, საფულე და გასაღებები ერთ ადგილას.",
+        "en": "A compact bag with an adjustable strap — phone, wallet and keys in one place."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ტყავი",
+          "რეგულირებადი სახელური",
+          "ზომა: 22 × 16 × 6 სმ",
+          "მაგნიტური ჩამკეტი"
+        ],
+        "en": [
+          "Genuine leather",
+          "Adjustable strap",
+          "Size: 22 × 16 × 6 cm",
+          "Magnetic closure"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    },
+    {
+      "id": "nardi-borjgali",
+      "cat": "nardi",
+      "art": "nardi",
+      "price": 180,
+      "personal": true,
+      "colors": [
+        "walnut",
+        "oak",
+        "wenge"
+      ],
+      "badges": [
+        "gift"
+      ],
+      "pop": 78,
+      "added": 5,
+      "photo": "tt-nardi.jpg",
+      "name": {
+        "ka": "ნარდი „ბორჯღალი“",
+        "en": "Borjgali Nardi Set"
+      },
+      "short": {
+        "ka": "ხის ნარდი ბორჯღალის ორნამენტით და ტყავის ჩანთით. საჩუქარი, რომელიც თაობიდან თაობას გადაეცემა.",
+        "en": "A wooden backgammon set with a Borjgali ornament and a leather carry case. A gift passed down through generations."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ხე, ორნამენტის გრავირება",
+          "კომპლექტში: ქვები და კამათლები",
+          "ტყავის ჩასადები ჩანთა",
+          "ზომა: 50 × 25 სმ (დაკეცილი)"
+        ],
+        "en": [
+          "Solid wood, engraved ornament",
+          "Includes checkers and dice",
+          "Leather carry case",
+          "Size: 50 × 25 cm (closed)"
+        ]
+      },
+      "care": {
+        "ka": "მოერიდეთ პირდაპირ მზეს და ტენიან გარემოს. გაწმინდეთ მშრალი ქსოვილით.",
+        "en": "Avoid direct sun and humidity. Wipe with a dry cloth."
+      }
+    },
+    {
+      "id": "nardi-custom",
+      "cat": "nardi",
+      "art": "nardiCustom",
+      "price": 250,
+      "personal": true,
+      "personalIncluded": true,
+      "colors": [
+        "wenge",
+        "walnut",
+        "oak"
+      ],
+      "badges": [
+        "gift"
+      ],
+      "pop": 72,
+      "added": 6,
+      "photo": "tt-nardi.jpg",
+      "name": {
+        "ka": "ნარდი პერსონალური გრავირებით",
+        "en": "Custom-Engraved Nardi"
+      },
+      "short": {
+        "ka": "თქვენი სახელი, გვარი ან ლოგო ნარდის ზედაპირზე — გრავირება ფასში შედის.",
+        "en": "Your name, family name or logo engraved on the lid — engraving is included in the price."
+      },
+      "details": {
+        "ka": [
+          "ნატურალური ხე",
+          "პერსონალური გრავირება ფასში შედის",
+          "ტყავის ჩასადები ჩანთა",
+          "მზადდება 3–5 დღეში"
+        ],
+        "en": [
+          "Solid wood",
+          "Personal engraving included",
+          "Leather carry case",
+          "Made to order in 3–5 days"
+        ]
+      },
+      "care": {
+        "ka": "მოერიდეთ პირდაპირ მზეს და ტენიან გარემოს. გაწმინდეთ მშრალი ქსოვილით.",
+        "en": "Avoid direct sun and humidity. Wipe with a dry cloth."
+      }
+    },
+    {
+      "id": "gift-set",
+      "cat": "sets",
+      "art": "giftset",
+      "price": 69,
+      "personal": true,
+      "colors": [
+        "black",
+        "espresso",
+        "cognac",
+        "forest"
+      ],
+      "badges": [
+        "gift"
+      ],
+      "pop": 68,
+      "added": 4,
+      "photo": "tt-colors.jpg",
+      "name": {
+        "ka": "სასაჩუქრე ნაკრები",
+        "en": "Gift Set"
+      },
+      "short": {
+        "ka": "საფულე + ბარათის ქეისი + ბრელოკი ერთ ფერში, სასაჩუქრე შეფუთვით. ცალ-ცალკე ყიდვაზე იაფია.",
+        "en": "Wallet + card holder + key fob in one colour, gift-boxed. Cheaper than buying them separately."
+      },
+      "details": {
+        "ka": [
+          "კლასიკური საფულე",
+          "ბარათის ქეისი",
+          "ტყავის ბრელოკი",
+          "სასაჩუქრე ყუთი"
+        ],
+        "en": [
+          "Classic bifold wallet",
+          "Card holder",
+          "Leather key fob",
+          "Gift box"
+        ]
+      },
+      "care": {
+        "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+      }
+    }
+  ]
+}

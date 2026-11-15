@@ -1,0 +1,245 @@
+"""
+Django settings for the Triada store.
+
+Configuration comes from environment variables (or backend/.env in development).
+See backend/.env.example for every option.
+"""
+import os
+from decimal import Decimal
+from pathlib import Path
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from django.templatetags.static import static
+from django.urls import reverse_lazy
+
+BASE_DIR = Path(__file__).resolve().parent.parent      # backend/
+PROJECT_DIR = BASE_DIR.parent                          # repo root
+FRONTEND_DIST = PROJECT_DIR / 'dist'                   # `npm run build` output
+
+
+def _load_dotenv(path: Path) -> None:
+    """Minimal .env loader (KEY=value lines) so no extra dependency is needed."""
+    if not path.exists():
+        return
+    for raw in path.read_text(encoding='utf-8').splitlines():
+        line = raw.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv(BASE_DIR / '.env')
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    return os.environ.get(name, str(default)).strip().lower() in {'1', 'true', 'yes', 'on'}
+
+
+def env_list(name: str, default: str = '') -> list[str]:
+    return [v.strip() for v in os.environ.get(name, default).split(',') if v.strip()]
+
+
+DEBUG = env_bool('DJANGO_DEBUG', False)
+
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY (see backend/.env.example).')
+    SECRET_KEY = 'dev-only-insecure-key-change-me'
+
+ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
+CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173')
+
+INSTALLED_APPS = [
+    'unfold',                                 # modern admin theme — must precede django.contrib.admin
+    'shop',
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'rest_framework',
+]
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'config.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'templates'],        # admin dashboard override
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'config.wsgi.application'
+
+# SQLite by default; set DATABASE_URL=postgres://… for PostgreSQL in production
+DATABASES = {
+    'default': dj_database_url.config(
+        default=f'sqlite:///{BASE_DIR / "db.sqlite3"}',
+        conn_max_age=600,
+    )
+}
+
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
+LANGUAGE_CODE = 'ka'               # the admin is always Georgian (no browser-language switching)
+LOCALE_PATHS = [BASE_DIR / 'locale']   # Georgian strings for the Unfold admin theme
+LANGUAGES = [('ka', 'ქართული'), ('en', 'English')]
+TIME_ZONE = 'Asia/Tbilisi'
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Serve the built React app (dist/) at the site root: /assets/…, /img/…
+WHITENOISE_ROOT = FRONTEND_DIST if FRONTEND_DIST.exists() else None
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+        else 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# the only login is the admin's — never fall through to /accounts/profile/
+LOGIN_URL = 'admin:login'
+LOGIN_REDIRECT_URL = 'admin:index'
+
+REST_FRAMEWORK = {
+    # The public API is anonymous; staff work in the Django admin.
+    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],
+    'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer']
+    + (['rest_framework.renderers.BrowsableAPIRenderer'] if DEBUG else []),
+    'COERCE_DECIMAL_TO_STRING': False,
+    'EXCEPTION_HANDLER': 'shop.exceptions.api_exception_handler',
+    'DEFAULT_THROTTLE_RATES': {
+        'orders': os.environ.get('THROTTLE_ORDERS', '20/hour'),
+        'inquiries': os.environ.get('THROTTLE_INQUIRIES', '10/hour'),
+        'lookup': os.environ.get('THROTTLE_LOOKUP', '120/hour'),
+    },
+    'NUM_PROXIES': int(os.environ['NUM_PROXIES']) if os.environ.get('NUM_PROXIES') else None,
+}
+
+# ---- Shop rules (the server is the source of truth for every price) ----
+SHOP = {
+    'ENGRAVING_FEE': Decimal(os.environ.get('SHOP_ENGRAVING_FEE', '5')),
+    'FREE_SHIPPING_FROM': Decimal(os.environ.get('SHOP_FREE_SHIPPING_FROM', '100')),
+    'SHIPPING': {
+        'tbilisi': Decimal(os.environ.get('SHOP_SHIPPING_TBILISI', '5')),
+        'regions': Decimal(os.environ.get('SHOP_SHIPPING_REGIONS', '8')),
+        'pickup': Decimal('0'),
+    },
+    'BELT_SIZES': list(range(110, 151, 5)),
+    'MAX_ENGRAVING': 12,
+    'WHATSAPP': os.environ.get('SHOP_WHATSAPP', ''),
+    'TELEGRAM_BOT_TOKEN': os.environ.get('TELEGRAM_BOT_TOKEN', ''),
+    'TELEGRAM_CHAT_ID': os.environ.get('TELEGRAM_CHAT_ID', ''),
+}
+
+# ---- Production hardening ----
+X_FRAME_OPTIONS = 'DENY'
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', True)
+    SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
+    if env_bool('DJANGO_BEHIND_PROXY', False):
+        SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'shop': {'handlers': ['console'], 'level': os.environ.get('SHOP_LOG_LEVEL', 'INFO')}},
+}
+
+# ---- Admin theme (django-unfold) ----
+UNFOLD = {
+    'SITE_TITLE': 'ტრიადა',
+    'SITE_HEADER': 'ტრიადა',
+    'SITE_SUBHEADER': 'მართვის პანელი',
+    'SITE_URL': '/',
+    'SITE_SYMBOL': 'storefront',
+    'SITE_ICON': lambda request: static('shop/logo.svg'),
+    'SITE_FAVICONS': [{'rel': 'icon', 'sizes': 'any', 'type': 'image/svg+xml', 'href': lambda request: static('shop/logo.svg')}],
+    'SHOW_HISTORY': True,
+    'SHOW_VIEW_ON_SITE': True,
+    'BORDER_RADIUS': '10px',
+    'DASHBOARD_CALLBACK': 'shop.dashboard.dashboard_callback',
+    'STYLES': [lambda request: static('shop/admin.css')],
+    'COLORS': {
+        # warm "stone" neutrals
+        'base': {
+            '50': 'oklch(98.5% .001 106.4)', '100': 'oklch(97% .001 106.4)', '200': 'oklch(92.3% .003 48.7)',
+            '300': 'oklch(86.9% .005 56.4)', '400': 'oklch(70.9% .01 56.3)', '500': 'oklch(55.3% .013 58.1)',
+            '600': 'oklch(44.4% .011 73.6)', '700': 'oklch(37.4% .01 67.6)', '800': 'oklch(26.8% .007 34.3)',
+            '900': 'oklch(21.6% .006 56)', '950': 'oklch(14.7% .004 49.3)',
+        },
+        # champagne gold → cognac, matching the storefront
+        'primary': {
+            '50': 'oklch(97.6% .016 82)', '100': 'oklch(94.6% .036 81)', '200': 'oklch(89.4% .062 79)',
+            '300': 'oklch(83% .088 77)', '400': 'oklch(76.5% .105 74)', '500': 'oklch(70% .115 70)',
+            '600': 'oklch(61% .115 63)', '700': 'oklch(52% .105 57)', '800': 'oklch(43.5% .088 53)',
+            '900': 'oklch(36% .07 50)', '950': 'oklch(25% .05 48)',
+        },
+    },
+    'SIDEBAR': {
+        'show_search': True,
+        'show_all_applications': False,
+        'navigation': [
+            {
+                'title': 'მაღაზია',
+                'items': [
+                    {'title': 'მიმოხილვა', 'icon': 'space_dashboard', 'link': reverse_lazy('admin:index')},
+                    {'title': 'შეკვეთები', 'icon': 'shopping_bag', 'link': reverse_lazy('admin:shop_order_changelist'),
+                     'badge': 'shop.dashboard.new_orders_badge'},
+                    {'title': 'პროდუქტები', 'icon': 'inventory_2', 'link': reverse_lazy('admin:shop_product_changelist')},
+                    {'title': 'კორპორატიული მოთხოვნები', 'icon': 'apartment', 'link': reverse_lazy('admin:shop_inquiry_changelist'),
+                     'badge': 'shop.dashboard.new_inquiries_badge'},
+                ],
+            },
+            {
+                'title': 'წვდომა',
+                'separator': True,
+                'collapsible': True,
+                'items': [
+                    {'title': 'მომხმარებლები', 'icon': 'person', 'link': reverse_lazy('admin:auth_user_changelist')},
+                    {'title': 'ჯგუფები', 'icon': 'group', 'link': reverse_lazy('admin:auth_group_changelist')},
+                ],
+            },
+        ],
+    },
+}

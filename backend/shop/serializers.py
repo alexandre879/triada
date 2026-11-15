@@ -1,0 +1,228 @@
+import re
+from decimal import ROUND_HALF_UP, Decimal
+
+from django.conf import settings
+from django.db import transaction
+from rest_framework import serializers
+from rest_framework.exceptions import ErrorDetail
+
+from . import constants as C
+from .models import Inquiry, Order, OrderItem, Product
+
+SHOP = settings.SHOP
+CENT = Decimal('0.01')
+
+
+def money(value) -> Decimal:
+    return Decimal(value).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def normalize_phone(value: str) -> str | None:
+    """Georgian numbers: '555 12 34 56', '+995 555 123 456', '995-555…' → '+995555123456'."""
+    digits = re.sub(r'\D', '', value or '')
+    if len(digits) == 12 and digits.startswith('995'):
+        digits = digits[3:]
+    return f'+995{digits}' if len(digits) == 9 else None
+
+
+def shipping_cost(method: str, subtotal: Decimal) -> Decimal:
+    if method == Order.Shipping.PICKUP or subtotal >= SHOP['FREE_SHIPPING_FROM']:
+        return Decimal('0')
+    return SHOP['SHIPPING'][method]
+
+
+def err(code: str) -> ErrorDetail:
+    return ErrorDetail(code, code=code)
+
+
+class PhoneField(serializers.CharField):
+    def __init__(self, **kwargs):
+        super().__init__(max_length=30, **kwargs)
+
+    def to_internal_value(self, data):
+        phone = normalize_phone(super().to_internal_value(data))
+        if not phone:
+            raise serializers.ValidationError(err('invalid'))
+        return phone
+
+
+# ---------------------------------------------------------------- catalogue
+
+class ProductSerializer(serializers.ModelSerializer):
+    """Shape matches the frontend's product objects (src/data.js)."""
+    id = serializers.CharField(source='slug')
+    cat = serializers.CharField(source='category')
+    name = serializers.SerializerMethodField()
+    short = serializers.SerializerMethodField()
+    details = serializers.SerializerMethodField()
+    care = serializers.SerializerMethodField()
+    sizes = serializers.BooleanField(source='has_sizes')
+    personal = serializers.BooleanField(source='personalizable')
+    personalIncluded = serializers.BooleanField(source='personalization_included')
+    pop = serializers.IntegerField(source='popularity')
+    added = serializers.SerializerMethodField()
+    photo = serializers.CharField(source='workshop_photo')
+
+    class Meta:
+        model = Product
+        fields = ['id', 'cat', 'art', 'price', 'colors', 'sizes', 'personal', 'personalIncluded',
+                  'badges', 'pop', 'added', 'photo', 'name', 'short', 'details', 'care']
+
+    @staticmethod
+    def _pair(obj, field):
+        return {'ka': getattr(obj, f'{field}_ka'), 'en': getattr(obj, f'{field}_en')}
+
+    def get_name(self, obj):
+        return self._pair(obj, 'name')
+
+    def get_short(self, obj):
+        return self._pair(obj, 'short')
+
+    def get_details(self, obj):
+        return self._pair(obj, 'details')
+
+    def get_care(self, obj):
+        return self._pair(obj, 'care')
+
+    def get_added(self, obj):
+        return int(obj.created_at.timestamp())
+
+
+# ---------------------------------------------------------------- orders (input)
+
+class OrderItemInputSerializer(serializers.Serializer):
+    id = serializers.SlugField(max_length=60)
+    color = serializers.CharField(max_length=20)
+    size = serializers.IntegerField(required=False, allow_null=True)
+    text = serializers.CharField(required=False, allow_blank=True, default='', max_length=SHOP['MAX_ENGRAVING'])
+    font = serializers.ChoiceField(choices=C.ENGRAVING_FONTS, required=False, default='classic')
+    qty = serializers.IntegerField(min_value=1, max_value=99, default=1)
+
+    def validate(self, data):
+        product = Product.objects.filter(slug=data['id'], is_active=True).first()
+        if not product:
+            raise serializers.ValidationError({'id': err('unavailable')})
+        errors = {}
+        if data['color'] not in product.colors:
+            errors['color'] = err('invalid')
+        if product.has_sizes:
+            if data.get('size') is None:
+                errors['size'] = err('required')
+            elif data['size'] not in SHOP['BELT_SIZES']:
+                errors['size'] = err('invalid')
+        else:
+            data['size'] = None
+        if errors:
+            raise serializers.ValidationError(errors)
+        if not product.personalizable:
+            data['text'] = ''
+        data['product'] = product
+        return data
+
+
+class CustomerSerializer(serializers.Serializer):
+    firstName = serializers.CharField(max_length=60)
+    lastName = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
+    phone = PhoneField()
+    email = serializers.EmailField(max_length=120, required=False, allow_blank=True, default='')
+    city = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
+    address = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    note = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+
+
+class OrderCreateSerializer(serializers.Serializer):
+    customer = CustomerSerializer()
+    items = OrderItemInputSerializer(many=True, allow_empty=False, max_length=50)
+    shippingMethod = serializers.ChoiceField(choices=Order.Shipping.choices)
+    paymentMethod = serializers.ChoiceField(choices=Order.Payment.choices)
+    lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
+
+    def validate(self, data):
+        customer = data['customer']
+        if data['shippingMethod'] == Order.Shipping.PICKUP:
+            customer['city'] = customer['address'] = ''
+        else:
+            missing = {f: err('required') for f in ('city', 'address') if not customer[f]}
+            if missing:
+                raise serializers.ValidationError({'customer': missing})
+        return data
+
+    @transaction.atomic
+    def create(self, validated):
+        c = validated['customer']
+        lines = []
+        for item in validated['items']:
+            product = item['product']
+            text = item['text'].strip()
+            unit = product.price + (SHOP['ENGRAVING_FEE'] if text and not product.personalization_included else 0)
+            lines.append(OrderItem(
+                product=product, product_slug=product.slug, name_ka=product.name_ka, name_en=product.name_en,
+                color=item['color'], size=item['size'], engraving=text, font=item['font'] if text else '',
+                qty=item['qty'], unit_price=money(unit), line_total=money(unit * item['qty']),
+            ))
+        subtotal = money(sum(line.line_total for line in lines))
+        ship = money(shipping_cost(validated['shippingMethod'], subtotal))
+        order = Order.objects.create(
+            first_name=c['firstName'], last_name=c['lastName'], phone=c['phone'], email=c['email'],
+            city=c['city'], address=c['address'], note=c['note'],
+            shipping_method=validated['shippingMethod'], payment_method=validated['paymentMethod'],
+            subtotal=subtotal, shipping_cost=ship, total=money(subtotal + ship), lang=validated['lang'],
+        )
+        for line in lines:
+            line.order = order
+        OrderItem.objects.bulk_create(lines)
+        return order
+
+
+# ---------------------------------------------------------------- orders (output)
+
+class OrderItemPublicSerializer(serializers.ModelSerializer):
+    productId = serializers.CharField(source='product_slug')
+    name = serializers.SerializerMethodField()
+    unitPrice = serializers.DecimalField(source='unit_price', max_digits=10, decimal_places=2)
+    lineTotal = serializers.DecimalField(source='line_total', max_digits=10, decimal_places=2)
+
+    class Meta:
+        model = OrderItem
+        fields = ['productId', 'name', 'color', 'size', 'engraving', 'font', 'qty', 'unitPrice', 'lineTotal']
+
+    def get_name(self, obj):
+        return {'ka': obj.name_ka, 'en': obj.name_en}
+
+
+class OrderPublicSerializer(serializers.ModelSerializer):
+    """What a customer may see about their own order."""
+    createdAt = serializers.DateTimeField(source='created_at')
+    firstName = serializers.CharField(source='first_name')
+    lastName = serializers.CharField(source='last_name')
+    shippingMethod = serializers.CharField(source='shipping_method')
+    paymentMethod = serializers.CharField(source='payment_method')
+    shipping = serializers.DecimalField(source='shipping_cost', max_digits=10, decimal_places=2)
+    items = OrderItemPublicSerializer(many=True)
+    events = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = ['number', 'status', 'createdAt', 'firstName', 'lastName', 'phone', 'city', 'address', 'note',
+                  'shippingMethod', 'paymentMethod', 'subtotal', 'shipping', 'total', 'items', 'events']
+
+    def get_events(self, obj):
+        return [{'status': e.status, 'at': e.created_at} for e in obj.events.all()]
+
+
+# ---------------------------------------------------------------- corporate
+
+class InquirySerializer(serializers.ModelSerializer):
+    contactPerson = serializers.CharField(source='contact_person', max_length=80)
+    phone = PhoneField()
+
+    class Meta:
+        model = Inquiry
+        fields = ['id', 'company', 'contactPerson', 'phone', 'email', 'interest', 'quantity', 'message']
+        read_only_fields = ['id']
+        extra_kwargs = {
+            'email': {'required': False, 'allow_blank': True},
+            'interest': {'required': False, 'allow_blank': True},
+            'quantity': {'required': False, 'allow_blank': True},
+            'message': {'required': False, 'allow_blank': True, 'max_length': 1000},
+        }

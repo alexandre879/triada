@@ -1,0 +1,631 @@
+/* ==========================================================================
+   TRIADA — store data
+   Edit this file to change contacts, prices, products and texts.
+   Everything marked  // TODO  is a placeholder that needs your real info.
+   ========================================================================== */
+const TRIADA = (() => {
+
+  const CONFIG = {
+    brand: 'ტრიადა',
+    brandLatin: 'TRIAD',
+    tiktok: 'https://www.tiktok.com/@triada25',
+    tiktokHandle: '@triada25',
+    whatsapp: '',              // TODO e.g. '995555123456' (no +, no spaces). Empty = WhatsApp share sheet
+    phone: '',                 // TODO e.g. '+995 555 12 34 56'
+    email: '',                 // TODO e.g. 'info@triada.ge'
+    address: { ka: 'თბილისი, საქართველო', en: 'Tbilisi, Georgia' }, // TODO exact workshop address
+    hours: { ka: 'ორშ–შაბ 10:00–19:00', en: 'Mon–Sat 10:00–19:00' },   // TODO
+    currency: '₾',
+    engravingFee: 5,           // TODO personalization price (₾)
+    freeShipFrom: 100,         // TODO free delivery threshold (₾)
+    shipping: { tbilisi: 5, regions: 8, pickup: 0 }, // TODO delivery prices (₾)
+    beltSizes: [110, 115, 120, 125, 130, 135, 140, 145, 150],
+    maxEngraving: 12,
+    stats: { followers: '10.4K', likes: '162.7K', videos: '125' } // from TikTok, Nov 2026
+  };
+
+  const COLORS = {
+    black:    { hex: '#1f1b19', ka: 'შავი',             en: 'Black' },
+    espresso: { hex: '#3d2519', ka: 'მუქი ყავისფერი',   en: 'Espresso' },
+    cognac:   { hex: '#8c4b22', ka: 'კონიაკისფერი',      en: 'Cognac' },
+    tan:      { hex: '#b87a40', ka: 'ღია ყავისფერი',     en: 'Tan' },
+    forest:   { hex: '#2f4c37', ka: 'მწვანე',            en: 'Forest green' },
+    burgundy: { hex: '#6b1f2c', ka: 'ბორდო',             en: 'Burgundy' },
+    red:      { hex: '#a12428', ka: 'წითელი',            en: 'Red' },
+    navy:     { hex: '#1f2b47', ka: 'მუქი ლურჯი',        en: 'Navy' },
+    lavender: { hex: '#9a8cc0', ka: 'იასამნისფერი',      en: 'Lavender' },
+    walnut:   { hex: '#6a4428', ka: 'კაკალი',            en: 'Walnut', wood: true },
+    oak:      { hex: '#a8763f', ka: 'მუხა',              en: 'Oak', wood: true },
+    wenge:    { hex: '#3b2a20', ka: 'ვენგე',             en: 'Wenge', wood: true }
+  };
+
+  const CATEGORIES = [
+    { id: 'belts',       art: 'belt',       color: 'cognac',   ka: 'ქამრები',         en: 'Belts' },
+    { id: 'wallets',     art: 'wallet',     color: 'forest',   ka: 'საფულეები',       en: 'Wallets' },
+    { id: 'accessories', art: 'cardholder', color: 'burgundy', ka: 'აქსესუარები',     en: 'Accessories' },
+    { id: 'nardi',       art: 'nardi',      color: 'walnut',   ka: 'ნარდი',           en: 'Nardi' },
+    { id: 'bags',        art: 'bag',        color: 'black',    ka: 'ჩანთები',         en: 'Bags' },
+    { id: 'sets',        art: 'giftset',    color: 'espresso', ka: 'სასაჩუქრე ნაკრები', en: 'Gift sets' }
+  ];
+
+  const leatherCare = {
+    ka: 'შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.',
+    en: 'Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.'
+  };
+  const woodCare = {
+    ka: 'მოერიდეთ პირდაპირ მზეს და ტენიან გარემოს. გაწმინდეთ მშრალი ქსოვილით.',
+    en: 'Avoid direct sun and humidity. Wipe with a dry cloth.'
+  };
+
+  // price: ₾. Only the belts' 25₾ comes from TikTok — the rest are TODO placeholders.
+  const PRODUCTS = [
+    {
+      id: 'belt-classic', cat: 'belts', art: 'belt', price: 25, sizes: true, personal: true,
+      colors: ['black', 'espresso', 'cognac', 'tan', 'forest', 'burgundy', 'navy'],
+      badges: ['promo', 'bestseller'], pop: 96, added: 3, photo: 'tt-green-belts.jpg',
+      name: { ka: 'კლასიკური ტყავის ქამარი', en: 'Classic Leather Belt' },
+      short: {
+        ka: 'ნატურალური ტყავი, მყარი ბალთა და ხელით დამუშავებული კიდეები. ყოველდღიური ქამარი, რომელიც წლობით გაგიძლებს.',
+        en: 'Genuine leather, a solid buckle and hand-finished edges. An everyday belt built to last for years.'
+      },
+      details: {
+        ka: ['100% ნატურალური ტყავი', 'სიგანე: 3.5 სმ', 'ზომები: 110–150 სმ', 'მეტალის ბალთა', 'დამზადებულია საქართველოში'],
+        en: ['100% genuine leather', 'Width: 3.5 cm', 'Sizes: 110–150 cm', 'Metal buckle', 'Made in Georgia']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'belt-croc', cat: 'belts', art: 'beltCroc', price: 25, sizes: true, personal: true,
+      colors: ['espresso', 'cognac', 'black', 'burgundy'],
+      badges: ['promo'], pop: 82, added: 4, photo: 'tt-croc-belts.jpg',
+      name: { ka: 'ქამარი კროკოდილის ტექსტურით', en: 'Croc-Embossed Belt' },
+      short: {
+        ka: 'ტყავი კროკოდილის ტექსტურის რელიეფით — გამორჩეული დეტალი კლასიკური სტილისთვის.',
+        en: 'Leather with a crocodile-texture emboss — a standout detail for a classic look.'
+      },
+      details: {
+        ka: ['ნატურალური ტყავი რელიეფური დამუშავებით', 'სიგანე: 3.5 სმ', 'ზომები: 110–150 სმ', 'მეტალის ბალთა'],
+        en: ['Genuine embossed leather', 'Width: 3.5 cm', 'Sizes: 110–150 cm', 'Metal buckle']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'belt-buffalo', cat: 'belts', art: 'beltBuffalo', price: 45, sizes: true, personal: true,
+      colors: ['black', 'espresso', 'cognac'],
+      badges: ['new'], pop: 90, added: 6, photo: 'tt-buffalo.jpg',
+      name: { ka: 'კამეჩის ტყავის ქამარი', en: 'Buffalo Leather Belt' },
+      short: {
+        ka: 'სქელი და მკვრივი კამეჩის ტყავი — ძლიერი ხასიათის ქამარი, რომელიც დროთა განმავლობაში სულ უფრო ლამაზდება.',
+        en: 'Thick, dense buffalo leather — a belt with real character that only gets better with age.'
+      },
+      details: {
+        ka: ['კამეჩის (ბუფალოს) ნატურალური ტყავი', 'სიგანე: 4 სმ', 'ზომები: 110–150 სმ', 'ანტიკური ბალთა'],
+        en: ['Genuine buffalo leather', 'Width: 4 cm', 'Sizes: 110–150 cm', 'Antique-finish buckle']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'wallet-bifold', cat: 'wallets', art: 'wallet', price: 45, personal: true,
+      colors: ['black', 'espresso', 'cognac', 'forest', 'burgundy', 'lavender', 'navy'],
+      badges: ['bestseller'], pop: 100, added: 5, photo: 'tt-wallets.jpg',
+      name: { ka: 'კლასიკური საფულე', en: 'Classic Bifold Wallet' },
+      short: {
+        ka: 'კომპაქტური, ორად მოკეცილი საფულე ბარათების ოთხი უჯრით და კუპიურების განყოფილებით.',
+        en: 'A compact bifold with four card slots and a full-length note pocket.'
+      },
+      details: {
+        ka: ['ნატურალური ტყავი', '4 ბარათის უჯრა + კუპიურების განყოფილება', 'ზომა: 11 × 9 სმ', 'ხელით ნაკერი'],
+        en: ['Genuine leather', '4 card slots + note pocket', 'Size: 11 × 9 cm', 'Hand-stitched']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'wallet-croc', cat: 'wallets', art: 'walletCroc', price: 55, personal: true,
+      colors: ['espresso', 'cognac', 'black'],
+      badges: ['new'], pop: 92, added: 7, photo: 'tt-wallets.jpg',
+      name: { ka: 'საფულე კროკოს ტექსტურით', en: 'Croc-Textured Wallet' },
+      short: {
+        ka: 'ჩვენი ყველაზე ნანახი TikTok-ის სიახლე — კლასიკური საფულე კროკოდილის ტექსტურის ტყავისგან.',
+        en: 'Our most-watched TikTok drop — the classic bifold in crocodile-textured leather.'
+      },
+      details: {
+        ka: ['რელიეფური ნატურალური ტყავი', '4 ბარათის უჯრა + კუპიურების განყოფილება', 'ზომა: 11 × 9 სმ'],
+        en: ['Genuine embossed leather', '4 card slots + note pocket', 'Size: 11 × 9 cm']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'wallet-long', cat: 'wallets', art: 'walletLong', price: 65, personal: true,
+      colors: ['black', 'burgundy', 'espresso', 'forest', 'red'],
+      badges: [], pop: 70, added: 2, photo: 'tt-colors.jpg',
+      name: { ka: 'გრძელი საფულე ღილით', en: 'Long Snap Wallet' },
+      short: {
+        ka: 'ფართო საფულე ღილიანი ჩამკეტით — ადგილი ბარათებისთვის, კუპიურებისთვის და ხურდისთვის.',
+        en: 'A roomy long wallet with a snap closure — space for cards, notes and coins.'
+      },
+      details: {
+        ka: ['ნატურალური ტყავი', '8 ბარათის უჯრა, ხურდის ჯიბე', 'ზომა: 19 × 10 სმ', 'მეტალის ღილი'],
+        en: ['Genuine leather', '8 card slots, coin pocket', 'Size: 19 × 10 cm', 'Metal snap']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'cardholder', cat: 'accessories', art: 'cardholder', price: 20, personal: true,
+      colors: ['black', 'cognac', 'forest', 'lavender', 'burgundy', 'navy', 'tan'],
+      badges: [], pop: 86, added: 4, photo: 'tt-colors.jpg',
+      name: { ka: 'ბარათის ქეისი', en: 'Card Holder' },
+      short: {
+        ka: 'მსუბუქი და თხელი — 4–6 ბარათი და მოკეცილი კუპიურა ჯიბეში თითქმის შეუმჩნევლად.',
+        en: 'Slim and light — 4–6 cards and a folded note, barely noticeable in your pocket.'
+      },
+      details: {
+        ka: ['ნატურალური ტყავი', '3 ჯიბე', 'ზომა: 10 × 7 სმ'],
+        en: ['Genuine leather', '3 pockets', 'Size: 10 × 7 cm']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'passport', cat: 'accessories', art: 'passport', price: 35, personal: true,
+      colors: ['black', 'espresso', 'cognac', 'burgundy', 'navy', 'forest'],
+      badges: [], pop: 60, added: 1, photo: 'tt-colors.jpg',
+      name: { ka: 'პასპორტის ყდა', en: 'Passport Cover' },
+      short: {
+        ka: 'დაიცავით პასპორტი სტილით — იდეალური საჩუქარი მოგზაურისთვის, სახელის ქარგვით.',
+        en: 'Protect your passport in style — the perfect traveller’s gift, with your name on it.'
+      },
+      details: {
+        ka: ['ნატურალური ტყავი', '2 ბარათის უჯრა შიგნით', 'ზომა: 14 × 10 სმ'],
+        en: ['Genuine leather', '2 inner card slots', 'Size: 14 × 10 cm']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'keychain', cat: 'accessories', art: 'keychain', price: 12, personal: true,
+      colors: ['black', 'cognac', 'tan', 'forest', 'burgundy', 'navy', 'lavender', 'red'],
+      badges: [], pop: 66, added: 2, photo: 'tt-croc-hide.jpg',
+      name: { ka: 'ტყავის ბრელოკი', en: 'Leather Key Fob' },
+      short: {
+        ka: 'პატარა საჩუქარი დიდი ყურადღებით — ტყავის ბრელოკი ინიციალებით.',
+        en: 'A small gift with big thought — a leather key fob with your initials.'
+      },
+      details: {
+        ka: ['ნატურალური ტყავი', 'მეტალის რგოლი', 'სიგრძე: 10 სმ'],
+        en: ['Genuine leather', 'Metal key ring', 'Length: 10 cm']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'bag-cross', cat: 'bags', art: 'bag', price: 120, personal: true,
+      colors: ['forest', 'black', 'cognac', 'burgundy'],
+      badges: [], pop: 74, added: 3, photo: 'tt-wallets.jpg',
+      name: { ka: 'მხარზე გადასაკიდი ჩანთა', en: 'Leather Crossbody Bag' },
+      short: {
+        ka: 'კომპაქტური ჩანთა რეგულირებადი სახელურით — ტელეფონი, საფულე და გასაღებები ერთ ადგილას.',
+        en: 'A compact bag with an adjustable strap — phone, wallet and keys in one place.'
+      },
+      details: {
+        ka: ['ნატურალური ტყავი', 'რეგულირებადი სახელური', 'ზომა: 22 × 16 × 6 სმ', 'მაგნიტური ჩამკეტი'],
+        en: ['Genuine leather', 'Adjustable strap', 'Size: 22 × 16 × 6 cm', 'Magnetic closure']
+      },
+      care: leatherCare
+    },
+    {
+      id: 'nardi-borjgali', cat: 'nardi', art: 'nardi', price: 180, personal: true,
+      colors: ['walnut', 'oak', 'wenge'],
+      badges: ['gift'], pop: 78, added: 5, photo: 'tt-nardi.jpg',
+      name: { ka: 'ნარდი „ბორჯღალი“', en: 'Borjgali Nardi Set' },
+      short: {
+        ka: 'ხის ნარდი ბორჯღალის ორნამენტით და ტყავის ჩანთით. საჩუქარი, რომელიც თაობიდან თაობას გადაეცემა.',
+        en: 'A wooden backgammon set with a Borjgali ornament and a leather carry case. A gift passed down through generations.'
+      },
+      details: {
+        ka: ['ნატურალური ხე, ორნამენტის გრავირება', 'კომპლექტში: ქვები და კამათლები', 'ტყავის ჩასადები ჩანთა', 'ზომა: 50 × 25 სმ (დაკეცილი)'],
+        en: ['Solid wood, engraved ornament', 'Includes checkers and dice', 'Leather carry case', 'Size: 50 × 25 cm (closed)']
+      },
+      care: woodCare
+    },
+    {
+      id: 'nardi-custom', cat: 'nardi', art: 'nardiCustom', price: 250, personal: true, personalIncluded: true,
+      colors: ['wenge', 'walnut', 'oak'],
+      badges: ['gift'], pop: 72, added: 6, photo: 'tt-nardi.jpg',
+      name: { ka: 'ნარდი პერსონალური გრავირებით', en: 'Custom-Engraved Nardi' },
+      short: {
+        ka: 'თქვენი სახელი, გვარი ან ლოგო ნარდის ზედაპირზე — გრავირება ფასში შედის.',
+        en: 'Your name, family name or logo engraved on the lid — engraving is included in the price.'
+      },
+      details: {
+        ka: ['ნატურალური ხე', 'პერსონალური გრავირება ფასში შედის', 'ტყავის ჩასადები ჩანთა', 'მზადდება 3–5 დღეში'],
+        en: ['Solid wood', 'Personal engraving included', 'Leather carry case', 'Made to order in 3–5 days']
+      },
+      care: woodCare
+    },
+    {
+      id: 'gift-set', cat: 'sets', art: 'giftset', price: 69, personal: true,
+      colors: ['black', 'espresso', 'cognac', 'forest'],
+      badges: ['gift'], pop: 68, added: 4, photo: 'tt-colors.jpg',
+      name: { ka: 'სასაჩუქრე ნაკრები', en: 'Gift Set' },
+      short: {
+        ka: 'საფულე + ბარათის ქეისი + ბრელოკი ერთ ფერში, სასაჩუქრე შეფუთვით. ცალ-ცალკე ყიდვაზე იაფია.',
+        en: 'Wallet + card holder + key fob in one colour, gift-boxed. Cheaper than buying them separately.'
+      },
+      details: {
+        ka: ['კლასიკური საფულე', 'ბარათის ქეისი', 'ტყავის ბრელოკი', 'სასაჩუქრე ყუთი'],
+        en: ['Classic bifold wallet', 'Card holder', 'Leather key fob', 'Gift box']
+      },
+      care: leatherCare
+    }
+  ];
+
+  // Real videos from tiktok.com/@triada25 (play counts as of Nov 2026)
+  const TIKTOK = [
+    { id: '7701282693010476308', img: 'tt-wallets.jpg',     plays: '21.3K', ka: 'საფულეების ახალი პარტია ჩვენს მაღაზიაში', en: 'A fresh batch of wallets in our shop' },
+    { id: '7679486873919769863', img: 'tt-buffalo.jpg',     plays: '7.4K',  ka: 'კამეჩის, ანუ ბუფალოს ტყავის ქამრებიც გვაქვს', en: 'We make buffalo leather belts too' },
+    { id: '7695727571283102997', img: 'tt-machines.jpg',    plays: '5.6K',  ka: 'დანადგარები გვემატება — წარმოებას და ხარისხს ვზრდით', en: 'New machines — scaling up quality and production' },
+    { id: '7686069413518314772', img: 'tt-green-belts.jpg', plays: '4.0K',  ka: 'აქცია გრძელდება: ქამრები 25 ლარად', en: 'The promo continues: belts for 25₾' },
+    { id: '7687287654886509844', img: 'tt-croc-belts.jpg',  plays: '3.7K',  ka: 'ფერების არჩევანი გაიზრდება — ფასი ისევ 25 ლარია', en: 'More colours coming — still 25₾' },
+    { id: '7685821869181799700', img: 'tt-croc-hide.jpg',   plays: '3.7K',  ka: 'სიახლეები ყოველთვის გვაქვს', en: 'There’s always something new' },
+    { id: '7678701377735888135', img: 'tt-colors.jpg',      plays: '2.3K',  ka: 'რა დროს გაჩერებაა — ახალი ფერები', en: 'No time to stop — new colours' },
+    { id: '7681170978835025160', img: 'tt-nardi.jpg',       plays: '1.8K',  ka: 'ნარდების მარაგი შეივსო', en: 'Nardi sets back in stock' }
+  ];
+
+  const FAQ = [
+    {
+      q: { ka: 'როგორ შევარჩიო ქამრის ზომა?', en: 'How do I choose my belt size?' },
+      a: {
+        ka: 'გაზომეთ თქვენი ამჟამინდელი ქამარი ბალთიდან იმ ნახვრეტამდე, რომელსაც ყველაზე ხშირად იყენებთ, ან შარვლის წელის ზომას დაუმატეთ 15 სმ. პროდუქტის გვერდზე ზომის კალკულატორიც გვაქვს.',
+        en: 'Measure your current belt from the buckle to the hole you use most, or add 15 cm to your trouser waist size. There is a size calculator on every belt page.'
+      }
+    },
+    {
+      q: { ka: 'რამდენ ხანში მივიღებ შეკვეთას?', en: 'How fast is delivery?' },
+      a: {
+        ka: 'თბილისში — 1–2 სამუშაო დღეში, რეგიონებში — 2–4 სამუშაო დღეში. პერსონალიზებულ ნივთს დამატებით 1–2 დღე სჭირდება.',
+        en: 'Tbilisi: 1–2 working days. Regions: 2–4 working days. Personalised items need 1–2 extra days.'
+      }
+    },
+    {
+      q: { ka: 'შესაძლებელია სახელის ან ლოგოს ქარგვა?', en: 'Can you add a name or logo?' },
+      a: {
+        ka: 'დიახ! ნებისმიერ ნივთზე შეგვიძლია ინიციალების, სახელის, თარიღის ან კომპანიის ლოგოს ქარგვა/გრავირება. სცადეთ ჩვენი პერსონალიზაციის სტუდია.',
+        en: 'Yes! We can add initials, a name, a date or your company logo to any item. Try our personalisation studio.'
+      }
+    },
+    {
+      q: { ka: 'აგზავნით საზღვარგარეთ?', en: 'Do you ship abroad?' },
+      a: {
+        ka: 'ჩვენი ნაწარმი უკვე საზღვრებს გასცდა. საერთაშორისო მიწოდებისთვის მოგვწერეთ და ინდივიდუალურად შევათანხმებთ.',
+        en: 'Our products have already travelled beyond Georgia. Message us and we’ll arrange international shipping individually.'
+      }
+    },
+    {
+      q: { ka: 'შემიძლია ნივთის დაბრუნება?', en: 'Can I return an item?' },
+      a: {
+        ka: 'გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა შესაძლებელია მიღებიდან 14 დღის განმავლობაში.',
+        en: 'Unused, non-personalised items can be returned or exchanged within 14 days of delivery.'
+      }
+    }
+  ];
+
+  const I18N = {
+    ka: {
+      nav_home: 'მთავარი', nav_shop: 'მაღაზია', nav_personalize: 'პერსონალიზაცია', nav_corporate: 'კომპანიებისთვის', nav_about: 'ჩვენ შესახებ',
+      announce: ['ქამრები 25 ₾ — აქცია გრძელდება', 'ზომები 110–150 სმ', 'სახელის ქარგვა ნებისმიერ ნივთზე', 'უფასო მიწოდება 100 ₾-დან', 'მხოლოდ ქართული წარმოება 🇬🇪'],
+      search: 'ძიება', search_ph: 'მოძებნე: ქამარი, საფულე, ნარდი…', search_none: 'ვერაფერი მოიძებნა', search_all: 'ყველა შედეგის ნახვა',
+      cart: 'კალათა', wishlist: 'რჩეულები', menu: 'მენიუ', close: 'დახურვა', lang_switch: 'English',
+
+      hero_eyebrow: 'ხელნაკეთი ტყავი · საქართველო',
+      hero_title: 'მხოლოდ ქართული.<br><em>არაფერი ქართულის გარდა.</em>',
+      hero_sub: 'ხელნაკეთი ქამრები, საფულეები და ნარდი ნატურალური ტყავისგან — პირდაპირ ჩვენი სახელოსნოდან, თქვენი სახელის ქარგვით.',
+      hero_cta: 'კატალოგის ნახვა', hero_cta2: 'შექმენი შენი',
+      hero_card_label: 'ყველა ქამარი', hero_tt_label: 'მოწონება TikTok-ზე',
+      stat_followers: 'გამომწერი TikTok-ზე', stat_likes: 'მოწონება', stat_videos: 'ვიდეო სახელოსნოდან', stat_georgian: 'ქართული წარმოება',
+
+      ticker: ['ნატურალური ტყავი', 'ხელნაკეთი', 'ქარგვა თქვენი სახელით', 'კორპორატიული შეკვეთები', 'მიწოდება მთელ საქართველოში', 'მხოლოდ ქართული'],
+
+      cats_title: 'აირჩიე კატეგორია', cats_sub: 'ყველაფერი, რასაც ჩვენს სახელოსნოში ვქმნით',
+      best_title: 'ყველაზე პოპულარული', best_sub: 'რაც TikTok-ზე ყველაზე მეტად მოგეწონათ', view_all: 'ყველას ნახვა',
+
+      promo_eyebrow: 'აქცია გრძელდება',
+      promo_title: 'ყველა ქამარი', promo_text: 'კლასიკური და კროკოდილის ტექსტურის ქამრები, ზომები 110-დან 150 სმ-მდე. ფერების არჩევანი სულ იზრდება.',
+      promo_cta: 'ქამრების ნახვა',
+
+      pers_eyebrow: 'პერსონალიზაცია',
+      pers_title: 'შენი სახელი — შენს ნივთზე',
+      pers_text: 'ჩაწერე ტექსტი და ნახე შედეგი მყისიერად. ინიციალები, სახელი, თარიღი ან კომპანიის ლოგო — ნებისმიერ ნივთზე.',
+      pers_points: ['ქარგვა ან ლაზერული გრავირება', 'მზადდება 1–2 დღეში', 'იდეალური საჩუქარი'],
+      pers_try: 'სცადე აქ', pers_cta: 'გახსენი სტუდია', pers_fee: x => `+${x} ₾ ნებისმიერ ნივთზე`,
+
+      pillars_title: 'ტრიადა — სამი პრინციპი',
+      pillars: [
+        { t: 'ქართული ტყავის ნაწარმი', d: 'ყველა ნივთი იჭრება, იკერება და მუშავდება ჩვენს სახელოსნოში, საქართველოში.' },
+        { t: 'ქარგვის სერვისი', d: 'ნებისმიერი ნივთი შეიძლება გახდეს უნიკალური — თქვენი სახელით, ინიციალებით ან ლოგოთი.' },
+        { t: 'საცალო და კორპორატიული', d: 'ვყიდით ცალობით და ვთანამშრომლობთ კომპანიებთან. საბითუმო გაყიდვები მალე.' }
+      ],
+
+      tt_title: 'ჩვენი სახელოსნო TikTok-ზე', tt_sub: 'ყოველი ნივთის შექმნის პროცესს ვაზიარებთ — უყურე, როგორ იბადება ქამარი.', tt_follow: 'გამოგვიწერე',
+
+      story_eyebrow: 'სახელოსნოდან', story_title: 'ვზრდით წარმოებას, რომ უხარვეზო ნივთი მოგივიდეთ',
+      story_text: 'ახალი დანადგარები, მაღალი ხარისხის ტყავი და მეტი ფერი — ჩვენი ნაწარმი უკვე საზღვრებსაც გასცდა. ვშრომობთ, რომ საქართველოში ქართული იყიდებოდეს.',
+      story_cta: 'ჩვენი ისტორია',
+      collection: 'კოლექცია', bestsellers: 'ბესტსელერები', philosophy: 'ფილოსოფია', help: 'დახმარება', from_price: n => `${n} ₾-დან`,
+      motto: '„შევიძინოთ მხოლოდ ქართული, არაფერი ქართულის გარდა!“',
+
+      faq_title: 'ხშირად დასმული კითხვები',
+
+      // product
+      badge_promo: 'აქცია', badge_new: 'ახალი', badge_bestseller: 'ბესტსელერი', badge_gift: 'საჩუქრად',
+      color: 'ფერი', size: 'ზომა (სიგრძე)', size_guide: 'ზომის კალკულატორი', qty: 'რაოდენობა',
+      choose_size: 'აირჩიე ზომა', choose_size_err: 'გთხოვთ, აირჩიოთ ზომა',
+      add_to_cart: 'კალათაში დამატება', buy_now: 'ახლავე ყიდვა', added: 'დაემატა კალათაში',
+      personalize_add: 'დაამატე სახელი / ინიციალები', personalize_included: 'გრავირება ფასში შედის',
+      personalize_text: 'ტექსტი', personalize_ph: 'მაგ. GIORGI ან ნ.ბ.', font: 'შრიფტი',
+      font_classic: 'კლასიკური', font_modern: 'თანამედროვე', font_block: 'ბლოკური',
+      chars_left: n => `დარჩა ${n} სიმბოლო`,
+      preview_note: 'გამოსახულება საორიენტაციოა — თითოეული ნივთი ხელით მზადდება.',
+      trust_genuine: 'ნატურალური ტყავი', trust_handmade: 'ხელნაკეთი საქართველოში', trust_delivery: 'მიწოდება 1–3 დღეში', trust_returns: '14 დღე დაბრუნებისთვის',
+      tab_desc: 'აღწერა', tab_details: 'დეტალები', tab_care: 'მოვლა', tab_shipping: 'მიწოდება და დაბრუნება',
+      shipping_text: x => `თბილისში მიწოდება 1–2 სამუშაო დღეში, რეგიონებში 2–4 დღეში. უფასო მიწოდება ${x} ₾-დან. გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება შესაძლებელია 14 დღის განმავლობაში.`,
+      related: 'შეიძლება მოგეწონოს',
+      view_main: 'ნივთი', view_detail: 'დეტალი', view_photo: 'სახელოსნოდან',
+      from_workshop: 'კადრი ჩვენი TikTok-იდან',
+      not_found: 'გვერდი ვერ მოიძებნა', not_found_text: 'შესაძლოა ბმული შეიცვალა. სცადეთ მაღაზიიდან.',
+
+      // size guide
+      sg_title: 'ქამრის ზომის შერჩევა',
+      sg_text: 'ჩაწერეთ შარვლის წელის გარშემოწერილობა (სმ) — ჩვენ შემოგთავაზებთ ზომას. ან გაზომეთ ამჟამინდელი ქამარი ბალთიდან ყველაზე ხშირად გამოყენებულ ნახვრეტამდე.',
+      sg_waist: 'წელის ზომა (სმ)', sg_result: n => `გირჩევთ: <strong>${n} სმ</strong>`, sg_table_belt: 'ქამარი', sg_table_waist: 'წელი', sg_apply: 'ამ ზომის არჩევა',
+
+      // shop
+      shop_title: 'მაღაზია', shop_sub: 'ქართული ტყავის ნაწარმი — ხელნაკეთი, ხარისხიანი, თქვენთვის.',
+      cat_all: 'ყველა', sort: 'დალაგება', sort_popular: 'პოპულარული', sort_new: 'სიახლეები', sort_price_asc: 'ფასი: ზრდადობით', sort_price_desc: 'ფასი: კლებადობით',
+      results: n => `${n} ნივთი`, clear: 'გასუფთავება', filter_color: 'ფერი', no_results: 'ამ ფილტრებით ნივთი ვერ მოიძებნა.',
+      search_for: q => `ძიება: „${q}“`,
+      quick_add: 'კალათაში', choose_options: 'აირჩიე ზომა',
+
+      // cart
+      cart_empty: 'კალათა ცარიელია', cart_empty_text: 'დაამატე რამე ლამაზი — მაგალითად, 25-ლარიანი ქამარი.',
+      continue: 'ყიდვის გაგრძელება', subtotal: 'ჯამი', checkout: 'შეკვეთის გაფორმება', remove: 'წაშლა',
+      free_left: x => `კიდევ <strong>${x} ₾</strong> და მიწოდება უფასოა`, free_ok: 'მიწოდება უფასოა 🎉',
+      personalization: 'პერსონალიზაცია', size_short: 'ზომა', color_short: 'ფერი', text_short: 'ტექსტი',
+      shipping_calc: 'მიწოდება გამოითვლება შემდეგ ეტაპზე',
+
+      // checkout
+      co_title: 'შეკვეთის გაფორმება', co_contact: 'საკონტაქტო ინფორმაცია', co_first: 'სახელი', co_last: 'გვარი', co_phone: 'ტელეფონი', co_email: 'ელ-ფოსტა (არასავალდებულო)',
+      co_delivery: 'მიწოდება', ship_tbilisi: 'კურიერი თბილისში', ship_tbilisi_d: '1–2 სამუშაო დღე', ship_regions: 'რეგიონებში', ship_regions_d: '2–4 სამუშაო დღე', ship_pickup: 'თვითგატანა სახელოსნოდან', ship_pickup_d: 'შეკვეთის მზადყოფნისთანავე',
+      co_city: 'ქალაქი', co_address: 'მისამართი', co_note: 'კომენტარი (არასავალდებულო)',
+      co_payment: 'გადახდა', pay_cod: 'გადახდა მიტანისას', pay_cod_d: 'ნაღდით ან ბარათით კურიერთან', pay_transfer: 'საბანკო გადარიცხვა', pay_transfer_d: 'რეკვიზიტებს გამოგიგზავნით', pay_card: 'ბარათით ონლაინ', pay_card_d: 'მალე',
+      co_summary: 'შეკვეთის შეჯამება', shipping: 'მიწოდება', total: 'სულ', free: 'უფასო', co_place: 'შეკვეთის დადასტურება',
+      co_terms: 'შეკვეთის დადასტურებით ეთანხმებით მიწოდებისა და დაბრუნების პირობებს.',
+      err_required: 'შეავსეთ ეს ველი', err_phone: 'შეიყვანეთ სწორი ნომერი (მაგ. 555 12 34 56)', err_fix: 'გთხოვთ, შეასწოროთ მონიშნული ველები',
+      err_email: 'შეიყვანეთ სწორი ელ-ფოსტა', err_too_long: 'ტექსტი ძალიან გრძელია',
+      err_network: 'სერვერთან კავშირი ვერ დამყარდა. სცადეთ თავიდან.', err_items: 'ზოგიერთი ნივთი აღარ არის ხელმისაწვდომი — გადახედეთ კალათას.',
+      err_rate: 'ძალიან ბევრი მცდელობა. სცადეთ ცოტა ხანში.', err_server: 'დაფიქსირდა შეცდომა. სცადეთ თავიდან.',
+      co_sending: 'იგზავნება…', co_back: 'მაღაზიაში დაბრუნება', co_empty: 'შეკვეთის გასაფორმებლად კალათაში ნივთი დაამატეთ.',
+      track_title: 'შეკვეთის სტატუსი', track_sub: 'შეიყვანეთ შეკვეთის ნომერი და ტელეფონი, რომელიც გამოიყენეთ.',
+      track_number: 'შეკვეთის ნომერი', track_btn: 'შემოწმება', track_not_found: 'შეკვეთა ვერ მოიძებნა. შეამოწმეთ ნომერი და ტელეფონი.',
+      footer_track: 'შეკვეთის შემოწმება', order_items: 'ნივთები', order_placed: 'განთავსდა', order_cancelled: 'შეკვეთა გაუქმებულია',
+
+      // order
+      thanks: 'გმადლობთ! შეკვეთა მიღებულია', order_no: 'შეკვეთის ნომერი',
+      order_next: 'ჩვენი გუნდი მალე დაგიკავშირდებათ შეკვეთის დასადასტურებლად. სწრაფი დადასტურებისთვის გამოგვიგზავნეთ შეკვეთა WhatsApp-ით.',
+      send_wa: 'გაგზავნე WhatsApp-ით', back_home: 'მთავარზე დაბრუნება', order_missing: 'შეკვეთა ვერ მოიძებნა.',
+      wa_new_order: 'ახალი შეკვეთა', wa_name: 'სახელი', wa_phone: 'ტელეფონი', wa_address: 'მისამართი', wa_payment: 'გადახდა', wa_note: 'კომენტარი',
+
+      // studio
+      studio_eyebrow: 'პერსონალიზაციის სტუდია', studio_title: 'შექმენი საკუთარი ნივთი',
+      studio_sub: 'აირჩიე ნივთი, ფერი და ტექსტი — შედეგს მყისიერად ნახავ.', studio_item: 'ნივთი', studio_add: 'დაამატე კალათაში',
+
+      // corporate
+      corp_eyebrow: 'კომპანიებთან თანამშრომლობა', corp_title: 'კორპორატიული საჩუქრები თქვენი ლოგოთი',
+      corp_sub: 'ქამრები, საფულეები, ბარათის ქეისები და ნარდი თქვენი კომპანიის ლოგოს ქარგვით ან გრავირებით. პარტნიორებისთვის, თანამშრომლებისთვის და ღონისძიებებისთვის.',
+      corp_cta: 'მოთხოვნის გაგზავნა',
+      corp_steps_title: 'როგორ ვმუშაობთ',
+      corp_steps: [
+        { t: 'გამოგვიგზავნეთ ლოგო', d: 'მოგვწერეთ რაოდენობა, ნივთები და ვადა.' },
+        { t: 'მოვამზადებთ ნიმუშს', d: 'შეთანხმებამდე ნახავთ ნიმუშს თქვენი ლოგოთი.' },
+        { t: 'ვაწარმოებთ და მოგაწვდით', d: 'საკუთარ სახელოსნოში, დათქმულ ვადაში.' }
+      ],
+      corp_tiers_title: 'ფასდაკლება რაოდენობის მიხედვით', tier_qty: 'რაოდენობა', tier_disc: 'ფასდაკლება', tier_pcs: 'ცალი',
+      corp_products_title: 'პოპულარული კორპორატიული საჩუქრები',
+      corp_wholesale: 'საბითუმო გაყიდვები მალე! დაგვიტოვეთ კონტაქტი და პირველი შეიტყობთ.',
+      corp_form_title: 'მოთხოვნის ფორმა', corp_company: 'კომპანია', corp_person: 'საკონტაქტო პირი', corp_interest: 'რა გაინტერესებთ?', corp_qty: 'სავარაუდო რაოდენობა', corp_msg: 'შეტყობინება',
+      corp_types: ['კორპორატიული საჩუქრები', 'საბითუმო შესყიდვა', 'ლოგოს ქარგვა', 'სხვა'],
+      corp_send: 'მოთხოვნის გაგზავნა', corp_sent: 'გმადლობთ! მოთხოვნა მზადაა გასაგზავნად.',
+
+      // about
+      about_eyebrow: 'ჩვენ შესახებ', about_title: 'ტრიადა — ქართული ტყავის სახელოსნო',
+      about_lead: 'ჩვენ ვქმნით ტყავის ნაწარმს საქართველოში — ტყავის შერჩევიდან ბოლო ნაკერამდე. ჩვენი დევიზი მარტივია: შევიძინოთ მხოლოდ ქართული, არაფერი ქართულის გარდა!',
+      about_blocks: [
+        { img: 'tt-croc-hide.jpg', t: 'ტყავი', d: 'ვარჩევთ მაღალი ხარისხის ნატურალურ ტყავს — მათ შორის კამეჩის და რელიეფური, კროკოდილის ტექსტურის ტყავს.' },
+        { img: 'tt-machines.jpg', t: 'წარმოება', d: 'სახელოსნოს ახალი დანადგარები გვემატება, რომ თითოეული ნივთი იდეალური და უხარვეზო იყოს.' },
+        { img: 'tt-wallets.jpg', t: 'მაღაზია', d: 'ჩვენს მაღაზიაში ნახავთ ქამრებს, საფულეებს, ჩანთებს და ნარდს — და შეგიძლიათ ადგილზევე შეუკვეთოთ ქარგვა.' }
+      ],
+      timeline_title: 'ჩვენი გზა',
+      timeline: [
+        { y: '2020', t: 'TikTok-ზე პირველი ვიდეოები სახელოსნოდან' },
+        { y: '10.4K', t: 'ადამიანი ადევნებს თვალს ჩვენს საქმეს' },
+        { y: 'დღეს', t: 'ახალი დანადგარები, მეტი ფერი და ნაწარმი საზღვრებს მიღმა' },
+        { y: 'მალე', t: 'საბითუმო გაყიდვები და, შესაძლოა, ახალი ფილიალი' }
+      ],
+
+      // wishlist
+      wish_title: 'რჩეულები', wish_empty: 'რჩეულების სია ცარიელია', wish_empty_text: 'დააჭირე ♡ ნებისმიერ ნივთზე, რომ შეინახო.',
+
+      // footer
+      footer_tagline: 'ქართული ტყავის ნაწარმი. ხელნაკეთი, ხარისხიანი, ჩვენი.',
+      footer_shop: 'მაღაზია', footer_help: 'დახმარება', footer_contact: 'კონტაქტი',
+      footer_delivery: 'მიწოდება', footer_returns: 'დაბრუნება', footer_faq: 'კითხვები', footer_size: 'ზომების გზამკვლევი',
+      footer_pay: 'გადახდა მიტანისას • საბანკო გადარიცხვა',
+      footer_rights: 'ყველა უფლება დაცულია.',
+      write_us: 'მოგვწერეთ'
+    },
+
+    en: {
+      nav_home: 'Home', nav_shop: 'Shop', nav_personalize: 'Personalise', nav_corporate: 'For companies', nav_about: 'About',
+      announce: ['Belts 25 ₾ — promo continues', 'Sizes 110–150 cm', 'Name embroidery on any item', 'Free delivery from 100 ₾', 'Made only in Georgia 🇬🇪'],
+      search: 'Search', search_ph: 'Search belts, wallets, nardi…', search_none: 'Nothing found', search_all: 'See all results',
+      cart: 'Cart', wishlist: 'Wishlist', menu: 'Menu', close: 'Close', lang_switch: 'ქართული',
+
+      hero_eyebrow: 'Handmade leather · Georgia',
+      hero_title: 'Only Georgian.<br><em>Nothing but Georgian.</em>',
+      hero_sub: 'Handmade belts, wallets and nardi in genuine leather — straight from our workshop, personalised with your name.',
+      hero_cta: 'Shop the collection', hero_cta2: 'Make it yours',
+      hero_card_label: 'Every belt', hero_tt_label: 'likes on TikTok',
+      stat_followers: 'TikTok followers', stat_likes: 'likes', stat_videos: 'workshop videos', stat_georgian: 'made in Georgia',
+
+      ticker: ['Genuine leather', 'Handmade', 'Your name embroidered', 'Corporate orders', 'Delivery across Georgia', 'Only Georgian'],
+
+      cats_title: 'Shop by category', cats_sub: 'Everything we make in our workshop',
+      best_title: 'Most loved', best_sub: 'The pieces you liked most on TikTok', view_all: 'View all',
+
+      promo_eyebrow: 'The promo continues',
+      promo_title: 'Every belt', promo_text: 'Classic and croc-embossed belts in sizes 110 to 150 cm. And the colour range keeps growing.',
+      promo_cta: 'Shop belts',
+
+      pers_eyebrow: 'Personalisation',
+      pers_title: 'Your name, on your piece',
+      pers_text: 'Type your text and see it instantly. Initials, a name, a date or your company logo — on any item.',
+      pers_points: ['Embroidery or laser engraving', 'Ready in 1–2 days', 'The perfect gift'],
+      pers_try: 'Try it here', pers_cta: 'Open the studio', pers_fee: x => `+${x} ₾ on any item`,
+
+      pillars_title: 'Triad — three principles',
+      pillars: [
+        { t: 'Georgian leather goods', d: 'Every piece is cut, stitched and finished in our own workshop in Georgia.' },
+        { t: 'Embroidery service', d: 'Make any item unique — with your name, initials or logo.' },
+        { t: 'Retail & corporate', d: 'We sell piece by piece and partner with companies. Wholesale is coming soon.' }
+      ],
+
+      tt_title: 'Our workshop on TikTok', tt_sub: 'We share how every piece is made — watch a belt come to life.', tt_follow: 'Follow us',
+
+      story_eyebrow: 'From the workshop', story_title: 'Growing our production so every piece reaches you flawless',
+      story_text: 'New machines, premium leather and more colours — and our products have already travelled beyond Georgia. We work so that Georgia buys Georgian.',
+      story_cta: 'Our story',
+      collection: 'Collection', bestsellers: 'Bestsellers', philosophy: 'Philosophy', help: 'Help', from_price: n => `from ${n} ₾`,
+      motto: '“Buy only Georgian — nothing but Georgian!”',
+
+      faq_title: 'Frequently asked questions',
+
+      badge_promo: 'Promo', badge_new: 'New', badge_bestseller: 'Bestseller', badge_gift: 'Gift idea',
+      color: 'Colour', size: 'Size (length)', size_guide: 'Size calculator', qty: 'Quantity',
+      choose_size: 'Choose a size', choose_size_err: 'Please choose a size',
+      add_to_cart: 'Add to cart', buy_now: 'Buy now', added: 'Added to cart',
+      personalize_add: 'Add a name / initials', personalize_included: 'Engraving included',
+      personalize_text: 'Text', personalize_ph: 'e.g. GIORGI or N.B.', font: 'Font',
+      font_classic: 'Classic', font_modern: 'Modern', font_block: 'Block',
+      chars_left: n => `${n} characters left`,
+      preview_note: 'Preview is illustrative — every piece is made by hand.',
+      trust_genuine: 'Genuine leather', trust_handmade: 'Handmade in Georgia', trust_delivery: 'Delivered in 1–3 days', trust_returns: '14-day returns',
+      tab_desc: 'Description', tab_details: 'Details', tab_care: 'Care', tab_shipping: 'Delivery & returns',
+      shipping_text: x => `Tbilisi delivery in 1–2 working days, regions in 2–4 days. Free delivery from ${x} ₾. Unused, non-personalised items can be returned within 14 days.`,
+      related: 'You may also like',
+      view_main: 'Product', view_detail: 'Detail', view_photo: 'Workshop',
+      from_workshop: 'Frame from our TikTok',
+      not_found: 'Page not found', not_found_text: 'The link may have changed. Try the shop.',
+
+      sg_title: 'Find your belt size',
+      sg_text: 'Enter your trouser waist (cm) and we’ll suggest a size. Or measure your current belt from the buckle to the hole you use most.',
+      sg_waist: 'Waist (cm)', sg_result: n => `We recommend: <strong>${n} cm</strong>`, sg_table_belt: 'Belt', sg_table_waist: 'Waist', sg_apply: 'Choose this size',
+
+      shop_title: 'Shop', shop_sub: 'Georgian leather goods — handmade, built well, made for you.',
+      cat_all: 'All', sort: 'Sort', sort_popular: 'Most popular', sort_new: 'Newest', sort_price_asc: 'Price: low to high', sort_price_desc: 'Price: high to low',
+      results: n => `${n} item${n === 1 ? '' : 's'}`, clear: 'Clear', filter_color: 'Colour', no_results: 'No items match these filters.',
+      search_for: q => `Search: “${q}”`,
+      quick_add: 'Add', choose_options: 'Choose size',
+
+      cart_empty: 'Your cart is empty', cart_empty_text: 'Add something beautiful — like a 25 ₾ belt.',
+      continue: 'Continue shopping', subtotal: 'Subtotal', checkout: 'Checkout', remove: 'Remove',
+      free_left: x => `Add <strong>${x} ₾</strong> more for free delivery`, free_ok: 'You’ve got free delivery 🎉',
+      personalization: 'Personalisation', size_short: 'Size', color_short: 'Colour', text_short: 'Text',
+      shipping_calc: 'Delivery is calculated at checkout',
+
+      co_title: 'Checkout', co_contact: 'Contact details', co_first: 'First name', co_last: 'Last name', co_phone: 'Phone', co_email: 'Email (optional)',
+      co_delivery: 'Delivery', ship_tbilisi: 'Courier in Tbilisi', ship_tbilisi_d: '1–2 working days', ship_regions: 'Regions', ship_regions_d: '2–4 working days', ship_pickup: 'Pick up from the workshop', ship_pickup_d: 'As soon as it’s ready',
+      co_city: 'City', co_address: 'Address', co_note: 'Note (optional)',
+      co_payment: 'Payment', pay_cod: 'Pay on delivery', pay_cod_d: 'Cash or card to the courier', pay_transfer: 'Bank transfer', pay_transfer_d: 'We’ll send you the details', pay_card: 'Card online', pay_card_d: 'Coming soon',
+      co_summary: 'Order summary', shipping: 'Delivery', total: 'Total', free: 'Free', co_place: 'Place order',
+      co_terms: 'By placing your order you agree to our delivery and returns terms.',
+      err_required: 'Please fill in this field', err_phone: 'Enter a valid number (e.g. 555 12 34 56)', err_fix: 'Please fix the highlighted fields',
+      err_email: 'Enter a valid email', err_too_long: 'This is too long',
+      err_network: 'Could not reach the server. Please try again.', err_items: 'Some items are no longer available — please review your cart.',
+      err_rate: 'Too many attempts. Please try again shortly.', err_server: 'Something went wrong. Please try again.',
+      co_sending: 'Sending…', co_back: 'Back to shop', co_empty: 'Add something to your cart to check out.',
+      track_title: 'Order status', track_sub: 'Enter your order number and the phone number you used.',
+      track_number: 'Order number', track_btn: 'Check', track_not_found: 'Order not found. Check the number and phone.',
+      footer_track: 'Track an order', order_items: 'Items', order_placed: 'Placed', order_cancelled: 'This order was cancelled',
+
+      thanks: 'Thank you! Your order is in', order_no: 'Order number',
+      order_next: 'Our team will contact you shortly to confirm. For a faster confirmation, send us your order on WhatsApp.',
+      send_wa: 'Send via WhatsApp', back_home: 'Back to home', order_missing: 'Order not found.',
+      wa_new_order: 'New order', wa_name: 'Name', wa_phone: 'Phone', wa_address: 'Address', wa_payment: 'Payment', wa_note: 'Note',
+
+      studio_eyebrow: 'Personalisation studio', studio_title: 'Design your own piece',
+      studio_sub: 'Pick an item, a colour and your text — see the result instantly.', studio_item: 'Item', studio_add: 'Add to cart',
+
+      corp_eyebrow: 'Corporate partnerships', corp_title: 'Corporate gifts with your logo',
+      corp_sub: 'Belts, wallets, card holders and nardi with your company logo, embroidered or engraved. For partners, teams and events.',
+      corp_cta: 'Send a request',
+      corp_steps_title: 'How it works',
+      corp_steps: [
+        { t: 'Send us your logo', d: 'Tell us the items, quantity and deadline.' },
+        { t: 'We make a sample', d: 'You see a sample with your logo before you commit.' },
+        { t: 'We produce & deliver', d: 'In our own workshop, on the agreed date.' }
+      ],
+      corp_tiers_title: 'Volume discounts', tier_qty: 'Quantity', tier_disc: 'Discount', tier_pcs: 'pcs',
+      corp_products_title: 'Popular corporate gifts',
+      corp_wholesale: 'Wholesale is coming soon! Leave your details and be the first to know.',
+      corp_form_title: 'Request form', corp_company: 'Company', corp_person: 'Contact person', corp_interest: 'What are you interested in?', corp_qty: 'Estimated quantity', corp_msg: 'Message',
+      corp_types: ['Corporate gifts', 'Wholesale', 'Logo embroidery', 'Other'],
+      corp_send: 'Send request', corp_sent: 'Thank you! Your request is ready to send.',
+
+      about_eyebrow: 'About us', about_title: 'Triad — a Georgian leather workshop',
+      about_lead: 'We make leather goods in Georgia — from choosing the hide to the last stitch. Our motto is simple: buy only Georgian, nothing but Georgian!',
+      about_blocks: [
+        { img: 'tt-croc-hide.jpg', t: 'Leather', d: 'We select premium genuine leather — including buffalo hide and crocodile-texture embossed leather.' },
+        { img: 'tt-machines.jpg', t: 'Production', d: 'We keep adding new machines to the workshop so every piece comes out perfect and flawless.' },
+        { img: 'tt-wallets.jpg', t: 'Shop', d: 'Visit our shop for belts, wallets, bags and nardi — and order embroidery on the spot.' }
+      ],
+      timeline_title: 'Our journey',
+      timeline: [
+        { y: '2020', t: 'Our first workshop videos on TikTok' },
+        { y: '10.4K', t: 'people follow our work' },
+        { y: 'Today', t: 'New machines, more colours, and products beyond Georgia' },
+        { y: 'Soon', t: 'Wholesale — and maybe a new branch' }
+      ],
+
+      wish_title: 'Wishlist', wish_empty: 'Your wishlist is empty', wish_empty_text: 'Tap ♡ on any item to save it here.',
+
+      footer_tagline: 'Georgian leather goods. Handmade, well made, ours.',
+      footer_shop: 'Shop', footer_help: 'Help', footer_contact: 'Contact',
+      footer_delivery: 'Delivery', footer_returns: 'Returns', footer_faq: 'FAQ', footer_size: 'Size guide',
+      footer_pay: 'Pay on delivery • Bank transfer',
+      footer_rights: 'All rights reserved.',
+      write_us: 'Message us'
+    }
+  };
+
+  // Order lifecycle — the server only accepts these keys
+  const ORDER_STATUSES = {
+    new:           { ka: 'ახალი',            en: 'New',            color: '#2c48dc' },
+    confirmed:     { ka: 'დადასტურებული',    en: 'Confirmed',      color: '#8c4b22' },
+    in_production: { ka: 'მზადდება',         en: 'In production',  color: '#b8862f' },
+    shipped:       { ka: 'გზაშია',           en: 'Shipped',        color: '#6b4fb3' },
+    delivered:     { ka: 'მიწოდებულია',      en: 'Delivered',      color: '#2f7a3c' },
+    cancelled:     { ka: 'გაუქმებული',       en: 'Cancelled',      color: '#b42318' }
+  };
+  const PAYMENT_METHODS = ['cod', 'transfer'];          // 'card' is added once a bank gateway is connected
+  const SHIPPING_METHODS = ['tbilisi', 'regions', 'pickup'];
+  const ENGRAVING_FONTS = ['classic', 'modern', 'block'];
+
+  const CORP_TIERS = [
+    { qty: '10–49', disc: '10%' },  // TODO confirm discounts
+    { qty: '50–99', disc: '15%' },
+    { qty: '100+', disc: '20%' }
+  ];
+
+  return { CONFIG, COLORS, CATEGORIES, PRODUCTS, TIKTOK, FAQ, I18N, CORP_TIERS, ORDER_STATUSES, PAYMENT_METHODS, SHIPPING_METHODS, ENGRAVING_FONTS };
+})();
+
+export const {
+  CONFIG, COLORS, CATEGORIES, PRODUCTS, TIKTOK, FAQ, I18N, CORP_TIERS,
+  ORDER_STATUSES, PAYMENT_METHODS, SHIPPING_METHODS, ENGRAVING_FONTS
+} = TRIADA;

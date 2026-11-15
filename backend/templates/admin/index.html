@@ -1,0 +1,87 @@
+{% extends 'admin/base.html' %}
+{% load i18n unfold %}
+
+{% block title %}{{ title }} | {{ site_title }}{% endblock %}
+
+{% block branding %}
+    {% include "unfold/helpers/site_branding.html" %}
+{% endblock %}
+
+{% block content %}
+<div class="td">
+    <header class="td-head">
+        <div>
+            <p class="td-date">{{ dash.today_label }}</p>
+            <h1 class="td-title">გამარჯობა, {{ user.first_name|default:user.get_username }}</h1>
+            <p class="td-sub">
+                {% if dash.new_orders %}{{ dash.new_orders }} ახალი შეკვეთა გელოდებათ დასადასტურებლად.{% else %}ახალი შეკვეთები არ არის — ყველაფერი დამუშავებულია.{% endif %}
+            </p>
+        </div>
+        <div class="td-actions">
+            <a class="td-btn td-btn-primary" href="{% url 'admin:shop_order_changelist' %}?status__exact=new">
+                <span class="material-symbols-outlined">inbox</span> ახალი შეკვეთები
+            </a>
+            <a class="td-btn" href="{{ site_url }}" target="_blank" rel="noopener">
+                <span class="material-symbols-outlined">open_in_new</span> საიტი
+            </a>
+        </div>
+    </header>
+
+    <section class="td-kpis">
+        {% for k in dash.kpis %}
+            <a class="td-kpi {{ k.tone }}" href="{{ k.href }}">
+                <span class="material-symbols-outlined td-kpi-icon">{{ k.icon }}</span>
+                <span class="td-kpi-label">{{ k.label }}</span>
+                <span class="td-kpi-value">{{ k.value }}</span>
+                <span class="td-kpi-note">{{ k.note }}</span>
+            </a>
+        {% endfor %}
+    </section>
+
+    <section class="td-grid">
+        <div class="td-span-2">
+            {% component "unfold/components/card.html" with title="შემოსავალი — ბოლო 14 დღე" title_icon="bar_chart" %}
+                {% if dash.has_revenue %}
+                    {% component "unfold/components/chart/bar.html" with data=dash.chart height=290 %}{% endcomponent %}
+                {% else %}
+                    <div class="td-empty"><span class="material-symbols-outlined">monitoring</span>გაყიდვების გრაფიკი გამოჩნდება პირველი შეკვეთის შემდეგ.</div>
+                {% endif %}
+            {% endcomponent %}
+        </div>
+        <div>
+            {% component "unfold/components/card.html" with title="შეკვეთები სტატუსით" title_icon="donut_small" %}
+                <div class="td-stack">
+                    {% for s in dash.statuses %}
+                        {% component "unfold/components/progress.html" with title=s.label description=s.count value=s.percent %}{% endcomponent %}
+                    {% endfor %}
+                </div>
+            {% endcomponent %}
+        </div>
+    </section>
+
+    <section class="td-grid">
+        <div class="td-span-2">
+            {% component "unfold/components/card.html" with title="ბოლო შეკვეთები" title_icon="receipt_long" %}
+                {% if dash.recent.rows %}
+                    {% component "unfold/components/table.html" with table=dash.recent card_included=1 striped=1 %}{% endcomponent %}
+                {% else %}
+                    <div class="td-empty"><span class="material-symbols-outlined">shopping_bag</span>შეკვეთები აქ გამოჩნდება.</div>
+                {% endif %}
+            {% endcomponent %}
+        </div>
+        <div>
+            {% component "unfold/components/card.html" with title="ყველაზე გაყიდვადი · 30 დღე" title_icon="workspace_premium" %}
+                {% if dash.top_products %}
+                    <div class="td-stack">
+                        {% for p in dash.top_products %}
+                            {% component "unfold/components/progress.html" with title=p.name description=p.revenue value=p.percent %}{% endcomponent %}
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="td-empty"><span class="material-symbols-outlined">workspace_premium</span>ჯერ გაყიდვები არ არის.</div>
+                {% endif %}
+            {% endcomponent %}
+        </div>
+    </section>
+</div>
+{% endblock %}

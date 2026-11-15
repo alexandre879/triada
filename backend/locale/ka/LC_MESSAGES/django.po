@@ -1,0 +1,253 @@
+# Georgian strings for the admin theme (django-unfold ships without Georgian).
+# After editing run:  python manage.py build_locale
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ka\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Action"
+msgstr "მოქმედება"
+
+msgid "Add"
+msgstr "დამატება"
+
+msgid "Add row"
+msgstr "სტრიქონის დამატება"
+
+msgid "All applications"
+msgstr "ყველა განყოფილება"
+
+msgid "Apply Filters"
+msgstr "ფილტრის გამოყენება"
+
+msgid "Cancel"
+msgstr "გაუქმება"
+
+msgid "Change"
+msgstr "შეცვლა"
+
+msgid "Change password"
+msgstr "პაროლის შეცვლა"
+
+msgid "Choose file to upload"
+msgstr "აირჩიეთ ფაილი"
+
+msgid "Clear"
+msgstr "გასუფთავება"
+
+msgid "Clear all filters"
+msgstr "ფილტრების გასუფთავება"
+
+msgid "Clear selection"
+msgstr "მონიშვნის მოხსნა"
+
+msgid "Close"
+msgstr "დახურვა"
+
+msgid "Create new record"
+msgstr "ახალი ჩანაწერი"
+
+msgid "Dark"
+msgstr "მუქი"
+
+msgid "Date"
+msgstr "თარიღი"
+
+msgid "Date/time"
+msgstr "თარიღი და დრო"
+
+msgid "Delete"
+msgstr "წაშლა"
+
+msgid "Django administration"
+msgstr "ტრიადა — მართვის პანელი"
+
+msgid "Django site admin"
+msgstr "ტრიადა"
+
+msgid "False"
+msgstr "არა"
+
+msgid "Filters"
+msgstr "ფილტრები"
+
+msgid "Forgotten your password or username?"
+msgstr "დაგავიწყდათ პაროლი?"
+
+msgid "General"
+msgstr "ზოგადი"
+
+msgid "Go back"
+msgstr "უკან"
+
+msgid "Hide counts"
+msgstr "რაოდენობის დამალვა"
+
+msgid "History"
+msgstr "ისტორია"
+
+msgid "Home"
+msgstr "მთავარი"
+
+msgid "Image preview"
+msgstr "სურათის გადახედვა"
+
+msgid "Light"
+msgstr "ღია"
+
+msgid "Log in"
+msgstr "შესვლა"
+
+msgid "Log in again"
+msgstr "ხელახლა შესვლა"
+
+msgid "Log out"
+msgstr "გასვლა"
+
+msgid "Next"
+msgstr "შემდეგი"
+
+msgid "No data"
+msgstr "მონაცემები არ არის"
+
+msgid "No results found"
+msgstr "შედეგი ვერ მოიძებნა"
+
+msgid "No, take me back"
+msgstr "არა, დაბრუნება"
+
+msgid "Nothing matched your search"
+msgstr "ძიებით ვერაფერი მოიძებნა"
+
+msgid "Objects"
+msgstr "ჩანაწერები"
+
+msgid "Open command tool"
+msgstr "ბრძანებების ძიება"
+
+msgid "Previous"
+msgstr "წინა"
+
+msgid "Recent actions"
+msgstr "ბოლო მოქმედებები"
+
+msgid "Recent searches"
+msgstr "ბოლო ძიებები"
+
+msgid "Reset filters"
+msgstr "ფილტრების გადატვირთვა"
+
+msgid "Return to site"
+msgstr "საიტზე დაბრუნება"
+
+msgid "Run"
+msgstr "შესრულება"
+
+msgid "Run the selected action"
+msgstr "არჩეული მოქმედების შესრულება"
+
+msgid "Save"
+msgstr "შენახვა"
+
+msgid "Save and add another"
+msgstr "შენახვა და კიდევ დამატება"
+
+msgid "Save and continue editing"
+msgstr "შენახვა და გაგრძელება"
+
+msgid "Save and view"
+msgstr "შენახვა და ნახვა"
+
+msgid "Save as new"
+msgstr "ახლად შენახვა"
+
+msgid "Search apps and models..."
+msgstr "ძიება…"
+
+msgid "Select"
+msgstr "არჩევა"
+
+msgid "Select action"
+msgstr "აირჩიეთ მოქმედება"
+
+msgid "Select action to run"
+msgstr "აირჩიეთ მოქმედება"
+
+msgid "Show all"
+msgstr "ყველას ჩვენება"
+
+msgid "Show counts"
+msgstr "რაოდენობის ჩვენება"
+
+msgid "Submit"
+msgstr "გაგზავნა"
+
+msgid "Summary"
+msgstr "შეჯამება"
+
+msgid "System"
+msgstr "სისტემური"
+
+msgid "This item will be deleted."
+msgstr "ეს ჩანაწერი წაიშლება."
+
+msgid "This page yielded into no results."
+msgstr "ამ გვერდზე შედეგები არ არის."
+
+msgid "Time"
+msgstr "დრო"
+
+msgid "Toggle dark/light mode"
+msgstr "მუქი / ღია რეჟიმი"
+
+msgid "Toggle filter"
+msgstr "ფილტრი"
+
+msgid "Toggle password visibility"
+msgstr "პაროლის ჩვენება"
+
+msgid "Toggle sidebar"
+msgstr "გვერდითი მენიუ"
+
+msgid "True"
+msgstr "კი"
+
+msgid "Type to search"
+msgstr "ჩაწერეთ საძიებლად"
+
+msgid "Unknown"
+msgstr "უცნობი"
+
+msgid "User"
+msgstr "მომხმარებელი"
+
+msgid "View"
+msgstr "ნახვა"
+
+msgid "View on site"
+msgstr "საიტზე ნახვა"
+
+msgid "View site"
+msgstr "საიტის ნახვა"
+
+msgid "Welcome back to"
+msgstr "კეთილი იყოს თქვენი დაბრუნება —"
+
+msgid "Yes, I’m sure"
+msgstr "დიახ, დარწმუნებული ვარ"
+
+msgid "You don’t have permission to view or edit anything."
+msgstr "ნახვის ან რედაქტირების უფლება არ გაქვთ."
+
+msgid "You have been successfully logged out from the administration"
+msgstr "თქვენ გამოხვედით მართვის პანელიდან"
+
+msgid "Your password was changed."
+msgstr "პაროლი შეიცვალა."
+
+msgid "Username"
+msgstr "მომხმარებელი"
+
+msgid "Password"
+msgstr "პაროლი"

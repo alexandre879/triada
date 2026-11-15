@@ -1,0 +1,54 @@
+"""Telegram alerts for the shop owner. Enabled when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set."""
+import json
+import logging
+import threading
+import urllib.request
+from html import escape
+
+from django.conf import settings
+
+log = logging.getLogger('shop')
+
+
+def _send(text: str) -> None:
+    token, chat = settings.SHOP['TELEGRAM_BOT_TOKEN'], settings.SHOP['TELEGRAM_CHAT_ID']
+    if not token or not chat:
+        return
+    body = json.dumps({'chat_id': chat, 'text': text, 'parse_mode': 'HTML', 'disable_web_page_preview': True}).encode()
+    req = urllib.request.Request(f'https://api.telegram.org/bot{token}/sendMessage', data=body,
+                                 headers={'content-type': 'application/json'})
+    try:
+        with urllib.request.urlopen(req, timeout=6) as res:
+            if res.status != 200:
+                log.warning('telegram responded %s', res.status)
+    except Exception as exc:  # never let a notification break checkout
+        log.warning('telegram failed: %s', exc)
+
+
+def send_async(text: str) -> None:
+    threading.Thread(target=_send, args=(text,), daemon=True).start()
+
+
+def order_message(order) -> str:
+    lines = []
+    for i in order.items.all():
+        opts = ', '.join(filter(None, [i.color_name, i.size and f'{i.size} სმ', i.engraving and f'„{i.engraving}“']))
+        lines.append(f'• {escape(i.name_ka)} ({escape(opts)}) × {i.qty} — {i.line_total} ₾')
+    where = f'📍 {escape(order.city)}, {escape(order.address)}' if order.address else '📍 თვითგატანა'
+    parts = [
+        f'🛍 <b>ახალი შეკვეთა {order.number}</b>', *lines, '',
+        f'ჯამი: {order.subtotal} ₾ + მიწოდება {order.shipping_cost} ₾ = <b>{order.total} ₾</b>',
+        f'👤 {escape(order.customer_name)}', f'📞 {order.phone}', where,
+        f'🚚 {order.get_shipping_method_display()} · 💳 {order.get_payment_method_display()}',
+    ]
+    if order.note:
+        parts.append(f'📝 {escape(order.note)}')
+    return '\n'.join(parts)
+
+
+def inquiry_message(q) -> str:
+    parts = [f'🏢 <b>კორპორატიული მოთხოვნა</b>', f'{escape(q.company)} — {escape(q.contact_person)}', f'📞 {q.phone}']
+    for icon, value in (('✉️', q.email), ('🎯', q.interest), ('📦', q.quantity), ('📝', q.message)):
+        if value:
+            parts.append(f'{icon} {escape(value)}')
+    return '\n'.join(parts)

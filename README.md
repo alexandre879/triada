@@ -1,0 +1,82 @@
+# ტრიადა • Triad — online store
+
+Storefront for Triad's handmade Georgian leather goods. It has a **React** frontend (Vite) with a dark luxury design, a **Django + Django REST Framework** API, and a Georgian admin panel (Django admin with the [Unfold](https://unfoldadmin.com) theme) for running the shop.
+
+```
+src/                 React storefront (components, pages, data.js = texts & starter catalogue)
+public/img/          Photos taken from the TikTok account
+backend/config/      Django settings and URLs
+backend/shop/        Models, DRF API, admin, Telegram alerts, tests
+scripts/             export-catalog.mjs (data.js → backend/shop/seed/catalog.json)
+```
+
+## Run locally
+
+Needs Node 20+ and Python 3.12+.
+
+```bash
+npm install
+npm run setup:api                                   # venv, dependencies, migrations, starter products
+backend/.venv/bin/python backend/manage.py createsuperuser
+npm run dev                                         # React on :5173, Django on :8000
+```
+
+- Shop: http://localhost:5173
+- Admin: http://localhost:8000/admin/
+
+For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every other setting is listed in [backend/.env.example](backend/.env.example).
+
+## What runs where
+
+| Area | How it works |
+|---|---|
+| Products & prices | Stored in the database and edited in the admin (**პროდუქტები**). The storefront loads them from `/api/catalog/`. If the API can't be reached, it falls back to the copy bundled in `src/data.js`. |
+| Checkout | `POST /api/orders/`. The server recalculates every price, the engraving fee and the delivery cost, so prices sent from the browser are ignored. |
+| Order tracking | `/order` page and `GET /api/orders/<number>/?phone=…`. A customer needs both the order number and the phone number they used. |
+| Admin dashboard | `/admin/`: today's and 30-day sales, a 14-day revenue chart, orders by status, recent orders and top sellers. The sidebar shows badges for new orders and requests. |
+| Order handling | Admin → **შეკვეთები**: filter, search, change status (bulk actions or on the order page). Each change is recorded and shown to the customer. |
+| Corporate requests | Form on the home page → `POST /api/inquiries/` → admin → **კორპორატიული მოთხოვნები**. |
+| Alerts | Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to receive a Telegram message for every new order or request. |
+| Abuse protection | Rate limits on orders, requests and order lookups (DRF throttling), plus input validation on every field. |
+
+### API
+
+| Method | URL | Purpose |
+|---|---|---|
+| GET | `/api/catalog/` | Active products and the shop's fees and options |
+| GET | `/api/products/`, `/api/products/<id>/` | Products |
+| POST | `/api/orders/` | Place an order |
+| GET | `/api/orders/<number>/?phone=` | Track an order |
+| POST | `/api/inquiries/` | Corporate request |
+| GET | `/api/health/` | Health check |
+
+Validation errors come back as `{"error": "validation", "fields": {"customer.phone": "invalid", "items.0.size": "required"}}`.
+
+## Admin translations
+
+Unfold doesn't ship Georgian, so its interface strings are translated in `backend/locale/ka/LC_MESSAGES/django.po`. After editing that file, run `python manage.py build_locale`. This compiles it without needing GNU gettext installed.
+
+## Tests
+
+```bash
+npm run test:api
+```
+
+## Deploy (one server)
+
+```bash
+npm ci && npm run build                                  # React → dist/
+pip install -r backend/requirements.txt
+cd backend
+python manage.py migrate && python manage.py seed_catalog && python manage.py build_locale && python manage.py collectstatic --noinput
+gunicorn config.wsgi -b 0.0.0.0:$PORT
+```
+
+Django serves the built React app, the API and the admin together; WhiteNoise handles the static files. In production, set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and usually `DATABASE_URL` (Postgres) and `DJANGO_BEHIND_PROXY=1`.
+
+## Still to fill in
+
+- Real prices. Only the belts' 25 ₾ comes from TikTok; change the rest in the admin.
+- Delivery fees, engraving fee and free-delivery threshold: `SHOP_*` variables.
+- WhatsApp number (`SHOP_WHATSAPP`), plus phone, email and address in `src/data.js` → `CONFIG`.
+- Online card payments: connect TBC Pay or BOG iPay once a merchant account is ready (the checkout already shows "card · coming soon").

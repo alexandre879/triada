@@ -1,0 +1,15 @@
+node_modules
+dist
+.DS_Store
+
+# Django backend
+backend/.venv/
+backend/.env
+backend/db.sqlite3*
+backend/staticfiles/
+__pycache__/
+*.pyc
+
+# local tooling
+.claude/settings.local.json
+*.log

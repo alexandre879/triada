@@ -1,0 +1,22 @@
+from django.http import JsonResponse
+from django.urls import include, path, re_path
+from rest_framework.routers import DefaultRouter
+
+from . import views
+
+
+def api_not_found(request, *args, **kwargs):
+    return JsonResponse({'error': 'not_found'}, status=404)
+
+router = DefaultRouter(trailing_slash=True)
+router.register('products', views.ProductViewSet, basename='product')
+
+urlpatterns = [
+    path('health/', views.health, name='health'),
+    path('catalog/', views.catalog, name='catalog'),
+    path('orders/', views.OrderCreateView.as_view(), name='order-create'),
+    path('orders/<str:number>/', views.OrderLookupView.as_view(), name='order-lookup'),
+    path('inquiries/', views.InquiryCreateView.as_view(), name='inquiry-create'),
+    path('', include(router.urls)),
+    re_path(r'^.*$', api_not_found),
+]

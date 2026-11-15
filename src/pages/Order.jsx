@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { COLORS, CONFIG, ORDER_STATUSES } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductVisual from '../components/ProductVisual.jsx';
+import { useAccount } from '../lib/account.jsx';
 import { ApiError, api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
@@ -170,6 +171,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed }) {
 
 function Lookup({ initialNumber, onFound }) {
   const { t } = useLang();
+  const { customer } = useAccount();
   const [number, setNumber] = useState(initialNumber || '');
   const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
@@ -198,6 +200,7 @@ function Lookup({ initialNumber, onFound }) {
       <div className="order-check track"><Icon name="truck" /></div>
       <h1>{t('track_title')}</h1>
       <p className="muted">{t('track_sub')}</p>
+      {customer && <p><a className="link-btn" href="/account">{t('track_signed_in')} →</a></p>}
       <form className="co-card track-form" onSubmit={submit} noValidate>
         <label className="field"><span>{t('track_number')}</span>
           <input value={number} onChange={e => setNumber(e.target.value.toUpperCase())} placeholder="TR-261115-ABCD" autoComplete="off" />
@@ -220,6 +223,16 @@ export default function OrderPage({ number }) {
   usePageMeta(t('track_title'));
   const [initial] = useState(() => (number ? readLastOrder(number) : null));
   const [order, setOrder] = useState(initial);
+  const { customer, loading } = useAccount();
+  // signed in: open your own order straight away (no phone needed); otherwise the lookup form
+  const [owned, setOwned] = useState(initial ? 'done' : 'checking');
+  useEffect(() => {
+    if (initial || !number || loading) return;
+    if (!customer) { setOwned('done'); return; }
+    let alive = true;
+    api.getOrder(number).then(r => alive && setOrder(r.order)).catch(() => {}).finally(() => alive && setOwned('done'));
+    return () => { alive = false; };
+  }, [number, customer?.phone, loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const returning = query.payment === 'return' || query.payment === 'error';
   const [checking, setChecking] = useState(returning && query.payment === 'return');
 
@@ -250,7 +263,8 @@ export default function OrderPage({ number }) {
     <section className="wrap">
       {order
         ? <OrderDetails order={order} fresh={!!initial} returning={returning} checking={checking} startFailed={query.payment === 'error'} />
-        : <Lookup key={number} initialNumber={number} onFound={setOrder} />}
+        : number && owned === 'checking' ? <div className="page-loading" aria-busy="true" />
+          : <Lookup key={number} initialNumber={number} onFound={setOrder} />}
     </section>
   );
 }

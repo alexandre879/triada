@@ -110,6 +110,56 @@ class ProductImage(models.Model):
                 f.storage.delete(f.name)
 
 
+class Customer(models.Model):
+    """A shopper. There are no passwords: the phone number is the identity, proven with a one-time SMS code."""
+    phone = models.CharField('ტელეფონი', max_length=20, unique=True, help_text='+995XXXXXXXXX')
+    first_name = models.CharField('სახელი', max_length=60, blank=True)
+    last_name = models.CharField('გვარი', max_length=60, blank=True)
+    email = models.EmailField('ელ-ფოსტა', blank=True)
+    city = models.CharField('ქალაქი', max_length=60, blank=True)
+    address = models.CharField('მისამართი', max_length=200, blank=True)
+    is_active = models.BooleanField('აქტიური', default=True, help_text='გამორთვის შემდეგ კლიენტი ვეღარ შევა და ვეღარ შეუკვეთავს')
+    created_at = models.DateTimeField('რეგისტრაცია', auto_now_add=True)
+    last_login = models.DateTimeField('ბოლო შესვლა', null=True, blank=True)
+
+    # lets Django REST framework treat a signed-in customer as request.user
+    is_authenticated = True
+    is_anonymous = False
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'კლიენტი'
+        verbose_name_plural = 'კლიენტები'
+
+    def __str__(self):
+        return f'{self.full_name} ({self.phone})' if self.full_name else self.phone
+
+    @property
+    def full_name(self):
+        return f'{self.first_name} {self.last_name}'.strip()
+
+
+class PhoneCode(models.Model):
+    """A one-time sign-in code sent by SMS. Only a keyed hash of the code is stored."""
+    phone = models.CharField(max_length=20, db_index=True)
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used = models.BooleanField(default=False)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+
+
+class CustomerToken(models.Model):
+    """One signed-in device (a browser or the mobile app). Only the token's SHA-256 is stored."""
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='tokens')
+    key_hash = models.CharField(max_length=64, unique=True)
+    client = models.CharField(max_length=10, default='web')  # web | app
+    user_agent = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used = models.DateTimeField(default=timezone.now)
+
+
 class Order(models.Model):
     class Status(models.TextChoices):
         NEW = 'new', 'ახალი'
@@ -138,6 +188,8 @@ class Order(models.Model):
         PARTIALLY_REFUNDED = 'partially_refunded', 'ნაწილობრივ დაბრუნებული'
 
     number = models.CharField('ნომერი', max_length=20, unique=True, editable=False)
+    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name='orders',
+                                 verbose_name='კლიენტი')
     status = models.CharField('სტატუსი', max_length=20, choices=Status.choices, default=Status.NEW, db_index=True)
     first_name = models.CharField('სახელი', max_length=60)
     last_name = models.CharField('გვარი', max_length=60, blank=True)

@@ -1,5 +1,5 @@
 """
-Customer SMS (order received / confirmed / shipped / delivered).
+Customer SMS: sign-in codes, and order received / confirmed / shipped / delivered.
 
 Off until SMS_PROVIDER is set. Providers: smsoffice (smsoffice.ge), gosms (gosms.ge), twilio.
 Georgian text is sent in Latin letters by default (SMS_LATIN): 160 characters per SMS instead of 70.
@@ -91,6 +91,22 @@ def _deliver(phone: str, text: str, number: str, event: str):
         log.info('sms %s sent for %s', event, number)
     except Exception as exc:  # an SMS problem must never break an order
         log.warning('sms %s failed for %s: %s', event, number, exc)
+
+
+CODE_TEMPLATES = {
+    'ka': 'ტრიადა: შესვლის კოდი {code}. არავის გაუზიაროთ.',
+    'en': 'Triada: your sign-in code is {code}. Do not share it.',
+}
+
+
+def send_code(phone: str, code: str, lang: str = 'ka') -> None:
+    """Sign-in code SMS. Sent synchronously: the customer is waiting for it, and a failure must be reported.
+    The last line is the standard one-time-code format, so phones offer to fill the code in automatically."""
+    text = CODE_TEMPLATES['en' if lang == 'en' else 'ka'].format(code=code)
+    if settings.SMS['LATIN']:
+        text = transliterate(text)
+    host = settings.PAYMENTS['SITE_URL'].split('://')[-1].split('/')[0]
+    PROVIDERS[settings.SMS['PROVIDER']](phone, f'{text}\n\n@{host} #{code}')
 
 
 def notify(order, event: str):

@@ -2,7 +2,7 @@ from django.http import JsonResponse
 from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 
-from . import views
+from . import account_views, views
 
 
 def api_not_found(request, *args, **kwargs):
@@ -22,6 +22,11 @@ urlpatterns = [
     path('payments/<str:provider>/callback/', views.PaymentCallbackView.as_view(), name='payment-callback'),
     path('payments/test/<uuid:payment_uuid>/', views.test_bank, name='test-bank'),
     path('inquiries/', views.InquiryCreateView.as_view(), name='inquiry-create'),
+    path('auth/code/', account_views.RequestCodeView.as_view(), name='auth-code'),
+    path('auth/verify/', account_views.VerifyCodeView.as_view(), name='auth-verify'),
+    path('auth/logout/', account_views.LogoutView.as_view(), name='auth-logout'),
+    path('account/', account_views.MeView.as_view(), name='account'),
+    path('account/orders/', account_views.MyOrdersView.as_view(), name='account-orders'),
     path('', include(router.urls)),
     re_path(r'^.*$', api_not_found),
 ]

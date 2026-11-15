@@ -26,6 +26,7 @@ const TRIADA = (() => {
     paymentProviders: [],      // filled from the server: banks enabled for card payments
     // store links for the native apps, shown on /app once they exist (apk = file hosted on our site, e.g. '/download/triada.apk')
     app: { android: '', ios: '', apk: '' },
+    requireLogin: true,        // filled from the server: placing an order needs a phone sign-in
     stats: { followers: '10.4K', likes: '162.7K', videos: '125' } // from TikTok, Nov 2026
   };
 
@@ -516,6 +517,25 @@ const TRIADA = (() => {
       app_android_steps: ['გახსენი ეს გვერდი Chrome-ში', 'შეეხე მენიუს ⋮ ზედა მარჯვენა კუთხეში', 'აირჩიე „აპლიკაციის დაყენება“ (Install app)'],
       app_perk1: 'მთელი კოლექცია და კალათა ერთ შეხებაზე', app_perk2: 'შეკვეთის სტატუსი ნებისმიერ დროს', app_perk3: 'მსუბუქია და ყოველთვის განახლებული',
       load_error: 'გვერდი ვერ ჩაიტვირთა', load_error_text: 'შეამოწმეთ ინტერნეტთან კავშირი და სცადეთ თავიდან.', retry: 'თავიდან ცდა',
+      // account: sign in with phone + SMS code
+      sign_in: 'შესვლა', sign_in_title: 'შესვლა ტელეფონის ნომრით',
+      sign_in_sub: 'პაროლი არ გჭირდებათ — გამოგიგზავნით ერთჯერად კოდს SMS-ით.',
+      sign_in_order: 'შეკვეთის დასადასტურებლად შედით ტელეფონის ნომრით — გამოგიგზავნით ერთჯერად კოდს SMS-ით.',
+      sign_in_privacy: 'ნომერს ვიყენებთ მხოლოდ შესვლისა და შეკვეთის შესახებ შეტყობინებებისთვის.',
+      send_code: 'კოდის გაგზავნა', code_title: 'შეიყვანეთ კოდი', code_label: 'SMS კოდი', verify: 'დადასტურება',
+      code_sent: n => `6-ნიშნა კოდი გამოგზავნილია ნომერზე ${n}.`, change_number: 'ნომრის შეცვლა',
+      resend: 'კოდის თავიდან გაგზავნა', resend_in: s => `ახალი კოდი — ${s} წამში`, dev_code: c => `სატესტო რეჟიმი (SMS არ იგზავნება): კოდი ${c}`,
+      auth_err_phone: 'შეიყვანეთ მობილურის ნომერი (მაგ. 555 12 34 56)', auth_err_wait: s => `ახალი კოდის მოთხოვნა შეგიძლიათ ${s} წამში`,
+      auth_err_too_many_codes: 'ძალიან ბევრი კოდი მოითხოვეთ. სცადეთ მოგვიანებით.', auth_err_sms: 'SMS ვერ გაიგზავნა. სცადეთ ცოტა ხანში ან მოგვწერეთ.',
+      auth_err_wrong_code: 'კოდი არასწორია', auth_err_expired: 'კოდს ვადა გაუვიდა — მოითხოვეთ ახალი',
+      auth_err_too_many_attempts: 'ბევრი არასწორი მცდელობა — მოითხოვეთ ახალი კოდი', auth_err_disabled: 'ანგარიში შეჩერებულია. დაგვიკავშირდით.',
+      auth_again: 'სესია დასრულდა — გთხოვთ, ხელახლა შეხვიდეთ და კიდევ ერთხელ დააჭიროთ შეკვეთას.',
+      acc_title: 'ჩემი ანგარიში', acc_hello: n => (n ? `გამარჯობა, ${n}` : 'გამარჯობა'), acc_orders: 'ჩემი შეკვეთები', acc_no_orders: 'ჯერ შეკვეთა არ გაქვთ.',
+      acc_details: 'ჩემი მონაცემები', acc_details_sub: 'შეკვეთისას ეს მონაცემები ავტომატურად შეივსება.', acc_save: 'შენახვა', acc_saved: 'შენახულია',
+      acc_signout: 'გასვლა', acc_signout_all: 'ყველა მოწყობილობიდან გასვლა', acc_items: n => `${n} ნივთი`,
+      acc_signed_out_text: 'შედით ტელეფონის ნომრით — ნახავთ ყველა შეკვეთას და ახალს უფრო სწრაფად გააფორმებთ.',
+      co_verified: 'დადასტურებული ნომერი', co_signin_note: 'შეკვეთისას ნომერს SMS კოდით დავადასტურებთ.',
+      track_signed_in: 'ყველა თქვენი შეკვეთა — „ჩემს ანგარიშში“',
       write_us: 'მოგვწერეთ'
     },
 
@@ -712,6 +732,25 @@ const TRIADA = (() => {
       app_android_steps: ['Open this page in Chrome', 'Tap the ⋮ menu (top right)', 'Choose “Install app”'],
       app_perk1: 'The whole collection and your cart, one tap away', app_perk2: 'Order status any time', app_perk3: 'Light, and always up to date',
       load_error: 'This page didn’t load', load_error_text: 'Check your internet connection and try again.', retry: 'Try again',
+      // account: sign in with phone + SMS code
+      sign_in: 'Sign in', sign_in_title: 'Sign in with your phone',
+      sign_in_sub: 'No password needed — we’ll text you a one-time code.',
+      sign_in_order: 'To confirm your order, sign in with your phone — we’ll text you a one-time code.',
+      sign_in_privacy: 'We only use your number to sign you in and to update you about your orders.',
+      send_code: 'Send code', code_title: 'Enter the code', code_label: 'SMS code', verify: 'Confirm',
+      code_sent: n => `We sent a 6-digit code to ${n}.`, change_number: 'Change number',
+      resend: 'Send a new code', resend_in: s => `New code in ${s}s`, dev_code: c => `Test mode (no SMS is sent): code ${c}`,
+      auth_err_phone: 'Enter a mobile number (e.g. 555 12 34 56)', auth_err_wait: s => `You can request a new code in ${s}s`,
+      auth_err_too_many_codes: 'Too many codes requested. Please try again later.', auth_err_sms: 'We couldn’t send the SMS. Try again shortly or message us.',
+      auth_err_wrong_code: 'That code isn’t right', auth_err_expired: 'This code has expired — request a new one',
+      auth_err_too_many_attempts: 'Too many wrong tries — request a new code', auth_err_disabled: 'This account is suspended. Please contact us.',
+      auth_again: 'Your session ended — please sign in again and press “Place order” once more.',
+      acc_title: 'My account', acc_hello: n => (n ? `Hello, ${n}` : 'Hello'), acc_orders: 'My orders', acc_no_orders: 'No orders yet.',
+      acc_details: 'My details', acc_details_sub: 'We fill these in for you at checkout.', acc_save: 'Save', acc_saved: 'Saved',
+      acc_signout: 'Sign out', acc_signout_all: 'Sign out on all devices', acc_items: n => `${n} item${n === 1 ? '' : 's'}`,
+      acc_signed_out_text: 'Sign in with your phone to see all your orders and check out faster.',
+      co_verified: 'Verified number', co_signin_note: 'We’ll confirm your number with an SMS code when you order.',
+      track_signed_in: 'All your orders are in “My account”',
       write_us: 'Message us'
     }
   };

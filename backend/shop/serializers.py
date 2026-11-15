@@ -8,7 +8,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
 from . import constants as C
-from .models import Coupon, Inquiry, Order, OrderItem, Product
+from .models import Coupon, Customer, Inquiry, Order, OrderItem, Product
 
 SHOP = settings.SHOP
 CENT = Decimal('0.01')
@@ -172,7 +172,7 @@ class OrderItemInputSerializer(serializers.Serializer):
 class CustomerSerializer(serializers.Serializer):
     firstName = serializers.CharField(max_length=60)
     lastName = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
-    phone = PhoneField()
+    phone = PhoneField(required=False, allow_blank=True)  # a signed-in customer's verified number is used instead
     email = serializers.EmailField(max_length=120, required=False, allow_blank=True, default='')
     city = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
     address = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
@@ -196,6 +196,11 @@ class OrderCreateSerializer(serializers.Serializer):
         else:
             data['paymentProvider'] = ''
         customer = data['customer']
+        account = self.context.get('account')
+        if account:
+            customer['phone'] = account.phone  # orders always carry the verified number of the account
+        elif not customer.get('phone'):
+            raise serializers.ValidationError({'customer': {'phone': err('required')}})
         if data['shippingMethod'] == Order.Shipping.PICKUP:
             customer['city'] = customer['address'] = ''
         else:
@@ -221,7 +226,9 @@ class OrderCreateSerializer(serializers.Serializer):
             if not used:
                 raise serializers.ValidationError({'couponCode': err('used_up')})
         totals = summarize(subtotal, discount, validated['shippingMethod'])
+        account = self.context.get('account')
         order = Order.objects.create(
+            customer=account,
             first_name=c['firstName'], last_name=c['lastName'], phone=c['phone'], email=c['email'],
             city=c['city'], address=c['address'], note=c['note'],
             shipping_method=validated['shippingMethod'], payment_method=validated['paymentMethod'],
@@ -232,6 +239,9 @@ class OrderCreateSerializer(serializers.Serializer):
         for line in lines:
             line.order = order
         OrderItem.objects.bulk_create(lines)
+        if account:  # remember the details for next time
+            Customer.objects.filter(pk=account.pk).update(
+                first_name=c['firstName'], last_name=c['lastName'], **{k: c[k] for k in ('email', 'city', 'address') if c[k]})
         return order
 
 
@@ -288,6 +298,20 @@ class OrderPublicSerializer(serializers.ModelSerializer):
 
     def get_events(self, obj):
         return [{'status': e.status, 'at': e.created_at} for e in obj.events.all()]
+
+
+# ---------------------------------------------------------------- customer account
+
+class AccountSerializer(serializers.ModelSerializer):
+    """The signed-in customer's own profile (used to pre-fill checkout)."""
+    firstName = serializers.CharField(source='first_name', max_length=60, required=False, allow_blank=True)
+    lastName = serializers.CharField(source='last_name', max_length=60, required=False, allow_blank=True)
+    createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+
+    class Meta:
+        model = Customer
+        fields = ['phone', 'firstName', 'lastName', 'email', 'city', 'address', 'createdAt']
+        read_only_fields = ['phone']
 
 
 # ---------------------------------------------------------------- corporate

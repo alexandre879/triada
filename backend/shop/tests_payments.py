@@ -6,6 +6,8 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
+from .testing import signed_in_client
+
 from .models import OnlinePayment, Order
 
 CUSTOMER = {'firstName': 'ნიკა', 'phone': '555 12 34 56', 'city': 'თბილისი', 'address': 'ჭავჭავაძის 1'}
@@ -55,7 +57,7 @@ class CardPaymentTests(TestCase):
 
     def setUp(self):
         cache.clear()
-        self.api = APIClient()
+        self.api = signed_in_client()
         self.bank = FakeBanks()
         patcher = mock.patch('shop.payments.http.request', self.bank)
         patcher.start()
@@ -90,7 +92,9 @@ class CardPaymentTests(TestCase):
 
     def test_pay_requires_the_customers_phone_and_a_card_order(self):
         order = self.card_order('test')
-        self.assertEqual(self.pay(order['number'], phone='599000000').status_code, 404)
+        stranger = APIClient()  # not the owner: needs the order's phone
+        self.assertEqual(stranger.post(f"/api/orders/{order['number']}/pay/", {'phone': '599000000'}, format='json').status_code, 404)
+        self.assertEqual(stranger.post(f"/api/orders/{order['number']}/pay/", {'phone': '555123456'}, format='json').status_code, 200)
         cash = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                               'items': [{'id': 'keychain', 'color': 'red'}]}, format='json').json()['order']
         self.assertEqual(self.pay(cash['number']).json(), {'error': 'not_card'})

@@ -7,6 +7,8 @@ from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
 
+from .testing import signed_in_client
+
 from datetime import timedelta
 
 from django.utils import timezone
@@ -23,7 +25,7 @@ class ShopAPITests(TestCase):
 
     def setUp(self):
         cache.clear()  # reset throttling between tests
-        self.api = APIClient()
+        self.api = signed_in_client()
 
     def order(self, items, shipping='tbilisi', payment='cod', customer=None):
         return self.api.post('/api/orders/', {
@@ -94,8 +96,11 @@ class ShopAPITests(TestCase):
 
     def test_order_lookup_needs_matching_phone(self):
         number = self.order([{'id': 'cardholder', 'color': 'navy'}]).json()['order']['number']
-        self.assertEqual(self.api.get(f'/api/orders/{number}/', {'phone': '599999999'}).status_code, 404)
-        ok = self.api.get(f'/api/orders/{number.lower()}/', {'phone': '+995 555 12 34 56'})
+        stranger = APIClient()  # not signed in as the owner
+        self.assertEqual(stranger.get(f'/api/orders/{number}/', {'phone': '599999999'}).status_code, 404)
+        self.assertEqual(stranger.get(f'/api/orders/{number}/').status_code, 404)
+        self.assertEqual(self.api.get(f'/api/orders/{number}/').status_code, 200)  # the signed-in owner
+        ok = stranger.get(f'/api/orders/{number.lower()}/', {'phone': '+995 555 12 34 56'})
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(ok.json()['order']['number'], number)
 
@@ -148,7 +153,7 @@ class CouponAndQuoteTests(TestCase):
 
     def setUp(self):
         cache.clear()
-        self.api = APIClient()
+        self.api = signed_in_client()
 
     def quote(self, items, code='', ship='tbilisi'):
         return self.api.post('/api/cart/quote/', {'items': items, 'couponCode': code, 'shippingMethod': ship}, format='json')
@@ -219,7 +224,7 @@ class AdminTests(TestCase):
         self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}shop/order/').status_code, 302)
 
     def test_dashboard_and_bulk_status_action(self):
-        api = APIClient()
+        api = signed_in_client()
         number = api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                            'items': [{'id': 'keychain', 'color': 'red'}]}, format='json').json()['order']['number']
         self.client.force_login(self.staff)

@@ -13,7 +13,8 @@ from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationFo
 
 from .dashboard import STATUS_LABEL
 from . import payments
-from .models import Coupon, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product, ProductImage
+from .models import (Coupon, Customer, CustomerToken, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product,
+                     ProductImage)
 
 PAYMENT_LABEL = {'unpaid': 'default', 'pending': 'warning', 'paid': 'success', 'failed': 'danger',
                  'refunded': 'info', 'partially_refunded': 'info'}
@@ -160,12 +161,13 @@ class OrderAdmin(ModelAdmin):
         ('confirmed', 'task_alt'), ('in_production', 'construction'), ('shipped', 'local_shipping'),
         ('delivered', 'inventory'), ('cancelled', 'cancel'),
     ]] + ['sync_payments', 'refund_payments', 'export_csv']
-    readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'payment_provider']
+    readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang',
+                       'payment_provider', 'customer']
     warn_unsaved_form = True
     compressed_fields = True
     fieldsets = [
         ('შეკვეთა', {'fields': ['number', 'status', 'created_at', 'admin_note']}),
-        ('კლიენტი', {'fields': ['first_name', 'last_name', 'phone', 'email', 'note']}),
+        ('კლიენტი', {'fields': ['customer', 'first_name', 'last_name', 'phone', 'email', 'note']}),
         ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'payment_method', 'payment_provider', 'payment_status']}),
         ('თანხა', {'fields': ['subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'updated_at']}),
     ]
@@ -246,6 +248,67 @@ class OrderAdmin(ModelAdmin):
 
 
 # ------------------------------------------------------------------ promo codes
+
+class CustomerOrderInline(TabularInline):
+    model = Order
+    fields = ['number', 'status', 'total', 'payment_method', 'created_at']
+    readonly_fields = fields
+    extra = 0
+    can_delete = False
+    show_change_link = True
+    verbose_name_plural = 'შეკვეთები'
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Customer)
+class CustomerAdmin(ModelAdmin):
+    """Shoppers. They sign in with their phone number + an SMS code; there are no passwords to manage."""
+    list_display = ['phone', 'full_name', 'orders_count', 'spent', 'devices', 'created_at', 'last_login', 'is_active']
+    search_fields = ['phone', 'first_name', 'last_name', 'email']
+    list_filter = ['is_active', 'created_at']
+    list_filter_submit = True
+    readonly_fields = ['phone', 'created_at', 'last_login']
+    fieldsets = [
+        ('კლიენტი', {'fields': ['phone', 'first_name', 'last_name', 'email', 'is_active']}),
+        ('მიწოდების მისამართი', {'fields': ['city', 'address']}),
+        ('აქტივობა', {'fields': ['created_at', 'last_login']}),
+    ]
+    inlines = [CustomerOrderInline]
+    actions = ['sign_out_everywhere']
+
+    def get_queryset(self, request):
+        from django.db.models import Count, Q, Sum
+        return super().get_queryset(request).annotate(
+            n_orders=Count('orders', distinct=True),
+            n_tokens=Count('tokens', distinct=True),
+            total_spent=Sum('orders__total', filter=~Q(orders__status=Order.Status.CANCELLED)))
+
+    def has_add_permission(self, request):
+        return False  # accounts are created by signing in with a phone number
+
+    @display(description='სახელი')
+    def full_name(self, obj):
+        return obj.full_name or '—'
+
+    @display(description='შეკვეთები', ordering='n_orders')
+    def orders_count(self, obj):
+        return obj.n_orders
+
+    @display(description='დახარჯა', ordering='total_spent')
+    def spent(self, obj):
+        return gel(obj.total_spent) if obj.total_spent else '—'
+
+    @display(description='მოწყობილობები', ordering='n_tokens')
+    def devices(self, obj):
+        return obj.n_tokens
+
+    @action(description='გამოსვლა ყველა მოწყობილობიდან', icon='logout')
+    def sign_out_everywhere(self, request, queryset):
+        deleted, _ = CustomerToken.objects.filter(customer__in=queryset).delete()
+        self.message_user(request, f'გამოსულია {deleted} მოწყობილობიდან', messages.SUCCESS)
+
 
 @admin.register(Coupon)
 class CouponAdmin(ModelAdmin):

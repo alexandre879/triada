@@ -22,6 +22,7 @@ function applyServerConfig(c) {
   });
   if (c.whatsapp) CONFIG.whatsapp = c.whatsapp;
   CONFIG.paymentProviders = c.paymentProviders || [];
+  if (typeof c.requireLogin === 'boolean') CONFIG.requireLogin = c.requireLogin;
 }
 
 export function CatalogProvider({ children }) {

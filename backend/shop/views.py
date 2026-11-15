@@ -20,6 +20,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from . import notify, payments, sms
+from .auth import current_customer
 from .models import OnlinePayment, Order, OrderEvent, OrderItem, Product
 from . import constants as C
 from .serializers import (InquirySerializer, OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
@@ -40,6 +41,7 @@ def public_config():
         'paymentMethods': [c for c, _ in Order.Payment.choices],
         'paymentProviders': payments.public_providers(),
         'whatsapp': SHOP['WHATSAPP'],
+        'requireLogin': settings.ACCOUNTS['REQUIRE_FOR_ORDERS'],
     }
 
 
@@ -80,7 +82,12 @@ class OrderCreateView(generics.CreateAPIView):
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'orders'
 
+    def get_serializer_context(self):
+        return {**super().get_serializer_context(), 'account': current_customer(self.request)}
+
     def create(self, request, *args, **kwargs):
+        if settings.ACCOUNTS['REQUIRE_FOR_ORDERS'] and not current_customer(request):
+            return Response({'error': 'login_required'}, status=status.HTTP_401_UNAUTHORIZED)
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         order = _order_queryset().get(pk=serializer.save().pk)
@@ -103,26 +110,25 @@ class QuoteView(generics.GenericAPIView):
 
 
 class OrderLookupView(generics.RetrieveAPIView):
-    """Customers track an order with its number + the phone used at checkout."""
+    """Track an order: signed-in owners directly, anyone else with the number + the phone used at checkout."""
     serializer_class = OrderPublicSerializer
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = 'lookup'
 
     def get_object(self):
-        phone = normalize_phone(self.request.query_params.get('phone', ''))
-        order = _order_queryset().filter(number=self.kwargs['number'].upper()).first()
-        if not order or not phone or order.phone != phone:
-            raise NotFound()
-        return order
+        return _customer_order(self.request, self.kwargs['number'], self.request.query_params.get('phone'))
 
     def retrieve(self, request, *args, **kwargs):
         return Response({'order': self.get_serializer(self.get_object()).data})
 
 
-def _customer_order(number, phone):
-    """An order the caller has proven is theirs (order number + the phone used at checkout)."""
-    phone = normalize_phone(phone or '')
+def _customer_order(request, number, phone):
+    """An order the caller has proven is theirs: their account's order, or order number + the phone used at checkout."""
     order = _order_queryset().filter(number=str(number).upper()).first()
+    account = current_customer(request)
+    if order and account and order.customer_id == account.pk:
+        return order
+    phone = normalize_phone(phone or '')
     if not order or not phone or order.phone != phone:
         raise NotFound()
     return order
@@ -134,7 +140,7 @@ class OrderPayView(APIView):
     throttle_scope = 'lookup'
 
     def post(self, request, number):
-        order = _customer_order(number, request.data.get('phone'))
+        order = _customer_order(request, number, request.data.get('phone'))
         if order.payment_method != Order.Payment.CARD:
             return Response({'error': 'not_card'}, status=status.HTTP_400_BAD_REQUEST)
         if order.payment_status in (Order.PaymentStatus.PAID, Order.PaymentStatus.REFUNDED, Order.PaymentStatus.PARTIALLY_REFUNDED):
@@ -154,7 +160,7 @@ class OrderPaymentStatusView(APIView):
     throttle_scope = 'lookup'
 
     def post(self, request, number):
-        order = _customer_order(number, request.data.get('phone'))
+        order = _customer_order(request, number, request.data.get('phone'))
         latest = order.online_payments.exclude(provider_payment_id='').first()
         if latest and latest.status == OnlinePayment.Status.PENDING:
             try:
@@ -245,7 +251,7 @@ def sitemap(request):
 
 def robots(request):
     base = request.build_absolute_uri('/').rstrip('/')
-    lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /checkout', 'Disallow: /order']
+    lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /checkout', 'Disallow: /order', 'Disallow: /account']
     if settings.ADMIN_URL == 'admin/':  # never advertise a custom (secret) admin address
         lines.append('Disallow: /admin/')
     lines += ['', f'Sitemap: {base}/sitemap.xml']

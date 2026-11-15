@@ -6,6 +6,8 @@ export class ApiError extends Error {
     this.status = status;
     this.code = body?.error || 'error';
     this.fields = body?.fields || {};
+    this.retryAfter = body?.retryAfter || 0;
+    this.body = body || {};
   }
 }
 
@@ -31,8 +33,16 @@ export const api = {
   createOrder: payload => request('POST', '/api/orders/', payload),
   pay: (number, phone) => request('POST', `/api/orders/${encodeURIComponent(number)}/pay/`, { phone }),
   paymentStatus: (number, phone) => request('POST', `/api/orders/${encodeURIComponent(number)}/payment/`, { phone }),
-  getOrder: (number, phone) => request('GET', `/api/orders/${encodeURIComponent(number)}/?phone=${encodeURIComponent(phone)}`),
-  createInquiry: payload => request('POST', '/api/inquiries/', payload)
+  // signed-in owners can open their orders without the phone number
+  getOrder: (number, phone = '') => request('GET', `/api/orders/${encodeURIComponent(number)}/${phone ? `?phone=${encodeURIComponent(phone)}` : ''}`),
+  createInquiry: payload => request('POST', '/api/inquiries/', payload),
+  // customer account: phone number + one-time SMS code (session in an HttpOnly cookie)
+  requestCode: (phone, lang) => request('POST', '/api/auth/code/', { phone, lang }),
+  verifyCode: (phone, code) => request('POST', '/api/auth/verify/', { phone, code }),
+  logout: (all = false) => request('POST', '/api/auth/logout/', { all }),
+  account: () => request('GET', '/api/account/'),
+  updateAccount: data => request('PATCH', '/api/account/', data),
+  myOrders: () => request('GET', '/api/account/orders/')
 };
 
 /** Map an API error code to an i18n key for a given field. */

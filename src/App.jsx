@@ -4,6 +4,7 @@ import Footer from './components/Footer.jsx';
 import Header from './components/Header.jsx';
 import Icon from './components/Icon.jsx';
 import WhatsAppButton from './components/WhatsAppButton.jsx';
+import { AccountProvider } from './lib/account.jsx';
 import { CatalogProvider } from './lib/catalog.jsx';
 import { LangProvider, useLang } from './lib/i18n.jsx';
 import { RouterProvider, useRoute } from './lib/router.jsx';
@@ -40,6 +41,7 @@ const Wishlist = lazyPage(() => import('./pages/Wishlist.jsx'));
 const Checkout = lazyPage(() => import('./pages/Checkout.jsx'));
 const OrderPage = lazyPage(() => import('./pages/Order.jsx'));
 const AppPage = lazyPage(() => import('./pages/AppPage.jsx'));
+const Account = lazyPage(() => import('./pages/Account.jsx'));
 const NotFound = lazyPage(() => import('./pages/NotFound.jsx'));
 
 function LoadError() {
@@ -107,6 +109,7 @@ const ROUTES = [
   [/^\/privacy$/, () => <Legal key="privacy" doc="privacy" />],
   [/^\/wishlist$/, () => <Wishlist />],
   [/^\/app$/, () => <AppPage />],
+  [/^\/account$/, () => <Account />],
   [/^\/checkout$/, () => <Checkout />],
   [/^\/order(?:\/([\w-]+))?$/, m => <OrderPage key={m[1] || ''} number={m[1] ? m[1].toUpperCase() : ''} />]
 ];
@@ -145,7 +148,9 @@ export default function App() {
       <LangProvider>
         <CatalogProvider>
           <StoreProvider>
-            <Storefront />
+            <AccountProvider>
+              <Storefront />
+            </AccountProvider>
           </StoreProvider>
         </CatalogProvider>
       </LangProvider>

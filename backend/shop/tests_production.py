@@ -14,6 +14,8 @@ from django.test import TestCase, override_settings
 from PIL import Image
 from rest_framework.test import APIClient
 
+from .testing import signed_in_client
+
 from . import sms
 from .models import Order, Product, ProductImage
 
@@ -61,7 +63,7 @@ class PhotoTests(TestCase):
     def test_api_lists_photos_and_media_is_served(self):
         belt = Product.objects.get(slug='belt-classic')
         ProductImage.objects.create(product=belt, image=jpeg(), color='black')
-        data = APIClient().get('/api/products/belt-classic/').json()
+        data = signed_in_client().get('/api/products/belt-classic/').json()
         self.assertEqual(len(data['images']), 1)
         img = data['images'][0]
         self.assertTrue(img['url'].startswith('/media/products/belt-classic/'))
@@ -152,7 +154,7 @@ class SmsTests(TestCase):
 
     def setUp(self):
         cache.clear()
-        self.api = APIClient()
+        self.api = signed_in_client()
         self.get = mock.patch('shop.sms.requests.get', return_value=FakeResponse()).start()
         self.post = mock.patch('shop.sms.requests.post', return_value=FakeResponse(201)).start()
         self.addCleanup(mock.patch.stopall)

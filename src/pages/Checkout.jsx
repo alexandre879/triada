@@ -3,6 +3,8 @@ import { COLORS, CONFIG } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
 import ProductVisual from '../components/ProductVisual.jsx';
+import { formatPhone } from '../components/SignInDialog.jsx';
+import { useAccount } from '../lib/account.jsx';
 import { ApiError, api, errorKey } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
 import { navigate } from '../lib/router.jsx';
@@ -50,8 +52,19 @@ function couponMessage(t, q) {
 export default function Checkout() {
   const { t, L, lang } = useLang();
   const { cart, subtotal, clear } = useStore();
+  const { customer, signIn, setCustomer } = useAccount();
   const defaultCity = lang === 'ka' ? 'თბილისი' : 'Tbilisi';
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', city: defaultCity, address: '', note: '' });
+  // signed in: fill in what the account remembers (never overwriting what was typed)
+  useEffect(() => {
+    if (!customer) return;
+    setForm(f => {
+      const next = { ...f };
+      ['firstName', 'lastName', 'email', 'address'].forEach(k => { if (!f[k] && customer[k]) next[k] = customer[k]; });
+      if (customer.city && (!f.city || f.city === defaultCity)) next.city = customer.city;
+      return next;
+    });
+  }, [customer?.phone]); // eslint-disable-line react-hooks/exhaustive-deps
   const [ship, setShip] = useState('tbilisi');
   const [pay, setPay] = useState('cod');
   const [errors, setErrors] = useState({});
@@ -106,7 +119,8 @@ export default function Checkout() {
     const e = {};
     if (!form.firstName.trim()) e.firstName = 'err_required';
     const digits = form.phone.replace(/\D/g, '').replace(/^995(?=\d{9}$)/, '');
-    if (!form.phone.trim()) e.phone = 'err_required';
+    if (customer) { /* the account's verified number is used */ }
+    else if (!form.phone.trim()) e.phone = 'err_required';
     else if (digits.length !== 9) e.phone = 'err_phone';
     if (ship !== 'pickup') {
       if (!form.city.trim()) e.city = 'err_required';
@@ -126,10 +140,16 @@ export default function Checkout() {
       document.querySelector(`#co-${Object.keys(localErr)[0]}`)?.focus();
       return;
     }
+    // every order comes from a verified phone: sign in (SMS code) first, then place the order
+    let account = customer;
+    if (CONFIG.requireLogin && !account) {
+      account = await signIn({ phone: form.phone, reason: 'order' });
+      if (!account) return;
+    }
     setSending(true);
     try {
       const { order } = await api.createOrder({
-        customer: form, shippingMethod: ship, paymentMethod: pay, lang,
+        customer: { ...form, phone: account ? account.phone : form.phone }, shippingMethod: ship, paymentMethod: pay, lang,
         paymentProvider: pay === 'card' ? bank : '',
         couponCode: couponOk ? code : '',
         items: toApiItems(cart)
@@ -164,6 +184,9 @@ export default function Checkout() {
         });
         setErrors(fieldErrors);
         setAlert(couponProblem || (itemProblem ? t('err_items') : t('err_fix')));
+      } else if (err instanceof ApiError && err.code === 'login_required') {
+        setCustomer(null); // the session ended (e.g. signed out on another device)
+        setAlert(t('auth_again'));
       } else if (err instanceof ApiError && err.code === 'rate_limited') setAlert(t('err_rate'));
       else if (err instanceof ApiError && err.code === 'network') setAlert(t('err_network'));
       else setAlert(t('err_server'));
@@ -201,12 +224,21 @@ export default function Checkout() {
                 <input id="co-lastName" value={form.lastName} onChange={set('lastName')} autoComplete="family-name" maxLength={60} />
               </Field>
             </div>
-            <Field name="phone" label={`${t('co_phone')} *`} error={errors.phone}>
-              <div className="phone-input">
-                <span>+995</span>
-                <input id="co-phone" type="tel" inputMode="tel" placeholder="555 12 34 56" value={form.phone} onChange={set('phone')} autoComplete="tel-national" maxLength={20} />
+            {customer ? (
+              <div className="verified-phone">
+                <Icon name="shield" />
+                <span><small>{t('co_verified')}</small><b>{formatPhone(customer.phone)}</b></span>
+                <a className="link-btn" href="/account">{t('acc_title')}</a>
               </div>
-            </Field>
+            ) : (
+              <Field name="phone" label={`${t('co_phone')} *`} error={errors.phone}>
+                <div className="phone-input">
+                  <span>+995</span>
+                  <input id="co-phone" type="tel" inputMode="tel" placeholder="555 12 34 56" value={form.phone} onChange={set('phone')} autoComplete="tel-national" maxLength={20} />
+                </div>
+                {CONFIG.requireLogin && <small className="field-hint"><Icon name="shield" className="inline-ic" /> {t('co_signin_note')}</small>}
+              </Field>
+            )}
             <Field name="email" label={t('co_email')} error={errors.email}>
               <input id="co-email" type="email" value={form.email} onChange={set('email')} autoComplete="email" maxLength={120} />
             </Field>

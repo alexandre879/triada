@@ -179,8 +179,8 @@ CACHES = {
 }
 
 REST_FRAMEWORK = {
-    # The public API is anonymous; staff work in the Django admin.
-    'DEFAULT_AUTHENTICATION_CLASSES': [],
+    # Customers sign in with phone + SMS code (shop/auth.py); staff work in the Django admin.
+    'DEFAULT_AUTHENTICATION_CLASSES': ['shop.auth.CustomerAuthentication'],
     'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.AllowAny'],
     'DEFAULT_PARSER_CLASSES': ['rest_framework.parsers.JSONParser'],
     'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer']
@@ -192,6 +192,9 @@ REST_FRAMEWORK = {
         'inquiries': os.environ.get('THROTTLE_INQUIRIES', '10/hour'),
         'lookup': os.environ.get('THROTTLE_LOOKUP', '120/hour'),
         'quote': os.environ.get('THROTTLE_QUOTE', '600/hour'),
+        # per IP; generous because many Georgian mobile users share carrier IPs — per-number limits are in ACCOUNTS
+        'auth_code': os.environ.get('THROTTLE_AUTH_CODE', '30/hour'),
+        'auth_verify': os.environ.get('THROTTLE_AUTH_VERIFY', '60/hour'),
     },
     'NUM_PROXIES': int(os.environ['NUM_PROXIES']) if os.environ.get('NUM_PROXIES') else None,
 }
@@ -210,6 +213,21 @@ SHOP = {
     'WHATSAPP': os.environ.get('SHOP_WHATSAPP', ''),
     'TELEGRAM_BOT_TOKEN': os.environ.get('TELEGRAM_BOT_TOKEN', ''),
     'TELEGRAM_CHAT_ID': os.environ.get('TELEGRAM_CHAT_ID', ''),
+}
+
+# ---- Customer accounts: phone number + one-time SMS code, no passwords (shop/auth.py) ----
+ACCOUNTS = {
+    'REQUIRE_FOR_ORDERS': env_bool('ORDERS_REQUIRE_LOGIN', True),  # a verified phone for every order
+    'CODE_TTL': 300,          # seconds a code stays valid
+    'RESEND_AFTER': 60,       # seconds before another code can be sent to the same number
+    'CODES_PER_HOUR': 5,      # per phone number
+    'CODES_PER_DAY': 10,      # per phone number
+    'MAX_ATTEMPTS': 5,        # wrong guesses before a code stops working
+    'DAILY_LIMIT': int(os.environ.get('AUTH_DAILY_SMS_LIMIT', '1000')),  # all numbers together: caps SMS spend if abused
+    'SESSION_DAYS': int(os.environ.get('AUTH_SESSION_DAYS', '180')),     # stay signed in (renewed while used)
+    'COOKIE': 'triada_auth',
+    # development without an SMS provider: the code is returned to the page instead of texted
+    'DEV_CODES': DEBUG,
 }
 
 # ---- Online card payments (BOG / TBC). A bank is used only once its credentials are set. ----
@@ -318,6 +336,7 @@ UNFOLD = {
                     {'title': 'მიმოხილვა', 'icon': 'space_dashboard', 'link': reverse_lazy('admin:index')},
                     {'title': 'შეკვეთები', 'icon': 'shopping_bag', 'link': reverse_lazy('admin:shop_order_changelist'),
                      'badge': 'shop.dashboard.new_orders_badge'},
+                    {'title': 'კლიენტები', 'icon': 'group', 'link': reverse_lazy('admin:shop_customer_changelist')},
                     {'title': 'პროდუქტები', 'icon': 'inventory_2', 'link': reverse_lazy('admin:shop_product_changelist')},
                     {'title': 'პრომო კოდები', 'icon': 'sell', 'link': reverse_lazy('admin:shop_coupon_changelist')},
                     {'title': 'კორპორატიული მოთხოვნები', 'icon': 'apartment', 'link': reverse_lazy('admin:shop_inquiry_changelist'),

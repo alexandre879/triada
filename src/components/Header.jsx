@@ -7,6 +7,7 @@ import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import { Logo } from './ProductArt.jsx';
 import ProductVisual from './ProductVisual.jsx';
+import { useAccount } from '../lib/account.jsx';
 
 const NAV = [
   ['/shop', 'nav_shop'],
@@ -84,7 +85,7 @@ function MenuDrawer({ open, onClose }) {
           <button className="icon-btn" onClick={onClose} aria-label={t('close')}><Icon name="close" /></button>
         </div>
         <nav className="menu-nav">
-          {[...NAV, ['/wishlist', 'wishlist'], ['/help', 'nav_help'], ['/order', 'nav_track'], ['/app', 'nav_app']].map(([href, key]) => (
+          {[...NAV, ['/wishlist', 'wishlist'], ['/account', 'acc_title'], ['/help', 'nav_help'], ['/order', 'nav_track'], ['/app', 'nav_app']].map(([href, key]) => (
             <NavLink key={key} to={href} onClick={onClose}>{t(key)}<Icon name="arrow" /></NavLink>
           ))}
         </nav>
@@ -101,6 +102,16 @@ function MenuDrawer({ open, onClose }) {
       </aside>
     </>
   );
+}
+
+/** Signed in → link to /account; signed out → opens the phone sign-in. */
+function AccountButton() {
+  const { t } = useLang();
+  const { customer, signIn } = useAccount();
+  if (customer) {
+    return <a className="icon-btn is-signed-in" href="/account" aria-label={t('acc_title')}><Icon name="user" /><span className="acc-dot" aria-hidden="true" /></a>;
+  }
+  return <button className="icon-btn" onClick={() => signIn()} aria-label={t('sign_in')}><Icon name="user" /></button>;
 }
 
 export default function Header() {
@@ -136,6 +147,7 @@ export default function Header() {
             <button className="icon-btn" onClick={() => setSearchOpen(v => !v)} aria-label={t('search')} aria-expanded={searchOpen}><Icon name="search" /></button>
             <button className="lang-btn hide-mobile" onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')} aria-label={t('lang_switch')}>{lang === 'ka' ? 'EN' : 'ქა'}</button>
             <a className="icon-btn hide-mobile" href="/wishlist" aria-label={t('wishlist')}><Icon name="heart" /><span className="count">{wish.length || ''}</span></a>
+            <AccountButton />
             <button className="icon-btn" onClick={() => setCartOpen(true)} aria-label={t('cart')}>
               <Icon name="bag" />
               <span key={count} className={`count ${count ? 'bump' : ''}`}>{count || ''}</span>

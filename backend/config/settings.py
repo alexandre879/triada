@@ -96,8 +96,8 @@ WSGI_APPLICATION = 'config.wsgi.application'
 
 # SQLite by default; set DATABASE_URL=postgres://… for PostgreSQL in production
 DATABASES = {
-    'default': dj_database_url.config(
-        default=f'sqlite:///{BASE_DIR / "db.sqlite3"}',
+    'default': dj_database_url.parse(
+        os.environ.get('DATABASE_URL') or f'sqlite:///{BASE_DIR / "db.sqlite3"}',  # empty value → SQLite too
         conn_max_age=600,
     )
 }
@@ -147,6 +147,7 @@ REST_FRAMEWORK = {
         'orders': os.environ.get('THROTTLE_ORDERS', '20/hour'),
         'inquiries': os.environ.get('THROTTLE_INQUIRIES', '10/hour'),
         'lookup': os.environ.get('THROTTLE_LOOKUP', '120/hour'),
+        'quote': os.environ.get('THROTTLE_QUOTE', '600/hour'),
     },
     'NUM_PROXIES': int(os.environ['NUM_PROXIES']) if os.environ.get('NUM_PROXIES') else None,
 }
@@ -227,6 +228,7 @@ UNFOLD = {
                     {'title': 'შეკვეთები', 'icon': 'shopping_bag', 'link': reverse_lazy('admin:shop_order_changelist'),
                      'badge': 'shop.dashboard.new_orders_badge'},
                     {'title': 'პროდუქტები', 'icon': 'inventory_2', 'link': reverse_lazy('admin:shop_product_changelist')},
+                    {'title': 'პრომო კოდები', 'icon': 'sell', 'link': reverse_lazy('admin:shop_coupon_changelist')},
                     {'title': 'კორპორატიული მოთხოვნები', 'icon': 'apartment', 'link': reverse_lazy('admin:shop_inquiry_changelist'),
                      'badge': 'shop.dashboard.new_inquiries_badge'},
                 ],

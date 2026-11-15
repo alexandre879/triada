@@ -1,15 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { COLORS, CONFIG } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
 import { ApiError, api, errorKey } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
-import { Link, navigate } from '../lib/router.jsx';
-import { byId, money, shippingFor, unitPrice, useStore } from '../lib/store.jsx';
+import { navigate } from '../lib/router.jsx';
+import { usePageMeta } from '../lib/seo.js';
+import { byId, money, shippingFor, toApiItems, unitPrice, useStore } from '../lib/store.jsx';
 
 const SHIP_METHODS = ['tbilisi', 'regions', 'pickup'];
 const PAY_METHODS = ['cod', 'transfer'];
 export const LAST_ORDER_KEY = 'triada_last_order';
+const PROMO_KEY = 'triada_promo';
 
 function Field({ name, label, error, children }) {
   const { t } = useLang();
@@ -22,6 +24,28 @@ function Field({ name, label, error, children }) {
   );
 }
 
+/** Totals exactly as the server will charge them; falls back to a local estimate if the API is unreachable. */
+function useQuote(cart, ship, code) {
+  const [quote, setQuote] = useState(null);
+  const key = JSON.stringify([toApiItems(cart), ship, code]);
+  useEffect(() => {
+    if (!cart.length) return undefined;
+    let alive = true;
+    const id = setTimeout(() => {
+      api.quote({ items: toApiItems(cart), shippingMethod: ship, couponCode: code })
+        .then(q => alive && setQuote({ ...q, key }))
+        .catch(() => alive && setQuote(null));
+    }, 150);
+    return () => { alive = false; clearTimeout(id); };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return quote && quote.key === key ? quote : null;
+}
+
+function couponMessage(t, q) {
+  if (!q?.couponError) return '';
+  return q.couponError === 'min_subtotal' ? t('coupon_min_subtotal', q.coupon?.minSubtotal) : t(`coupon_${q.couponError}`);
+}
+
 export default function Checkout() {
   const { t, L, lang } = useLang();
   const { cart, subtotal, clear } = useStore();
@@ -32,9 +56,21 @@ export default function Checkout() {
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState('');
   const [sending, setSending] = useState(false);
+  const [promoInput, setPromoInput] = useState(() => { try { return sessionStorage.getItem(PROMO_KEY) || ''; } catch { return ''; } });
+  const [code, setCode] = useState(promoInput);
+  usePageMeta(t('co_title'));
 
-  const shipping = shippingFor(ship, subtotal);
-  const total = subtotal + shipping;
+  const quote = useQuote(cart, ship, code);
+  const couponOk = !!(quote?.coupon && !quote.couponError);
+  const couponErr = code && quote ? couponMessage(t, quote) : '';
+  // local estimate until the server answers
+  const local = { subtotal, discount: 0, shipping: shippingFor(ship, subtotal), total: subtotal + shippingFor(ship, subtotal) };
+  const totals = quote || local;
+
+  useEffect(() => {
+    try { couponOk ? sessionStorage.setItem(PROMO_KEY, code) : sessionStorage.removeItem(PROMO_KEY); } catch { /* ignore */ }
+  }, [couponOk, code]);
+
   const set = key => e => {
     setForm(f => ({ ...f, [key]: e.target.value }));
     setErrors(er => ({ ...er, [key]: undefined }));
@@ -49,6 +85,12 @@ export default function Checkout() {
       return f;
     });
   };
+
+  const applyPromo = e => {
+    e.preventDefault();
+    setCode(promoInput.trim().toUpperCase());
+  };
+  const removePromo = () => { setCode(''); setPromoInput(''); };
 
   // quick client-side checks; the server re-validates everything
   const localErrors = () => {
@@ -68,32 +110,38 @@ export default function Checkout() {
   const submit = async e => {
     e.preventDefault();
     setAlert('');
-    const local = localErrors();
-    if (Object.keys(local).length) {
-      setErrors(local);
+    const localErr = localErrors();
+    if (Object.keys(localErr).length) {
+      setErrors(localErr);
       setAlert(t('err_fix'));
-      document.querySelector(`#co-${Object.keys(local)[0]}`)?.focus();
+      document.querySelector(`#co-${Object.keys(localErr)[0]}`)?.focus();
       return;
     }
     setSending(true);
     try {
       const { order } = await api.createOrder({
         customer: form, shippingMethod: ship, paymentMethod: pay, lang,
-        items: cart.map(l => ({ id: l.id, color: l.color, size: l.size ?? null, text: l.text || '', font: l.font || 'classic', qty: l.qty }))
+        couponCode: couponOk ? code : '',
+        items: toApiItems(cart)
       });
-      try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order)); } catch { /* ignore */ }
+      try {
+        sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+        sessionStorage.removeItem(PROMO_KEY);
+      } catch { /* ignore */ }
       clear();
       navigate(`/order/${order.number}`);
     } catch (err) {
       if (err instanceof ApiError && err.code === 'validation') {
         const fieldErrors = {};
         let itemProblem = false;
-        Object.entries(err.fields).forEach(([key, code]) => {
-          if (key.startsWith('customer.')) fieldErrors[key.slice(9)] = errorKey(key, code);
+        let couponProblem = '';
+        Object.entries(err.fields).forEach(([key, c]) => {
+          if (key.startsWith('customer.')) fieldErrors[key.slice(9)] = errorKey(key, c);
           else if (key.startsWith('items')) itemProblem = true;
+          else if (key === 'couponCode') couponProblem = t(`coupon_${c}`);
         });
         setErrors(fieldErrors);
-        setAlert(itemProblem ? t('err_items') : t('err_fix'));
+        setAlert(couponProblem || (itemProblem ? t('err_items') : t('err_fix')));
       } else if (err instanceof ApiError && err.code === 'rate_limited') setAlert(t('err_rate'));
       else if (err instanceof ApiError && err.code === 'network') setAlert(t('err_network'));
       else setAlert(t('err_server'));
@@ -109,7 +157,7 @@ export default function Checkout() {
           <ProductArt className="es-art" type="wallet" color="cognac" />
           <h3>{t('cart_empty')}</h3>
           <p>{t('co_empty')}</p>
-          <a className="btn btn-primary" href="/#shop">{t('co_back')}</a>
+          <a className="btn btn-primary" href="/shop">{t('co_back')}</a>
         </div>
       </section>
     );
@@ -117,7 +165,7 @@ export default function Checkout() {
 
   return (
     <section className="wrap checkout">
-      <nav className="crumbs"><Link to="/">{t('nav_home')}</Link> / <span aria-current="page">{t('co_title')}</span></nav>
+      <nav className="crumbs" aria-label="breadcrumb"><a href="/">{t('nav_home')}</a><span>/</span><span aria-current="page">{t('co_title')}</span></nav>
       <h1 className="page-title">{t('co_title')}</h1>
       <form className="co-grid" onSubmit={submit} noValidate>
         <div className="co-main">
@@ -146,7 +194,7 @@ export default function Checkout() {
             <legend>2. {t('co_delivery')}</legend>
             <div className="radio-cards">
               {SHIP_METHODS.map(m => {
-                const cost = shippingFor(m, subtotal);
+                const cost = shippingFor(m, totals.subtotal - totals.discount);
                 return (
                   <label key={m} className="radio-card">
                     <input type="radio" name="ship" value={m} checked={ship === m} onChange={() => chooseShip(m)} />
@@ -214,19 +262,47 @@ export default function Checkout() {
                 );
               })}
             </ul>
-            <div className="totals">
-              <div><span>{t('subtotal')}</span><span>{money(subtotal)}</span></div>
-              <div><span>{t('shipping')}</span><span>{shipping ? money(shipping) : t('free')}</span></div>
-              {ship !== 'pickup' && subtotal < CONFIG.freeShipFrom && (
-                <p className="muted small" dangerouslySetInnerHTML={{ __html: t('free_left', Math.round((CONFIG.freeShipFrom - subtotal) * 100) / 100) }} />
+
+            <div className="promo-box">
+              {couponOk ? (
+                <div className="promo-applied">
+                  <Icon name="tag" />
+                  <span>{t('promo_applied', quote.coupon.code)} <b>{quote.coupon.label}</b></span>
+                  <button type="button" className="link-btn" onClick={removePromo}>{t('promo_remove')}</button>
+                </div>
+              ) : (
+                <div className="promo-form">
+                  <label className="field">
+                    <span>{t('promo_code')}</span>
+                    <div className="promo-row">
+                      <input value={promoInput} onChange={e => setPromoInput(e.target.value)} placeholder={t('promo_ph')} maxLength={30}
+                        autoCapitalize="characters" onKeyDown={e => e.key === 'Enter' && applyPromo(e)} aria-invalid={!!couponErr} />
+                      <button type="button" className="btn btn-outline" onClick={applyPromo} disabled={!promoInput.trim()}>{t('promo_apply')}</button>
+                    </div>
+                  </label>
+                  {couponErr && <small className="promo-error" role="alert">{couponErr}</small>}
+                </div>
               )}
-              <div className="grand"><span>{t('total')}</span><span>{money(total)}</span></div>
+            </div>
+
+            <div className="totals">
+              <div><span>{t('subtotal')}</span><span>{money(totals.subtotal)}</span></div>
+              {totals.discount > 0 && (
+                <div className="discount"><span>{t('discount')} ({quote.coupon.code})</span><span>−{money(totals.discount)}</span></div>
+              )}
+              <div><span>{t('shipping')}</span><span>{totals.shipping ? money(totals.shipping) : t('free')}</span></div>
+              {ship !== 'pickup' && totals.subtotal - totals.discount < CONFIG.freeShipFrom && (
+                <p className="muted small" dangerouslySetInnerHTML={{ __html: t('free_left', Math.round((CONFIG.freeShipFrom - totals.subtotal + totals.discount) * 100) / 100) }} />
+              )}
+              <div className="grand"><span>{t('total')}</span><span>{money(totals.total)}</span></div>
             </div>
             {alert && <p className="form-alert" role="alert">{alert}</p>}
             <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={sending}>
-              {sending ? t('co_sending') : <>{t('co_place')} · {money(total)}</>}
+              {sending ? t('co_sending') : <>{t('co_place')} · {money(totals.total)}</>}
             </button>
-            <p className="muted small"><Icon name="shield" className="inline-ic" /> {t('co_terms')}</p>
+            <p className="muted small">
+              <Icon name="shield" className="inline-ic" /> {t('co_terms')} <a className="link-btn" href="/terms" target="_blank" rel="noopener">{t('footer_terms')}</a>
+            </p>
           </div>
         </aside>
       </form>

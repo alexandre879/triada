@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { COLORS, CONFIG } from '../data.js';
 import { byId, useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
-import { money, useStore } from '../lib/store.jsx';
+import { money } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
 
@@ -18,7 +18,6 @@ const INTERVAL = 4200;
 export default function Hero() {
   const { t, L } = useLang();
   useCatalog(); // subscribe: re-render when live prices arrive from the API
-  const { setQuickView } = useStore();
   const slides = SHOWCASE.filter(s => byId(s.id));
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -43,8 +42,8 @@ export default function Hero() {
           <h1 className="display" dangerouslySetInnerHTML={{ __html: t('hero_title') }} />
           <p className="lead">{t('hero_sub')}</p>
           <div className="hero-ctas">
-            <a className="btn btn-primary btn-lg" href="#shop">{t('hero_cta')} <Icon name="arrow" /></a>
-            <a className="btn btn-outline btn-lg" href="#personalize"><Icon name="sparkle" /> {t('hero_cta2')}</a>
+            <a className="btn btn-primary btn-lg" href="/shop">{t('hero_cta')} <Icon name="arrow" /></a>
+            <a className="btn btn-outline btn-lg" href="/personalize"><Icon name="sparkle" /> {t('hero_cta2')}</a>
           </div>
           <a className="hero-proof" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer">
             <span className="tt-ic"><Icon name="tiktok" /></span>
@@ -61,10 +60,10 @@ export default function Hero() {
           {slides.map((s, n) => {
             const p = byId(s.id);
             return (
-              <button key={s.id} className={`stage-slide ${n === i ? 'is-active' : ''}`} tabIndex={n === i ? 0 : -1}
-                aria-hidden={n !== i} onClick={() => setQuickView({ id: s.id, color: s.color })} aria-label={L(p.name)}>
+              <a key={s.id} className={`stage-slide ${n === i ? 'is-active' : ''}`} tabIndex={n === i ? 0 : -1}
+                aria-hidden={n !== i} href={`/product/${s.id}?color=${s.color}`} aria-label={L(p.name)}>
                 <ProductArt type={p.art} color={s.color} text={s.text} font={s.font} label={L(p.name)} />
-              </button>
+              </a>
             );
           })}
           {product && (

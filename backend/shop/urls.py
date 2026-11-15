@@ -14,6 +14,7 @@ router.register('products', views.ProductViewSet, basename='product')
 urlpatterns = [
     path('health/', views.health, name='health'),
     path('catalog/', views.catalog, name='catalog'),
+    path('cart/quote/', views.QuoteView.as_view(), name='cart-quote'),
     path('orders/', views.OrderCreateView.as_view(), name='order-create'),
     path('orders/<str:number>/', views.OrderLookupView.as_view(), name='order-lookup'),
     path('inquiries/', views.InquiryCreateView.as_view(), name='inquiry-create'),

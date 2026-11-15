@@ -1,4 +1,8 @@
+import csv
+
 from django.contrib import admin, messages
+from django.http import HttpResponse
+from django.utils import timezone
 from django.contrib.auth.admin import GroupAdmin as BaseGroupAdmin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group, User
@@ -8,7 +12,7 @@ from unfold.decorators import action, display
 from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationForm
 
 from .dashboard import STATUS_LABEL
-from .models import Inquiry, Order, OrderEvent, OrderItem, Product
+from .models import Coupon, Inquiry, Order, OrderEvent, OrderItem, Product
 
 INQUIRY_LABEL = {'new': 'info', 'contacted': 'warning', 'closed': 'success'}
 
@@ -112,16 +116,33 @@ class OrderAdmin(ModelAdmin):
     actions = [_status_action(s, i) for s, i in [
         ('confirmed', 'task_alt'), ('in_production', 'construction'), ('shipped', 'local_shipping'),
         ('delivered', 'inventory'), ('cancelled', 'cancel'),
-    ]]
-    readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'shipping_cost', 'total', 'lang']
+    ]] + ['export_csv']
+    readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang']
     warn_unsaved_form = True
     compressed_fields = True
     fieldsets = [
         ('შეკვეთა', {'fields': ['number', 'status', 'created_at', 'admin_note']}),
         ('კლიენტი', {'fields': ['first_name', 'last_name', 'phone', 'email', 'note']}),
         ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'payment_method']}),
-        ('თანხა', {'fields': ['subtotal', 'shipping_cost', 'total', 'lang', 'updated_at']}),
+        ('თანხა', {'fields': ['subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'updated_at']}),
     ]
+
+    @action(description='CSV ექსპორტი (Excel)', icon='download')
+    def export_csv(self, request, queryset):
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = f'attachment; filename="triada-orders-{timezone.localdate():%Y-%m-%d}.csv"'
+        response.write('\ufeff')  # BOM so Excel shows Georgian correctly
+        writer = csv.writer(response)
+        writer.writerow(['ნომერი', 'თარიღი', 'სტატუსი', 'კლიენტი', 'ტელეფონი', 'ქალაქი', 'მისამართი', 'ნივთები',
+                         'ჯამი', 'პრომო კოდი', 'ფასდაკლება', 'მიწოდება', 'სულ', 'მიწოდების ტიპი', 'გადახდა', 'კომენტარი'])
+        for o in queryset.prefetch_related('items'):
+            items = '; '.join(
+                f'{i.name_ka} ({i.color_name}{f", {i.size} სმ" if i.size else ""}{f", „{i.engraving}“" if i.engraving else ""}) ×{i.qty}'
+                for i in o.items.all())
+            writer.writerow([o.number, timezone.localtime(o.created_at).strftime('%Y-%m-%d %H:%M'), o.get_status_display(),
+                             o.customer_name, o.phone, o.city, o.address, items, o.subtotal, o.coupon_code, o.discount,
+                             o.shipping_cost, o.total, o.get_shipping_method_display(), o.get_payment_method_display(), o.note])
+        return response
 
     @display(description='შეკვეთა', header=True, ordering='created_at')
     def order(self, obj):
@@ -141,6 +162,39 @@ class OrderAdmin(ModelAdmin):
 
     def has_add_permission(self, request):
         return False  # orders come from the storefront
+
+
+# ------------------------------------------------------------------ promo codes
+
+@admin.register(Coupon)
+class CouponAdmin(ModelAdmin):
+    list_display = ['code_display', 'state', 'uses', 'min_subtotal', 'ends_at', 'is_active']
+    list_display_links = ['code_display']
+    list_editable = ['is_active']
+    list_filter = ['is_active', 'kind']
+    search_fields = ['code', 'note']
+    readonly_fields = ['used_count', 'created_at']
+    compressed_fields = True
+    fieldsets = [
+        ('კოდი', {'fields': ['code', 'kind', 'value', 'note', 'is_active']}),
+        ('პირობები', {'fields': ['min_subtotal', 'starts_at', 'ends_at', 'max_uses', 'used_count', 'created_at']}),
+    ]
+
+    @display(description='კოდი', header=True, ordering='code')
+    def code_display(self, obj):
+        return obj.code, f'{obj.label}{f" · {obj.note}" if obj.note else ""}'
+
+    @display(description='მდგომარეობა', label={'ok': 'success', 'inactive': 'default', 'not_started': 'info',
+                                               'expired': 'danger', 'used_up': 'warning'})
+    def state(self, obj):
+        problem = obj.problem(obj.min_subtotal)
+        text = {None: 'მოქმედებს', 'inactive': 'გამორთული', 'not_started': 'ჯერ არ დაწყებულა',
+                'expired': 'ვადაგასული', 'used_up': 'ამოწურული'}
+        return (problem or 'ok'), text.get(problem, problem)
+
+    @display(description='გამოყენება')
+    def uses(self, obj):
+        return f'{obj.used_count} / {obj.max_uses}' if obj.max_uses else f'{obj.used_count} / ∞'
 
 
 # ------------------------------------------------------------------ corporate

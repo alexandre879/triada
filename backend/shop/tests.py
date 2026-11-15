@@ -6,7 +6,11 @@ from django.core.management import call_command
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from .models import Inquiry, Order, Product
+from datetime import timedelta
+
+from django.utils import timezone
+
+from .models import Coupon, Inquiry, Order, Product
 
 CUSTOMER = {'firstName': 'ნიკა', 'lastName': 'ბერიძე', 'phone': '555 12 34 56', 'city': 'თბილისი', 'address': 'ჭავჭავაძის 1'}
 
@@ -131,6 +135,76 @@ class ShopAPITests(TestCase):
         self.assertEqual(bad['fields'], {'company': 'required', 'contactPerson': 'required', 'phone': 'required'})
 
 
+class CouponAndQuoteTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_catalog', verbosity=0)
+        Coupon.objects.create(code='tiktok10', kind='percent', value=10)
+        Coupon.objects.create(code='MINUS5', kind='fixed', value=5, min_subtotal=40)
+        Coupon.objects.create(code='OLD', kind='percent', value=50, ends_at=timezone.now() - timedelta(days=1))
+        Coupon.objects.create(code='OFF', kind='percent', value=50, is_active=False)
+        Coupon.objects.create(code='ONCE', kind='fixed', value=3, max_uses=1)
+
+    def setUp(self):
+        cache.clear()
+        self.api = APIClient()
+
+    def quote(self, items, code='', ship='tbilisi'):
+        return self.api.post('/api/cart/quote/', {'items': items, 'couponCode': code, 'shippingMethod': ship}, format='json')
+
+    def test_codes_are_stored_uppercase_and_matched_case_insensitively(self):
+        self.assertTrue(Coupon.objects.filter(code='TIKTOK10').exists())
+        q = self.quote([{'id': 'wallet-bifold', 'color': 'black'}], code=' TikTok10 ').json()
+        self.assertEqual((q['subtotal'], q['discount'], q['shipping'], q['total']), (45, 4.5, 5, 45.5))
+        self.assertEqual(q['coupon']['label'], '-10%')
+        self.assertIsNone(q['couponError'])
+
+    def test_quote_reports_why_a_code_cannot_be_used(self):
+        item = [{'id': 'keychain', 'color': 'red'}]
+        for code, problem in [('NOPE', 'invalid'), ('OLD', 'expired'), ('OFF', 'inactive'), ('MINUS5', 'min_subtotal')]:
+            q = self.quote(item, code).json()
+            self.assertEqual(q['couponError'], problem, code)
+            self.assertEqual(q['discount'], 0)
+            self.assertEqual(q['total'], 17)  # 12 + 5 delivery
+        self.assertEqual(self.quote(item, 'MINUS5').json()['coupon']['minSubtotal'], 40)
+
+    def test_free_delivery_is_judged_after_the_discount(self):
+        # 2 × 45 = 90 (<100) → courier fee applies; 120 − 10% = 108 (≥100) → free
+        self.assertEqual(self.quote([{'id': 'wallet-bifold', 'color': 'black', 'qty': 2}]).json()['shipping'], 5)
+        q = self.quote([{'id': 'bag-cross', 'color': 'black'}], 'TIKTOK10').json()
+        self.assertEqual((q['discount'], q['shipping'], q['total']), (12, 0, 108))
+
+    def test_order_with_coupon_and_usage_limit(self):
+        body = {'customer': CUSTOMER, 'shippingMethod': 'pickup', 'paymentMethod': 'cod',
+                'items': [{'id': 'keychain', 'color': 'red'}], 'couponCode': 'once'}
+        first = self.api.post('/api/orders/', body, format='json')
+        self.assertEqual(first.status_code, 201, first.content)
+        o = first.json()['order']
+        self.assertEqual((o['couponCode'], o['discount'], o['total']), ('ONCE', 3, 9))
+        self.assertEqual(Coupon.objects.get(code='ONCE').used_count, 1)
+        second = self.api.post('/api/orders/', body, format='json')
+        self.assertEqual(second.json()['fields'], {'couponCode': 'used_up'})
+        self.assertEqual(Order.objects.count(), 1)
+
+    def test_invalid_coupon_blocks_the_order(self):
+        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+                                             'items': [{'id': 'keychain', 'color': 'red'}], 'couponCode': 'OLD'}, format='json')
+        self.assertEqual(res.json()['fields'], {'couponCode': 'expired'})
+
+    def test_quote_validates_items(self):
+        res = self.quote([{'id': 'belt-classic', 'color': 'black'}])
+        self.assertEqual(res.json()['fields'], {'items.0.size': 'required'})
+
+    def test_sitemap_and_robots(self):
+        xml = self.client.get('/sitemap.xml')
+        self.assertEqual(xml['Content-Type'], 'application/xml; charset=utf-8')
+        self.assertContains(xml, '/product/belt-classic</loc>')
+        self.assertContains(xml, '/shop/nardi</loc>')
+        robots = self.client.get('/robots.txt').content.decode()
+        self.assertIn('Disallow: /admin/', robots)
+        self.assertIn('/sitemap.xml', robots)
+
+
 class AdminTests(TestCase):
     @classmethod
     def setUpTestData(cls):
@@ -161,3 +235,10 @@ class AdminTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, 'confirmed')
         self.assertEqual(list(order.events.values_list('status', flat=True)), ['new', 'confirmed'])
+
+        csv_response = self.client.post('/admin/shop/order/', {'action': 'export_csv', '_selected_action': [order.pk]})
+        self.assertEqual(csv_response['Content-Type'], 'text/csv; charset=utf-8')
+        body = csv_response.content.decode('utf-8-sig')
+        self.assertIn(number, body)
+        self.assertIn('ტყავის ბრელოკი', body)
+        self.assertEqual(self.client.get('/admin/shop/coupon/').status_code, 200)

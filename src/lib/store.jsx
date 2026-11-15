@@ -6,7 +6,11 @@ export { byId };
 
 const StoreContext = createContext(null);
 
-export const money = n => `${Math.round(n * 100) / 100} ₾`;
+// 25 → "25 ₾", 42.8 → "42.80 ₾"
+export const money = n => {
+  const v = Math.round(Number(n) * 100) / 100;
+  return `${Number.isInteger(v) ? v : v.toFixed(2)} ₾`;
+};
 export const unitPrice = line => {
   const p = byId(line.id);
   if (!p) return 0;
@@ -14,6 +18,10 @@ export const unitPrice = line => {
 };
 export const shippingFor = (method, subtotal) =>
   method === 'pickup' || subtotal >= CONFIG.freeShipFrom ? 0 : CONFIG.shipping[method];
+
+/** Cart lines in the shape the API expects. */
+export const toApiItems = cart =>
+  cart.map(l => ({ id: l.id, color: l.color, size: l.size ?? null, text: l.text || '', font: l.font || 'classic', qty: l.qty }));
 
 const lineKey = l => [l.id, l.color, l.size || '', l.text || '', l.font || ''].join('|');
 
@@ -34,7 +42,6 @@ export function StoreProvider({ children }) {
   const [cart, setCart] = useState(() => readJSON('triada_cart', []));
   const [wish, setWish] = useState(() => readJSON('triada_wish', []));
   const [cartOpen, setCartOpen] = useState(false);
-  const [quickView, setQuickView] = useState(null); // { id, color }
 
   useEffect(() => writeJSON('triada_cart', cart), [cart]);
   useEffect(() => writeJSON('triada_wish', wish), [wish]);
@@ -46,26 +53,10 @@ export function StoreProvider({ children }) {
     setWish(prev => prev.filter(id => byId(id)));
   }, [status, products]);
 
-  // Shareable product links: #product-belt-classic opens that product's quick view
+  // lock page scroll while the cart drawer is open
   useEffect(() => {
-    const fromHash = () => {
-      const m = location.hash.match(/^#product-([\w-]+)$/);
-      if (m && byId(m[1])) setQuickView({ id: m[1] });
-    };
-    fromHash();
-    window.addEventListener('hashchange', fromHash);
-    return () => window.removeEventListener('hashchange', fromHash);
-  }, []);
-  useEffect(() => {
-    const isProductHash = /^#product-/.test(location.hash);
-    if (quickView) history.replaceState(null, '', `${location.pathname}#product-${quickView.id}`);
-    else if (isProductHash) history.replaceState(null, '', location.pathname + location.search);
-  }, [quickView]);
-
-  // lock page scroll while an overlay is open
-  useEffect(() => {
-    document.body.classList.toggle('no-scroll', cartOpen || !!quickView);
-  }, [cartOpen, quickView]);
+    document.body.classList.toggle('no-scroll', cartOpen);
+  }, [cartOpen]);
 
   const add = useCallback(item => {
     const line = { qty: 1, font: 'classic', ...item };
@@ -76,7 +67,6 @@ export function StoreProvider({ children }) {
       if (existing) return prev.map(l => (l.key === line.key ? { ...l, qty: Math.min(99, l.qty + line.qty) } : l));
       return [...prev, line];
     });
-    setQuickView(null);
     setCartOpen(true);
   }, []);
 
@@ -98,11 +88,10 @@ export function StoreProvider({ children }) {
     return {
       cart: lines, count, subtotal, add, setQty, remove, clear,
       wish, toggleWish,
-      cartOpen, setCartOpen,
-      quickView, setQuickView
+      cartOpen, setCartOpen
     };
     // products: re-price when the live catalogue arrives
-  }, [cart, wish, cartOpen, quickView, add, setQty, remove, clear, toggleWish, products]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [cart, wish, cartOpen, add, setQty, remove, clear, toggleWish, products]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

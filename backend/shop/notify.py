@@ -37,7 +37,8 @@ def order_message(order) -> str:
     where = f'📍 {escape(order.city)}, {escape(order.address)}' if order.address else '📍 თვითგატანა'
     parts = [
         f'🛍 <b>ახალი შეკვეთა {order.number}</b>', *lines, '',
-        f'ჯამი: {order.subtotal} ₾ + მიწოდება {order.shipping_cost} ₾ = <b>{order.total} ₾</b>',
+        f'ჯამი: {order.subtotal} ₾' + (f' − {order.discount} ₾ ({escape(order.coupon_code)})' if order.discount else '')
+        + f' + მიწოდება {order.shipping_cost} ₾ = <b>{order.total} ₾</b>',
         f'👤 {escape(order.customer_name)}', f'📞 {order.phone}', where,
         f'🚚 {order.get_shipping_method_display()} · 💳 {order.get_payment_method_display()}',
     ]

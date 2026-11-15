@@ -15,6 +15,8 @@ const TRIADA = (() => {
     email: '',                 // TODO e.g. 'info@triada.ge'
     address: { ka: 'თბილისი, საქართველო', en: 'Tbilisi, Georgia' }, // TODO exact workshop address
     hours: { ka: 'ორშ–შაბ 10:00–19:00', en: 'Mon–Sat 10:00–19:00' },   // TODO
+    legalName: '',             // TODO registered business name, shown on the Terms page
+    legalId: '',               // TODO identification code (საიდენტიფიკაციო კოდი)
     currency: '₾',
     engravingFee: 5,           // TODO personalization price (₾)
     freeShipFrom: 100,         // TODO free delivery threshold (₾)
@@ -448,6 +450,37 @@ const TRIADA = (() => {
         { y: 'მალე', t: 'საბითუმო გაყიდვები და, შესაძლოა, ახალი ფილიალი' }
       ],
 
+
+      // pages & navigation
+      nav_help: 'დახმარება', nav_track: 'შეკვეთის სტატუსი', more_info: 'დაწვრილებით', learn_more: 'დაწვრილებით',
+      back_to_shop: 'მაღაზიაში დაბრუნება', faq_more: 'ყველა კითხვა და პასუხი',
+      // shop page
+      filters: 'ფილტრები', price: 'ფასი', price_any: 'ნებისმიერი', only_personal: 'ქარგვის შესაძლებლობით',
+      price_range: (a, b) => (b ? `${a}–${b} ₾` : `${a} ₾+`), search_in_shop: 'მოძებნე მაღაზიაში…', clear_filters: 'ფილტრების მოხსნა',
+      // product page
+      copy_link: 'ბმულის კოპირება', link_copied: 'ბმული დაკოპირდა', complete_set: 'დაასრულე ნაკრები', recently: 'ახლახან ნანახი',
+      // studio
+      studio_pick: 'აირჩიე ნივთი', studio_hint: 'ცვლილებები მყისიერად ჩანს — დამატების შემდეგ ტექსტი შეკვეთაში შეინახება.',
+      // help centre
+      help_title: 'დახმარება', help_sub: 'ყველაფერი მიწოდების, გადახდის, დაბრუნებისა და ზომების შესახებ.',
+      help_delivery: 'მიწოდება', help_payment: 'გადახდა', help_returns: 'დაბრუნება და გაცვლა', help_size: 'ქამრის ზომა',
+      help_care: 'ტყავის მოვლა', help_faq: 'ხშირი კითხვები', help_contact: 'კონტაქტი',
+      help_delivery_th: ['მიწოდების ტიპი', 'ვადა', 'ფასი'],
+      help_free_note: x => `${x} ₾-ზე მეტი შეკვეთისას კურიერით მიწოდება უფასოა (ფასდაკლების შემდეგ).`,
+      help_personal_note: 'პერსონალიზებულ (ქარგვით ან გრავირებით) ნივთს მზადებისთვის დამატებით 1–2 სამუშაო დღე სჭირდება.',
+      help_payment_text: ['გადახდა მიტანისას — ნაღდით ან ბარათით, კურიერთან.', 'საბანკო გადარიცხვა — შეკვეთის დადასტურების შემდეგ გამოგიგზავნით რეკვიზიტებს.', 'ბარათით ონლაინ გადახდა მალე დაემატება.'],
+      help_returns_text: ['გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა შესაძლებელია მიღებიდან 14 დღის განმავლობაში.', 'პერსონალიზებული ნივთი (ქარგვით ან გრავირებით) ინდივიდუალურად მზადდება და დაბრუნებას არ ექვემდებარება, თუ მას ქარხნული წუნი არ აქვს.', 'წუნის შემთხვევაში ნივთს უფასოდ შეგიცვლით ან თანხას დაგიბრუნებთ.', 'დაბრუნებისთვის მოგვწერეთ შეკვეთის ნომრით.'],
+      help_care_text: ['შეინახეთ მშრალ ადგილას, პირდაპირი მზისგან მოშორებით.', 'დაბინძურებისას გაწმინდეთ მშრალი რბილი ქსოვილით.', '2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი.', 'ნატურალურ ტყავს დროთა განმავლობაში ლამაზი პატინა უჩნდება — ეს მისი ხასიათია.'],
+      help_contact_text: 'გაქვთ კითხვა? მოგვწერეთ TikTok-ზე ან WhatsApp-ით — ვპასუხობთ სამუშაო საათებში.',
+      track_cta: 'შეამოწმე შეკვეთის სტატუსი',
+      // promo codes
+      promo_code: 'პრომო კოდი', promo_ph: 'მაგ. TIKTOK10', promo_apply: 'გამოყენება', promo_remove: 'მოხსნა',
+      promo_applied: x => `კოდი ${x} გამოყენებულია`, discount: 'ფასდაკლება',
+      coupon_invalid: 'ასეთი კოდი არ არსებობს', coupon_expired: 'კოდის ვადა ამოიწურა', coupon_inactive: 'კოდი აღარ მოქმედებს',
+      coupon_not_started: 'კოდი ჯერ არ მოქმედებს', coupon_used_up: 'კოდის ლიმიტი ამოიწურა',
+      coupon_min_subtotal: x => `კოდი მოქმედებს ${x} ₾-დან`,
+      // legal
+      footer_terms: 'წესები და პირობები', footer_privacy: 'კონფიდენციალურობა', legal_updated: 'განახლდა',
       // wishlist
       wish_title: 'რჩეულები', wish_empty: 'რჩეულების სია ცარიელია', wish_empty_text: 'დააჭირე ♡ ნებისმიერ ნივთზე, რომ შეინახო.',
 
@@ -592,6 +625,37 @@ const TRIADA = (() => {
         { y: 'Soon', t: 'Wholesale — and maybe a new branch' }
       ],
 
+
+      // pages & navigation
+      nav_help: 'Help', nav_track: 'Order status', more_info: 'More info', learn_more: 'Learn more',
+      back_to_shop: 'Back to shop', faq_more: 'All questions & answers',
+      // shop page
+      filters: 'Filters', price: 'Price', price_any: 'Any', only_personal: 'Can be personalised',
+      price_range: (a, b) => (b ? `${a}–${b} ₾` : `${a} ₾+`), search_in_shop: 'Search the shop…', clear_filters: 'Clear filters',
+      // product page
+      copy_link: 'Copy link', link_copied: 'Link copied', complete_set: 'Complete the set', recently: 'Recently viewed',
+      // studio
+      studio_pick: 'Choose an item', studio_hint: 'Changes show instantly — your text is saved with the order when you add it to the cart.',
+      // help centre
+      help_title: 'Help', help_sub: 'Everything about delivery, payment, returns and sizing.',
+      help_delivery: 'Delivery', help_payment: 'Payment', help_returns: 'Returns & exchanges', help_size: 'Belt sizing',
+      help_care: 'Leather care', help_faq: 'FAQ', help_contact: 'Contact',
+      help_delivery_th: ['Method', 'Time', 'Price'],
+      help_free_note: x => `Courier delivery is free on orders over ${x} ₾ (after discounts).`,
+      help_personal_note: 'Personalised items (embroidered or engraved) need 1–2 extra working days.',
+      help_payment_text: ['Pay on delivery — cash or card to the courier.', 'Bank transfer — we send the details once your order is confirmed.', 'Online card payment is coming soon.'],
+      help_returns_text: ['Unused, non-personalised items can be returned or exchanged within 14 days of delivery.', 'Personalised items (embroidered or engraved) are made just for you and can’t be returned unless they are faulty.', 'If an item is faulty we replace it or refund you free of charge.', 'To start a return, message us with your order number.'],
+      help_care_text: ['Keep dry and away from direct sunlight.', 'Wipe with a soft dry cloth when needed.', 'Condition with leather cream every 2–3 months.', 'Genuine leather develops a beautiful patina over time — that’s its character.'],
+      help_contact_text: 'Have a question? Message us on TikTok or WhatsApp — we reply during opening hours.',
+      track_cta: 'Check your order status',
+      // promo codes
+      promo_code: 'Promo code', promo_ph: 'e.g. TIKTOK10', promo_apply: 'Apply', promo_remove: 'Remove',
+      promo_applied: x => `Code ${x} applied`, discount: 'Discount',
+      coupon_invalid: 'This code doesn’t exist', coupon_expired: 'This code has expired', coupon_inactive: 'This code is no longer active',
+      coupon_not_started: 'This code isn’t active yet', coupon_used_up: 'This code has reached its limit',
+      coupon_min_subtotal: x => `This code applies from ${x} ₾`,
+      // legal
+      footer_terms: 'Terms & conditions', footer_privacy: 'Privacy', legal_updated: 'Updated',
       wish_title: 'Wishlist', wish_empty: 'Your wishlist is empty', wish_empty_text: 'Tap ♡ on any item to save it here.',
 
       footer_tagline: 'Georgian leather goods. Handmade, well made, ours.',

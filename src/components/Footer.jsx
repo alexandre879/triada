@@ -1,6 +1,5 @@
 import { CATEGORIES, CONFIG } from '../data.js';
 import { useLang } from '../lib/i18n.jsx';
-import { Link } from '../lib/router.jsx';
 import Icon from './Icon.jsx';
 import { Logo } from './ProductArt.jsx';
 
@@ -10,22 +9,27 @@ export default function Footer() {
     <footer className="site-footer">
       <div className="wrap footer-grid">
         <div className="footer-brand">
-          <Link className="brand" to="/"><Logo size={42} /><span className="brand-text"><b>ტრიადა</b><small>TRIAD • GEORGIA</small></span></Link>
+          <a className="brand" href="/"><Logo size={42} /><span className="brand-text"><b>ტრიადა</b><small>TRIAD • GEORGIA</small></span></a>
           <p>{t('footer_tagline')}</p>
           <p className="motto-sm">{t('motto')}</p>
         </div>
         <div>
           <h4>{t('footer_shop')}</h4>
-          <ul>{CATEGORIES.map(c => <li key={c.id}><a href={`/#shop-${c.id}`}>{L(c)}</a></li>)}</ul>
+          <ul>
+            {CATEGORIES.map(c => <li key={c.id}><a href={`/shop/${c.id}`}>{L(c)}</a></li>)}
+            <li><a href="/personalize">{t('nav_personalize')}</a></li>
+          </ul>
         </div>
         <div>
           <h4>{t('footer_help')}</h4>
           <ul>
-            <li><Link to="/order">{t('footer_track')}</Link></li>
-            <li><a href="/#faq">{t('footer_faq')}</a></li>
-            <li><a href="/#faq">{t('footer_delivery')}</a></li>
-            <li><a href="/#personalize">{t('nav_personalize')}</a></li>
-            <li><a href="/#corporate">{t('nav_corporate')}</a></li>
+            <li><a href="/order">{t('footer_track')}</a></li>
+            <li><a href="/help#delivery">{t('footer_delivery')}</a></li>
+            <li><a href="/help#returns">{t('footer_returns')}</a></li>
+            <li><a href="/help#size">{t('footer_size')}</a></li>
+            <li><a href="/help#faq">{t('footer_faq')}</a></li>
+            <li><a href="/corporate">{t('nav_corporate')}</a></li>
+            <li><a href="/about">{t('nav_about')}</a></li>
           </ul>
         </div>
         <div>
@@ -46,7 +50,7 @@ export default function Footer() {
       <div className="tri-line" />
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} ტრიადა • Triad. {t('footer_rights')}</span>
-        <span>{t('footer_pay')}</span>
+        <nav className="footer-legal"><a href="/terms">{t('footer_terms')}</a><a href="/privacy">{t('footer_privacy')}</a><span>{t('footer_pay')}</span></nav>
         <button className="lang-btn" onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')}>{t('lang_switch')}</button>
       </div>
     </footer>

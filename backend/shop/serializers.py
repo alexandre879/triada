@@ -3,11 +3,12 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import F, Q
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
 from . import constants as C
-from .models import Inquiry, Order, OrderItem, Product
+from .models import Coupon, Inquiry, Order, OrderItem, Product
 
 SHOP = settings.SHOP
 CENT = Decimal('0.01')
@@ -33,6 +34,49 @@ def shipping_cost(method: str, subtotal: Decimal) -> Decimal:
 
 def err(code: str) -> ErrorDetail:
     return ErrorDetail(code, code=code)
+
+
+# ---------------------------------------------------------------- pricing (single source of truth)
+
+def price_lines(items) -> tuple[list[OrderItem], Decimal]:
+    """Unsaved order lines priced from the database, plus their subtotal."""
+    lines = []
+    for item in items:
+        product = item['product']
+        text = item['text'].strip()
+        unit = product.price + (SHOP['ENGRAVING_FEE'] if text and not product.personalization_included else 0)
+        lines.append(OrderItem(
+            product=product, product_slug=product.slug, name_ka=product.name_ka, name_en=product.name_en,
+            color=item['color'], size=item['size'], engraving=text, font=item['font'] if text else '',
+            qty=item['qty'], unit_price=money(unit), line_total=money(unit * item['qty']),
+        ))
+    return lines, money(sum((line.line_total for line in lines), Decimal('0')))
+
+
+def apply_coupon(code: str, subtotal: Decimal) -> tuple[Coupon | None, Decimal, str | None]:
+    """(coupon, discount, problem). problem is an error code when the code can't be used."""
+    code = (code or '').strip().upper()
+    if not code:
+        return None, Decimal('0'), None
+    coupon = Coupon.objects.filter(code=code).first()
+    if not coupon:
+        return None, Decimal('0'), 'invalid'
+    problem = coupon.problem(subtotal)
+    return coupon, (Decimal('0') if problem else coupon.discount_for(subtotal)), problem
+
+
+def summarize(subtotal: Decimal, discount: Decimal, method: str) -> dict:
+    """Free delivery is judged on the amount after the discount."""
+    merchandise = money(subtotal - discount)
+    ship = money(shipping_cost(method, merchandise))
+    return {'subtotal': subtotal, 'discount': money(discount), 'shipping': ship, 'total': money(merchandise + ship)}
+
+
+def coupon_info(coupon: Coupon | None) -> dict | None:
+    if not coupon:
+        return None
+    return {'code': coupon.code, 'kind': coupon.kind, 'value': coupon.value, 'label': coupon.label,
+            'minSubtotal': coupon.min_subtotal}
 
 
 class PhoneField(serializers.CharField):
@@ -135,6 +179,7 @@ class OrderCreateSerializer(serializers.Serializer):
     items = OrderItemInputSerializer(many=True, allow_empty=False, max_length=50)
     shippingMethod = serializers.ChoiceField(choices=Order.Shipping.choices)
     paymentMethod = serializers.ChoiceField(choices=Order.Payment.choices)
+    couponCode = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
     lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
 
     def validate(self, data):
@@ -145,33 +190,51 @@ class OrderCreateSerializer(serializers.Serializer):
             missing = {f: err('required') for f in ('city', 'address') if not customer[f]}
             if missing:
                 raise serializers.ValidationError({'customer': missing})
+        lines, subtotal = price_lines(data['items'])
+        coupon, discount, problem = apply_coupon(data['couponCode'], subtotal)
+        if problem:
+            raise serializers.ValidationError({'couponCode': err(problem)})
+        data['_pricing'] = (lines, subtotal, coupon, discount)
         return data
 
     @transaction.atomic
     def create(self, validated):
         c = validated['customer']
-        lines = []
-        for item in validated['items']:
-            product = item['product']
-            text = item['text'].strip()
-            unit = product.price + (SHOP['ENGRAVING_FEE'] if text and not product.personalization_included else 0)
-            lines.append(OrderItem(
-                product=product, product_slug=product.slug, name_ka=product.name_ka, name_en=product.name_en,
-                color=item['color'], size=item['size'], engraving=text, font=item['font'] if text else '',
-                qty=item['qty'], unit_price=money(unit), line_total=money(unit * item['qty']),
-            ))
-        subtotal = money(sum(line.line_total for line in lines))
-        ship = money(shipping_cost(validated['shippingMethod'], subtotal))
+        lines, subtotal, coupon, discount = validated['_pricing']
+        if coupon:
+            # count the use atomically so a limited code can't be over-used by parallel orders
+            used = (Coupon.objects.filter(pk=coupon.pk)
+                    .filter(Q(max_uses__isnull=True) | Q(used_count__lt=F('max_uses')))
+                    .update(used_count=F('used_count') + 1))
+            if not used:
+                raise serializers.ValidationError({'couponCode': err('used_up')})
+        totals = summarize(subtotal, discount, validated['shippingMethod'])
         order = Order.objects.create(
             first_name=c['firstName'], last_name=c['lastName'], phone=c['phone'], email=c['email'],
             city=c['city'], address=c['address'], note=c['note'],
             shipping_method=validated['shippingMethod'], payment_method=validated['paymentMethod'],
-            subtotal=subtotal, shipping_cost=ship, total=money(subtotal + ship), lang=validated['lang'],
+            subtotal=subtotal, coupon_code=coupon.code if coupon else '', discount=totals['discount'],
+            shipping_cost=totals['shipping'], total=totals['total'], lang=validated['lang'],
         )
         for line in lines:
             line.order = order
         OrderItem.objects.bulk_create(lines)
         return order
+
+
+class QuoteSerializer(serializers.Serializer):
+    """Cart totals exactly as the server will charge them (checkout summary, promo codes)."""
+    items = OrderItemInputSerializer(many=True, allow_empty=False, max_length=50)
+    shippingMethod = serializers.ChoiceField(choices=Order.Shipping.choices, required=False, default=Order.Shipping.TBILISI)
+    couponCode = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
+
+    def quote(self) -> dict:
+        data = self.validated_data
+        _, subtotal = price_lines(data['items'])
+        coupon, discount, problem = apply_coupon(data['couponCode'], subtotal)
+        return {**summarize(subtotal, discount, data['shippingMethod']),
+                'coupon': coupon_info(coupon), 'couponError': problem,
+                'freeShipFrom': SHOP['FREE_SHIPPING_FROM']}
 
 
 # ---------------------------------------------------------------- orders (output)
@@ -198,13 +261,14 @@ class OrderPublicSerializer(serializers.ModelSerializer):
     shippingMethod = serializers.CharField(source='shipping_method')
     paymentMethod = serializers.CharField(source='payment_method')
     shipping = serializers.DecimalField(source='shipping_cost', max_digits=10, decimal_places=2)
+    couponCode = serializers.CharField(source='coupon_code')
     items = OrderItemPublicSerializer(many=True)
     events = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = ['number', 'status', 'createdAt', 'firstName', 'lastName', 'phone', 'city', 'address', 'note',
-                  'shippingMethod', 'paymentMethod', 'subtotal', 'shipping', 'total', 'items', 'events']
+                  'shippingMethod', 'paymentMethod', 'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events']
 
     def get_events(self, obj):
         return [{'status': e.status, 'at': e.created_at} for e in obj.events.all()]

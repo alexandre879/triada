@@ -6,15 +6,21 @@ import { byId, money, unitPrice, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
 
-function CartLine({ line }) {
+// small add-ons suggested in the cart (never items already in it)
+const UPSELL = ['keychain', 'cardholder', 'passport', 'wallet-bifold'];
+
+function CartLine({ line, onNavigate }) {
   const { t, L } = useLang();
   const { setQty, remove } = useStore();
   const p = byId(line.id);
+  const href = `/product/${p.id}?color=${line.color}`;
   return (
     <li className="cart-line">
-      <ProductArt className="cart-thumb" type={p.art} color={line.color} text={line.text} font={line.font} />
+      <a href={href} onClick={onNavigate} tabIndex={-1} aria-hidden="true">
+        <ProductArt className="cart-thumb" type={p.art} color={line.color} text={line.text} font={line.font} />
+      </a>
       <div className="cart-info">
-        <span className="cart-name">{L(p.name)}</span>
+        <a className="cart-name" href={href} onClick={onNavigate}>{L(p.name)}</a>
         <p className="cart-meta">
           {L(COLORS[line.color])}
           {line.size && <> · <b>{line.size} სმ</b></>}
@@ -34,6 +40,26 @@ function CartLine({ line }) {
   );
 }
 
+function Upsell({ onNavigate }) {
+  const { t, L } = useLang();
+  const { cart, add } = useStore();
+  const inCart = new Set(cart.map(l => l.id));
+  const picks = UPSELL.map(byId).filter(p => p && !inCart.has(p.id)).slice(0, 2);
+  if (!picks.length) return null;
+  return (
+    <div className="upsell">
+      <p className="upsell-title">{t('complete_set')}</p>
+      {picks.map(p => (
+        <div key={p.id} className="upsell-item">
+          <a href={`/product/${p.id}`} onClick={onNavigate}><ProductArt className="upsell-art" type={p.art} color={p.colors[0]} /></a>
+          <a className="upsell-name" href={`/product/${p.id}`} onClick={onNavigate}>{L(p.name)}<small>{money(p.price)}</small></a>
+          <button className="quick" onClick={() => add({ id: p.id, color: p.colors[0] })} aria-label={`${t('quick_add')}: ${L(p.name)}`}><Icon name="plus" /> {t('quick_add')}</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function CartDrawer() {
   const { t } = useLang();
   const { cart, count, subtotal, cartOpen, setCartOpen } = useStore();
@@ -47,7 +73,6 @@ export default function CartDrawer() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [cartOpen, setCartOpen]);
-
 
   return (
     <>
@@ -65,8 +90,9 @@ export default function CartDrawer() {
               <div className="bar"><span style={{ width: `${pct}%` }} /></div>
             </div>
             <ul className="cart-lines">
-              {cart.map(l => <CartLine key={l.key} line={l} />)}
+              {cart.map(l => <CartLine key={l.key} line={l} onNavigate={close} />)}
             </ul>
+            <Upsell onNavigate={close} />
             <div className="drawer-foot">
               <div className="row"><span>{t('subtotal')}</span><strong>{money(subtotal)}</strong></div>
               <p className="muted small">{t('shipping_calc')}</p>
@@ -79,7 +105,7 @@ export default function CartDrawer() {
             <ProductArt className="es-art" type="belt" color="cognac" />
             <h3>{t('cart_empty')}</h3>
             <p>{t('cart_empty_text')}</p>
-            <a className="btn btn-primary" href="/#shop-belts" onClick={close}>{t('promo_cta')}</a>
+            <a className="btn btn-primary" href="/shop" onClick={close}>{t('hero_cta')}</a>
           </div>
         )}
       </aside>

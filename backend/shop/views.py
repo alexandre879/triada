@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import transaction
 from django.db.models import Prefetch
 from django.http import FileResponse, HttpResponse
+from django.utils.html import escape
 from rest_framework import generics, status, viewsets
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
@@ -10,8 +11,9 @@ from rest_framework.throttling import ScopedRateThrottle
 
 from . import notify
 from .models import Order, OrderEvent, OrderItem, Product
+from . import constants as C
 from .serializers import (InquirySerializer, OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
-                          normalize_phone)
+                          QuoteSerializer, normalize_phone)
 
 SHOP = settings.SHOP
 
@@ -68,6 +70,18 @@ class OrderCreateView(generics.CreateAPIView):
         return Response({'order': OrderPublicSerializer(order).data}, status=status.HTTP_201_CREATED)
 
 
+class QuoteView(generics.GenericAPIView):
+    """POST items (+ shippingMethod, couponCode) → server-calculated totals for the cart/checkout."""
+    serializer_class = QuoteSerializer
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'quote'
+
+    def post(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(serializer.quote())
+
+
 class OrderLookupView(generics.RetrieveAPIView):
     """Customers track an order with its number + the phone used at checkout."""
     serializer_class = OrderPublicSerializer
@@ -93,6 +107,30 @@ class InquiryCreateView(generics.CreateAPIView):
     def perform_create(self, serializer):
         inquiry = serializer.save()
         transaction.on_commit(lambda: notify.send_async(notify.inquiry_message(inquiry)))
+
+
+# ---------------------------------------------------------------- SEO
+
+STATIC_PAGES = ['/', '/shop', '/personalize', '/corporate', '/about', '/help', '/terms', '/privacy']
+
+
+def sitemap(request):
+    base = request.build_absolute_uri('/').rstrip('/')
+    urls = [(base + path, None) for path in STATIC_PAGES]
+    urls += [(f'{base}/shop/{cat}', None) for cat, _ in C.CATEGORY_CHOICES]
+    urls += [(f'{base}/product/{p.slug}', p.updated_at.date().isoformat()) for p in Product.objects.filter(is_active=True)]
+    body = ''.join(
+        f'<url><loc>{escape(loc)}</loc>{f"<lastmod>{mod}</lastmod>" if mod else ""}</url>' for loc, mod in urls
+    )
+    xml = f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>'
+    return HttpResponse(xml, content_type='application/xml; charset=utf-8')
+
+
+def robots(request):
+    base = request.build_absolute_uri('/').rstrip('/')
+    lines = ['User-agent: *', 'Allow: /', 'Disallow: /admin/', 'Disallow: /api/', 'Disallow: /checkout',
+             'Disallow: /order', '', f'Sitemap: {base}/sitemap.xml']
+    return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
 
 
 def spa(request, *args, **kwargs):

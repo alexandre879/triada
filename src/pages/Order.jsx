@@ -5,7 +5,7 @@ import ProductArt from '../components/ProductArt.jsx';
 import { ApiError, api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
-import { Link } from '../lib/router.jsx';
+import { usePageMeta } from '../lib/seo.js';
 import { money } from '../lib/store.jsx';
 import { LAST_ORDER_KEY } from './Checkout.jsx';
 
@@ -82,6 +82,7 @@ function OrderDetails({ order, fresh }) {
         </ul>
         <div className="totals">
           <div><span>{t('subtotal')}</span><span>{money(order.subtotal)}</span></div>
+          {order.discount > 0 && <div className="discount"><span>{t('discount')} ({order.couponCode})</span><span>−{money(order.discount)}</span></div>}
           <div><span>{t('shipping')}</span><span>{order.shipping ? money(order.shipping) : t('free')}</span></div>
           <div className="grand"><span>{t('total')}</span><span>{money(order.total)}</span></div>
         </div>
@@ -96,7 +97,7 @@ function OrderDetails({ order, fresh }) {
         <a className="btn btn-wa btn-lg" href={`https://wa.me/${CONFIG.whatsapp || ''}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">
           <Icon name="whatsapp" /> {t('send_wa')}
         </a>
-        <Link className="btn btn-outline btn-lg" to="/">{t('back_home')}</Link>
+        <a className="btn btn-outline btn-lg" href="/shop">{t('back_to_shop')}</a>
       </div>
     </div>
   );
@@ -149,6 +150,8 @@ function Lookup({ initialNumber, onFound }) {
 }
 
 export default function OrderPage({ number }) {
+  const { t } = useLang();
+  usePageMeta(t('track_title'));
   const [fresh] = useState(() => (number ? readLastOrder(number) : null));
   const [found, setFound] = useState(null);
   const order = found || fresh;

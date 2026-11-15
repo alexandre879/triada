@@ -1,18 +1,17 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, COLORS, CONFIG } from '../data.js';
 import { useCatalog } from '../lib/catalog.jsx';
-import { Link } from '../lib/router.jsx';
+import { NavLink, navigate } from '../lib/router.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt, { Logo } from './ProductArt.jsx';
 
-// '/#…' so the links also work from /checkout and /order pages
 const NAV = [
-  ['/#shop', 'nav_shop'],
-  ['/#personalize', 'nav_personalize'],
-  ['/#corporate', 'nav_corporate'],
-  ['/#story', 'nav_about']
+  ['/shop', 'nav_shop'],
+  ['/personalize', 'nav_personalize'],
+  ['/corporate', 'nav_corporate'],
+  ['/about', 'nav_about']
 ];
 
 function Announcement() {
@@ -31,7 +30,6 @@ function Announcement() {
 
 function SearchPanel({ onClose }) {
   const { t, L } = useLang();
-  const { setQuickView } = useStore();
   const { products } = useCatalog();
   const [q, setQ] = useState('');
   const input = useRef(null);
@@ -50,7 +48,7 @@ function SearchPanel({ onClose }) {
   return (
     <div className="search-panel">
       <div className="wrap">
-        <form className="search-form" role="search" onSubmit={e => e.preventDefault()}>
+        <form className="search-form" role="search" onSubmit={e => { e.preventDefault(); if (q.trim()) { navigate(`/shop?q=${encodeURIComponent(q.trim())}`); onClose(); } }}>
           <Icon name="search" />
           <input ref={input} type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('search_ph')} aria-label={t('search')} autoComplete="off" />
           <button type="button" className="icon-btn" onClick={onClose} aria-label={t('close')}><Icon name="close" /></button>
@@ -58,15 +56,16 @@ function SearchPanel({ onClose }) {
         <div className="search-results">
           {q.trim() && !results.length && <p className="sr-none">{t('search_none')}</p>}
           {results.map(p => (
-            <button key={p.id} className="sr-item" onClick={() => { setQuickView({ id: p.id }); onClose(); }}>
+            <a key={p.id} className="sr-item" href={`/product/${p.id}`} onClick={onClose}>
               <ProductArt className="sr-art" type={p.art} color={p.colors[0]} />
               <span>
                 <span className="sr-name">{L(p.name)}</span><br />
                 <span className="sr-cat">{L(CATEGORIES.find(c => c.id === p.cat))}</span>
               </span>
               <span className="sr-price">{money(p.price)}</span>
-            </button>
+            </a>
           ))}
+          {results.length > 0 && <a className="sr-all" href={`/shop?q=${encodeURIComponent(q.trim())}`} onClick={onClose}>{t('search_all')} →</a>}
         </div>
       </div>
     </div>
@@ -80,18 +79,18 @@ function MenuDrawer({ open, onClose }) {
       {open && <div className="scrim" onClick={onClose} />}
       <aside className={`drawer drawer-left ${open ? 'is-open' : ''}`} aria-hidden={!open} aria-label={t('menu')}>
         <div className="drawer-head">
-          <Link className="brand" to="/" onClick={onClose}><Logo size={34} /><span className="brand-text"><b>ტრიადა</b><small>TRIAD</small></span></Link>
+          <a className="brand" href="/" onClick={onClose}><Logo size={34} /><span className="brand-text"><b>ტრიადა</b><small>TRIAD</small></span></a>
           <button className="icon-btn" onClick={onClose} aria-label={t('close')}><Icon name="close" /></button>
         </div>
         <nav className="menu-nav">
-          {NAV.map(([href, key]) => (
-            <a key={key} href={href} onClick={onClose}>{t(key)}<Icon name="arrow" /></a>
+          {[...NAV, ['/wishlist', 'wishlist'], ['/help', 'nav_help'], ['/order', 'nav_track']].map(([href, key]) => (
+            <NavLink key={key} to={href} onClick={onClose}>{t(key)}<Icon name="arrow" /></NavLink>
           ))}
         </nav>
         <div className="menu-section">
           <h4>{t('cats_title')}</h4>
           <div className="menu-cats">
-            {CATEGORIES.map(c => <a key={c.id} className="chip" href={`/#shop-${c.id}`} onClick={onClose}>{L(c)}</a>)}
+            {CATEGORIES.map(c => <a key={c.id} className="chip" href={`/shop/${c.id}`} onClick={onClose}>{L(c)}</a>)}
           </div>
         </div>
         <div className="menu-foot">
@@ -125,17 +124,17 @@ export default function Header() {
           <div className="header-left">
             <button className="icon-btn hide-desktop" onClick={() => setMenuOpen(true)} aria-label={t('menu')}><Icon name="menu" /></button>
             <nav className="main-nav hide-mobile" aria-label="Main">
-              {NAV.map(([href, key]) => <a key={key} href={href}>{t(key)}</a>)}
+              {NAV.map(([href, key]) => <NavLink key={key} to={href}>{t(key)}</NavLink>)}
             </nav>
           </div>
-          <Link className="brand" to="/" aria-label="ტრიადა • Triad">
+          <a className="brand" href="/" aria-label="ტრიადა • Triad">
             <Logo size={34} />
             <span className="brand-text"><b>ტრიადა</b><small>TRIAD · GEORGIA</small></span>
-          </Link>
+          </a>
           <div className="header-actions">
             <button className="icon-btn" onClick={() => setSearchOpen(v => !v)} aria-label={t('search')} aria-expanded={searchOpen}><Icon name="search" /></button>
             <button className="lang-btn hide-mobile" onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')} aria-label={t('lang_switch')}>{lang === 'ka' ? 'EN' : 'ქა'}</button>
-            <a className="icon-btn hide-mobile" href="/#shop" aria-label={t('wishlist')}><Icon name="heart" /><span className="count">{wish.length || ''}</span></a>
+            <a className="icon-btn hide-mobile" href="/wishlist" aria-label={t('wishlist')}><Icon name="heart" /><span className="count">{wish.length || ''}</span></a>
             <button className="icon-btn" onClick={() => setCartOpen(true)} aria-label={t('cart')}>
               <Icon name="bag" />
               <span key={count} className={`count ${count ? 'bump' : ''}`}>{count || ''}</span>

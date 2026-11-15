@@ -1,3 +1,5 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -88,6 +90,8 @@ class Order(models.Model):
     shipping_method = models.CharField('მიწოდება', max_length=20, choices=Shipping.choices)
     payment_method = models.CharField('გადახდა', max_length=20, choices=Payment.choices)
     subtotal = models.DecimalField('ჯამი', max_digits=10, decimal_places=2)
+    coupon_code = models.CharField('პრომო კოდი', max_length=30, blank=True)
+    discount = models.DecimalField('ფასდაკლება', max_digits=10, decimal_places=2, default=0)
     shipping_cost = models.DecimalField('მიწოდების ფასი', max_digits=10, decimal_places=2)
     total = models.DecimalField('სულ', max_digits=10, decimal_places=2)
     lang = models.CharField('ენა', max_length=2, default='ka')
@@ -197,3 +201,66 @@ class Inquiry(models.Model):
 
     def __str__(self):
         return f'{self.company} — {self.contact_person}'
+
+
+class Coupon(models.Model):
+    """Promo codes (e.g. TIKTOK10) — validated and applied on the server."""
+
+    class Kind(models.TextChoices):
+        PERCENT = 'percent', 'პროცენტი (%)'
+        FIXED = 'fixed', 'ფიქსირებული თანხა (₾)'
+
+    code = models.CharField('კოდი', max_length=30, unique=True, help_text='მაგ. TIKTOK10 — მომხმარებელი წერს ამ კოდს კალათაში')
+    kind = models.CharField('ტიპი', max_length=10, choices=Kind.choices, default=Kind.PERCENT)
+    value = models.DecimalField('ფასდაკლება', max_digits=8, decimal_places=2, validators=[MinValueValidator(Decimal('0.01'))],
+                                help_text='10 = 10% ან 10 ₾, ტიპის მიხედვით')
+    min_subtotal = models.DecimalField('მინიმალური ჯამი (₾)', max_digits=10, decimal_places=2, default=0)
+    is_active = models.BooleanField('აქტიური', default=True)
+    starts_at = models.DateTimeField('იწყება', null=True, blank=True)
+    ends_at = models.DateTimeField('მთავრდება', null=True, blank=True)
+    max_uses = models.PositiveIntegerField('გამოყენების ლიმიტი', null=True, blank=True, help_text='ცარიელი = შეუზღუდავი')
+    used_count = models.PositiveIntegerField('გამოყენებულია', default=0)
+    note = models.CharField('შენიშვნა', max_length=120, blank=True, help_text='მაგ. TikTok live, 15 ნოემბერი')
+    created_at = models.DateTimeField('შეიქმნა', auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = 'პრომო კოდი'
+        verbose_name_plural = 'პრომო კოდები'
+
+    def __str__(self):
+        return self.code
+
+    def save(self, *args, **kwargs):
+        self.code = self.code.strip().upper()
+        super().save(*args, **kwargs)
+
+    def clean(self):
+        if self.kind == self.Kind.PERCENT and self.value and self.value > 100:
+            raise ValidationError({'value': 'პროცენტი არ შეიძლება იყოს 100-ზე მეტი'})
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({'ends_at': 'დასრულება უნდა იყოს დაწყების შემდეგ'})
+
+    @property
+    def label(self) -> str:
+        value = f'{self.value:.0f}' if self.value == int(self.value) else f'{self.value}'
+        return f'-{value}%' if self.kind == self.Kind.PERCENT else f'-{value} ₾'
+
+    def problem(self, subtotal: Decimal) -> str | None:
+        """Why this code can't be used right now (None = usable)."""
+        now = timezone.now()
+        if not self.is_active:
+            return 'inactive'
+        if self.starts_at and now < self.starts_at:
+            return 'not_started'
+        if self.ends_at and now >= self.ends_at:
+            return 'expired'
+        if self.max_uses is not None and self.used_count >= self.max_uses:
+            return 'used_up'
+        if subtotal < self.min_subtotal:
+            return 'min_subtotal'
+        return None
+
+    def discount_for(self, subtotal: Decimal) -> Decimal:
+        raw = subtotal * self.value / 100 if self.kind == self.Kind.PERCENT else min(self.value, subtotal)
+        return Decimal(raw).quantize(Decimal('0.01'), rounding=ROUND_HALF_UP)

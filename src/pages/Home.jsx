@@ -1,21 +1,23 @@
 import Hero from '../components/Hero.jsx';
-import { Corporate, Faq, Pillars, PersonalizeTeaser, PromoBand, Story, TikTokSection, Ticker } from '../components/Sections.jsx';
-import Shop, { Categories } from '../components/Shop.jsx';
+import { CorporateBand, Faq, Pillars, PersonalizeTeaser, PromoBand, Story, TikTokSection, Ticker } from '../components/Sections.jsx';
+import Featured, { Categories } from '../components/Shop.jsx';
+import { usePageMeta } from '../lib/seo.js';
 
 export default function Home() {
+  usePageMeta('');
   return (
     <>
       <Hero />
       <Ticker />
       <Categories />
-      <Shop />
+      <Featured />
       <PromoBand />
       <PersonalizeTeaser />
       <Pillars />
-      <Corporate />
+      <CorporateBand />
       <TikTokSection />
       <Story />
-      <Faq />
+      <Faq limit={3} more />
     </>
   );
 }

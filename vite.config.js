@@ -8,6 +8,6 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    proxy: { '/api': django, '/admin': django, '/static': django }
+    proxy: { '/api': django, '/admin': django, '/static': django, '/sitemap.xml': django, '/robots.txt': django }
   }
 });

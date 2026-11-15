@@ -26,15 +26,29 @@ npm run dev                                         # React on :5173, Django on 
 
 For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every other setting is listed in [backend/.env.example](backend/.env.example).
 
+## Pages
+
+| URL | What it is |
+|---|---|
+| `/` | Home: showcase, categories, best-sellers, promo, personalisation, TikTok |
+| `/shop`, `/shop/<category>` | Catalogue with search, colour, price and personalisation filters (kept in the URL, so they can be shared) |
+| `/product/<id>` | Product page: options, engraving preview, related products, recently viewed |
+| `/personalize` | Personalisation studio |
+| `/corporate` | Corporate gifts and request form |
+| `/about`, `/help`, `/terms`, `/privacy` | Story, help centre (delivery, payment, returns, sizing, care, FAQ, contact), legal pages |
+| `/wishlist`, `/checkout`, `/order` | Saved items, checkout with promo codes, order tracking |
+
 ## What runs where
 
 | Area | How it works |
 |---|---|
 | Products & prices | Stored in the database and edited in the admin (**პროდუქტები**). The storefront loads them from `/api/catalog/`. If the API can't be reached, it falls back to the copy bundled in `src/data.js`. |
-| Checkout | `POST /api/orders/`. The server recalculates every price, the engraving fee and the delivery cost, so prices sent from the browser are ignored. |
+| Checkout | `POST /api/cart/quote/` shows live totals; `POST /api/orders/` places the order. The server recalculates every price, the engraving fee, discounts and the delivery cost, so prices sent from the browser are ignored. |
+| Promo codes | Admin → **პრომო კოდები**: percentage or fixed amount, minimum order, start/end dates and a usage limit (counted safely even with simultaneous orders). Customers enter the code at checkout. |
 | Order tracking | `/order` page and `GET /api/orders/<number>/?phone=…`. A customer needs both the order number and the phone number they used. |
 | Admin dashboard | `/admin/`: today's and 30-day sales, a 14-day revenue chart, orders by status, recent orders and top sellers. The sidebar shows badges for new orders and requests. |
-| Order handling | Admin → **შეკვეთები**: filter, search, change status (bulk actions or on the order page). Each change is recorded and shown to the customer. |
+| Order handling | Admin → **შეკვეთები**: filter, search, change status (bulk actions or on the order page), export to CSV/Excel. Each change is recorded and shown to the customer. |
+| SEO | Per-page titles and descriptions, product structured data, `/sitemap.xml` and `/robots.txt`. |
 | Corporate requests | Form on the home page → `POST /api/inquiries/` → admin → **კორპორატიული მოთხოვნები**. |
 | Alerts | Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to receive a Telegram message for every new order or request. |
 | Abuse protection | Rate limits on orders, requests and order lookups (DRF throttling), plus input validation on every field. |
@@ -45,6 +59,7 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 |---|---|---|
 | GET | `/api/catalog/` | Active products and the shop's fees and options |
 | GET | `/api/products/`, `/api/products/<id>/` | Products |
+| POST | `/api/cart/quote/` | Cart totals (items, delivery method, promo code) |
 | POST | `/api/orders/` | Place an order |
 | GET | `/api/orders/<number>/?phone=` | Track an order |
 | POST | `/api/inquiries/` | Corporate request |
@@ -78,5 +93,6 @@ Django serves the built React app, the API and the admin together; WhiteNoise ha
 
 - Real prices. Only the belts' 25 ₾ comes from TikTok; change the rest in the admin.
 - Delivery fees, engraving fee and free-delivery threshold: `SHOP_*` variables.
-- WhatsApp number (`SHOP_WHATSAPP`), plus phone, email and address in `src/data.js` → `CONFIG`.
+- WhatsApp number (`SHOP_WHATSAPP` — this also turns on the floating WhatsApp button), plus phone, email and address in `src/data.js` → `CONFIG`.
+- Terms and privacy pages (`src/legal.js`) are a starting template that matches how the store works. Have them reviewed and add your registered business name and ID (`CONFIG.legalName`, `CONFIG.legalId`). Banks ask for these pages before enabling card payments.
 - Online card payments: connect TBC Pay or BOG iPay once a merchant account is ready (the checkout already shows "card · coming soon").

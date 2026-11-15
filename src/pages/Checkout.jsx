@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { COLORS, CONFIG } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
@@ -12,6 +12,8 @@ import { usePageMeta } from '../lib/seo.js';
 import { byId, money, shippingFor, toApiItems, unitPrice, useStore } from '../lib/store.jsx';
 
 const SHIP_METHODS = ['tbilisi', 'regions', 'pickup'];
+// the map (Leaflet + tiles) loads only when the checkout is opened
+const MapPicker = lazy(() => import('../components/MapPicker.jsx'));
 const PAY_METHODS = ['cod', 'transfer'];
 export const LAST_ORDER_KEY = 'triada_last_order';
 const PROMO_KEY = 'triada_promo';
@@ -55,9 +57,12 @@ export default function Checkout() {
   const { customer, signIn, setCustomer } = useAccount();
   const defaultCity = lang === 'ka' ? 'თბილისი' : 'Tbilisi';
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', city: defaultCity, address: '', note: '' });
+  const [pin, setPin] = useState(null);   // optional delivery pin {lat, lng}
+  const mapFilled = useRef({ address: '', city: '' });
   // signed in: fill in what the account remembers (never overwriting what was typed)
   useEffect(() => {
     if (!customer) return;
+    if (customer.lat != null && customer.lng != null) setPin(p => p || { lat: customer.lat, lng: customer.lng });
     setForm(f => {
       const next = { ...f };
       ['firstName', 'lastName', 'email', 'address'].forEach(k => { if (!f[k] && customer[k]) next[k] = customer[k]; });
@@ -97,6 +102,23 @@ export default function Checkout() {
     setForm(f => ({ ...f, [key]: e.target.value }));
     setErrors(er => ({ ...er, [key]: undefined }));
     setAlert('');
+  };
+
+  // street name for the pin → address fields, unless the customer typed something of their own
+  const onMapAddress = ({ address, city }) => {
+    setForm(f => {
+      const next = { ...f };
+      if (address && (!f.address.trim() || f.address === mapFilled.current.address)) {
+        next.address = address;
+        mapFilled.current.address = address;
+      }
+      if (city && (!f.city.trim() || f.city === defaultCity || f.city === mapFilled.current.city)) {
+        next.city = city;
+        mapFilled.current.city = city;
+      }
+      return next;
+    });
+    setErrors(er => ({ ...er, address: undefined, city: undefined, location: undefined }));
   };
 
   const chooseShip = m => {
@@ -149,7 +171,8 @@ export default function Checkout() {
     setSending(true);
     try {
       const { order } = await api.createOrder({
-        customer: { ...form, phone: account ? account.phone : form.phone }, shippingMethod: ship, paymentMethod: pay, lang,
+        customer: { ...form, phone: account ? account.phone : form.phone, ...(ship !== 'pickup' && pin ? pin : {}) },
+        shippingMethod: ship, paymentMethod: pay, lang,
         paymentProvider: pay === 'card' ? bank : '',
         couponCode: couponOk ? code : '',
         items: toApiItems(cart)
@@ -267,6 +290,15 @@ export default function Checkout() {
                 <Field name="address" label={`${t('co_address')} *`} error={errors.address}>
                   <input id="co-address" value={form.address} onChange={set('address')} autoComplete="street-address" maxLength={200} />
                 </Field>
+              </div>
+            )}
+            {ship !== 'pickup' && (
+              <div className="map-field">
+                <p className="map-field-head"><b>{t('map_title')}</b> <small>{t('map_sub')}</small></p>
+                <Suspense fallback={<div className="map-picker is-loading" />}>
+                  <MapPicker value={pin} onChange={p => { setPin(p); setErrors(er => ({ ...er, location: undefined })); }}
+                    onAddress={onMapAddress} area={ship} error={errors.location} />
+                </Suspense>
               </div>
             )}
             <Field name="note" label={t('co_note')} error={errors.note}>

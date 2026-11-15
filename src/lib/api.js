@@ -42,7 +42,8 @@ export const api = {
   logout: (all = false) => request('POST', '/api/auth/logout/', { all }),
   account: () => request('GET', '/api/account/'),
   updateAccount: data => request('PATCH', '/api/account/', data),
-  myOrders: () => request('GET', '/api/account/orders/')
+  myOrders: () => request('GET', '/api/account/orders/'),
+  reverseGeocode: (lat, lng, lang) => request('GET', `/api/geo/reverse/?lat=${lat}&lng=${lng}&lang=${lang}`)
 };
 
 /** Map an API error code to an i18n key for a given field. */

@@ -42,6 +42,7 @@ def public_config():
         'paymentProviders': payments.public_providers(),
         'whatsapp': SHOP['WHATSAPP'],
         'requireLogin': settings.ACCOUNTS['REQUIRE_FOR_ORDERS'],
+        'map': {'tiles': settings.MAP['TILES'], 'attribution': settings.MAP['ATTRIBUTION'], 'bounds': settings.MAP['BOUNDS']},
     }
 
 
@@ -331,8 +332,16 @@ def render_index(page: str, meta: dict, url: str) -> str:
     return page.replace('</head>', f'{tags}</head>', 1)
 
 
+def _origin(url: str) -> str:
+    """'https://{s}.tile.example.com/{z}/…' → 'https://*.tile.example.com' (for the CSP)."""
+    from urllib.parse import urlsplit
+    host = urlsplit(url.replace('{s}.', 'SUB.')).netloc.replace('SUB.', '*.')
+    return f'https://{host}' if host else ''
+
+
 def storefront_csp() -> str:
     media = ' '.join(filter(None, [f"https://{d}" for d in [settings.STORAGES['default'].get('OPTIONS', {}).get('custom_domain')] if d]))
+    media = ' '.join(filter(None, [media, _origin(settings.MAP['TILES'])]))  # map tiles on the checkout
     return '; '.join([
         "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
         "font-src 'self'", f"img-src 'self' data: blob: {media}".strip(), "connect-src 'self'",

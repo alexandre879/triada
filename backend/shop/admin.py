@@ -162,15 +162,22 @@ class OrderAdmin(ModelAdmin):
         ('delivered', 'inventory'), ('cancelled', 'cancel'),
     ]] + ['sync_payments', 'refund_payments', 'export_csv']
     readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang',
-                       'payment_provider', 'customer']
+                       'payment_provider', 'customer', 'map_link']
     warn_unsaved_form = True
     compressed_fields = True
     fieldsets = [
         ('შეკვეთა', {'fields': ['number', 'status', 'created_at', 'admin_note']}),
         ('კლიენტი', {'fields': ['customer', 'first_name', 'last_name', 'phone', 'email', 'note']}),
-        ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'payment_method', 'payment_provider', 'payment_status']}),
+        ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'map_link', 'payment_method', 'payment_provider', 'payment_status']}),
         ('თანხა', {'fields': ['subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'updated_at']}),
     ]
+
+    @display(description='მდებარეობა რუკაზე')
+    def map_link(self, obj):
+        if not obj.map_url:
+            return 'კლიენტს რუკაზე არ მოუნიშნავს'
+        return format_html('<a href="{}" target="_blank" rel="noopener" class="font-semibold text-primary-600">📍 Google Maps-ში გახსნა</a>'
+                           ' <span class="text-base-400">({}, {})</span>', obj.map_url, obj.location_lat, obj.location_lng)
 
     @display(description='გადახდა', ordering='payment_status', label=PAYMENT_LABEL)
     def payment_label(self, obj):

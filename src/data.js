@@ -27,6 +27,8 @@ const TRIADA = (() => {
     // store links for the native apps, shown on /app once they exist (apk = file hosted on our site, e.g. '/download/triada.apk')
     app: { android: '', ios: '', apk: '' },
     requireLogin: true,        // filled from the server: placing an order needs a phone sign-in
+    // checkout map (the server can switch the tile service); bounds = Georgia (south, west, north, east)
+    map: { tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', bounds: [41.0, 39.9, 43.7, 46.8] },
     stats: { followers: '10.4K', likes: '162.7K', videos: '125' } // from TikTok, Nov 2026
   };
 
@@ -536,6 +538,10 @@ const TRIADA = (() => {
       acc_signed_out_text: 'შედით ტელეფონის ნომრით — ნახავთ ყველა შეკვეთას და ახალს უფრო სწრაფად გააფორმებთ.',
       co_verified: 'დადასტურებული ნომერი', co_signin_note: 'შეკვეთისას ნომერს SMS კოდით დავადასტურებთ.',
       track_signed_in: 'ყველა თქვენი შეკვეთა — „ჩემს ანგარიშში“',
+      map_title: 'მონიშნე რუკაზე', map_sub: 'არასავალდებულოა, მაგრამ კურიერი ზუსტად მოგაგნებთ.',
+      map_hint: 'გადაადგილე რუკა, რომ ნიშანი შენს კართან აღმოჩნდეს', map_pinned: 'მდებარეობა მონიშნულია', map_locate: 'ჩემი მდებარეობა',
+      map_locating: 'ვეძებთ…', map_denied: 'მდებარეობაზე წვდომა არ არის — გადაადგილე რუკა ხელით.', map_outside: 'მიწოდება მხოლოდ საქართველოში.',
+      map_clear: 'მონიშვნის მოხსნა', map_invalid: 'მონიშნეთ წერტილი საქართველოში', map_view: 'რუკაზე ნახვა', map_label: 'რუკა მისამართის მოსანიშნად',
       write_us: 'მოგვწერეთ'
     },
 
@@ -751,6 +757,10 @@ const TRIADA = (() => {
       acc_signed_out_text: 'Sign in with your phone to see all your orders and check out faster.',
       co_verified: 'Verified number', co_signin_note: 'We’ll confirm your number with an SMS code when you order.',
       track_signed_in: 'All your orders are in “My account”',
+      map_title: 'Pin it on the map', map_sub: 'Optional — it helps the courier find your door.',
+      map_hint: 'Move the map so the pin sits on your door', map_pinned: 'Location pinned', map_locate: 'Use my location',
+      map_locating: 'Locating…', map_denied: 'Location access is off — move the map by hand.', map_outside: 'We deliver within Georgia only.',
+      map_clear: 'Remove pin', map_invalid: 'Choose a point in Georgia', map_view: 'View on map', map_label: 'Map for pinning your address',
       write_us: 'Message us'
     }
   };

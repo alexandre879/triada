@@ -195,6 +195,7 @@ REST_FRAMEWORK = {
         # per IP; generous because many Georgian mobile users share carrier IPs — per-number limits are in ACCOUNTS
         'auth_code': os.environ.get('THROTTLE_AUTH_CODE', '30/hour'),
         'auth_verify': os.environ.get('THROTTLE_AUTH_VERIFY', '60/hour'),
+        'geo': os.environ.get('THROTTLE_GEO', '120/hour'),
     },
     'NUM_PROXIES': int(os.environ['NUM_PROXIES']) if os.environ.get('NUM_PROXIES') else None,
 }
@@ -228,6 +229,17 @@ ACCOUNTS = {
     'COOKIE': 'triada_auth',
     # development without an SMS provider: the code is returned to the page instead of texted
     'DEV_CODES': DEBUG,
+}
+
+# ---- Delivery map (checkout pin). OpenStreetMap by default: free, no API key. Any XYZ tile service works. ----
+MAP = {
+    'TILES': os.environ.get('MAP_TILES_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+    'ATTRIBUTION': os.environ.get('MAP_ATTRIBUTION', '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
+    # address lookup for a pin (reverse geocoding), called by our server and cached
+    'GEOCODER_URL': os.environ.get('GEOCODER_URL', 'https://nominatim.openstreetmap.org').rstrip('/'),
+    'GEOCODER_EMAIL': os.environ.get('GEOCODER_EMAIL', ''),  # Nominatim asks heavy users for a contact address
+    # pins must be inside Georgia (south, west, north, east)
+    'BOUNDS': (41.0, 39.9, 43.7, 46.8),
 }
 
 # ---- Online card payments (BOG / TBC). A bank is used only once its credentials are set. ----

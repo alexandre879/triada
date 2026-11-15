@@ -118,6 +118,8 @@ class Customer(models.Model):
     email = models.EmailField('ელ-ფოსტა', blank=True)
     city = models.CharField('ქალაქი', max_length=60, blank=True)
     address = models.CharField('მისამართი', max_length=200, blank=True)
+    location_lat = models.DecimalField('განედი', max_digits=9, decimal_places=6, null=True, blank=True)
+    location_lng = models.DecimalField('გრძედი', max_digits=9, decimal_places=6, null=True, blank=True)
     is_active = models.BooleanField('აქტიური', default=True, help_text='გამორთვის შემდეგ კლიენტი ვეღარ შევა და ვეღარ შეუკვეთავს')
     created_at = models.DateTimeField('რეგისტრაცია', auto_now_add=True)
     last_login = models.DateTimeField('ბოლო შესვლა', null=True, blank=True)
@@ -197,6 +199,9 @@ class Order(models.Model):
     email = models.EmailField('ელ-ფოსტა', blank=True)
     city = models.CharField('ქალაქი', max_length=60, blank=True)
     address = models.CharField('მისამართი', max_length=200, blank=True)
+    # the pin the customer dropped on the map at checkout (optional) — the courier opens it in Google Maps
+    location_lat = models.DecimalField('განედი', max_digits=9, decimal_places=6, null=True, blank=True)
+    location_lng = models.DecimalField('გრძედი', max_digits=9, decimal_places=6, null=True, blank=True)
     note = models.TextField('კლიენტის კომენტარი', blank=True)
     shipping_method = models.CharField('მიწოდება', max_length=20, choices=Shipping.choices)
     payment_method = models.CharField('გადახდა', max_length=20, choices=Payment.choices)
@@ -254,6 +259,13 @@ class Order(models.Model):
     @property
     def customer_name(self):
         return f'{self.first_name} {self.last_name}'.strip()
+
+    @property
+    def map_url(self) -> str:
+        """Google Maps link to the delivery pin (opens the navigation app on the courier's phone)."""
+        if self.location_lat is None or self.location_lng is None:
+            return ''
+        return f'https://www.google.com/maps/search/?api=1&query={self.location_lat},{self.location_lng}'
 
 
 class OrderItem(models.Model):

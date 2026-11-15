@@ -26,6 +26,18 @@ def normalize_phone(value: str) -> str | None:
     return f'+995{digits}' if len(digits) == 9 else None
 
 
+def map_point(lat, lng) -> tuple[Decimal, Decimal] | None:
+    """A delivery pin inside Georgia, rounded to ~10 cm; None if it's missing or somewhere else."""
+    try:
+        lat, lng = float(lat), float(lng)
+    except (TypeError, ValueError):
+        return None
+    south, west, north, east = settings.MAP['BOUNDS']
+    if not (south <= lat <= north and west <= lng <= east):
+        return None
+    return Decimal(f'{lat:.6f}'), Decimal(f'{lng:.6f}')
+
+
 def shipping_cost(method: str, subtotal: Decimal) -> Decimal:
     if method == Order.Shipping.PICKUP or subtotal >= SHOP['FREE_SHIPPING_FROM']:
         return Decimal('0')
@@ -177,6 +189,18 @@ class CustomerSerializer(serializers.Serializer):
     city = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
     address = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+    # optional pin from the checkout map
+    lat = serializers.FloatField(required=False, allow_null=True, default=None)
+    lng = serializers.FloatField(required=False, allow_null=True, default=None)
+
+    def validate(self, data):
+        if data['lat'] is None and data['lng'] is None:
+            data['location'] = None
+        else:
+            data['location'] = map_point(data['lat'], data['lng'])
+            if not data['location']:
+                raise serializers.ValidationError({'location': err('invalid')})
+        return data
 
 
 class OrderCreateSerializer(serializers.Serializer):
@@ -203,6 +227,7 @@ class OrderCreateSerializer(serializers.Serializer):
             raise serializers.ValidationError({'customer': {'phone': err('required')}})
         if data['shippingMethod'] == Order.Shipping.PICKUP:
             customer['city'] = customer['address'] = ''
+            customer['location'] = None
         else:
             missing = {f: err('required') for f in ('city', 'address') if not customer[f]}
             if missing:
@@ -231,6 +256,7 @@ class OrderCreateSerializer(serializers.Serializer):
             customer=account,
             first_name=c['firstName'], last_name=c['lastName'], phone=c['phone'], email=c['email'],
             city=c['city'], address=c['address'], note=c['note'],
+            location_lat=c['location'][0] if c['location'] else None, location_lng=c['location'][1] if c['location'] else None,
             shipping_method=validated['shippingMethod'], payment_method=validated['paymentMethod'],
             payment_provider=validated['paymentProvider'],
             subtotal=subtotal, coupon_code=coupon.code if coupon else '', discount=totals['discount'],
@@ -240,8 +266,10 @@ class OrderCreateSerializer(serializers.Serializer):
             line.order = order
         OrderItem.objects.bulk_create(lines)
         if account:  # remember the details for next time
-            Customer.objects.filter(pk=account.pk).update(
-                first_name=c['firstName'], last_name=c['lastName'], **{k: c[k] for k in ('email', 'city', 'address') if c[k]})
+            remember = {k: c[k] for k in ('email', 'city', 'address') if c[k]}
+            if c['location']:
+                remember.update(location_lat=c['location'][0], location_lng=c['location'][1])
+            Customer.objects.filter(pk=account.pk).update(first_name=c['firstName'], last_name=c['lastName'], **remember)
         return order
 
 
@@ -289,12 +317,16 @@ class OrderPublicSerializer(serializers.ModelSerializer):
     couponCode = serializers.CharField(source='coupon_code')
     items = OrderItemPublicSerializer(many=True)
     events = serializers.SerializerMethodField()
+    location = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = ['number', 'status', 'createdAt', 'firstName', 'lastName', 'phone', 'city', 'address', 'note',
                   'shippingMethod', 'paymentMethod', 'paymentProvider', 'paymentStatus',
-                  'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events']
+                  'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events', 'location']
+
+    def get_location(self, obj):
+        return {'lat': float(obj.location_lat), 'lng': float(obj.location_lng)} if obj.location_lat is not None else None
 
     def get_events(self, obj):
         return [{'status': e.status, 'at': e.created_at} for e in obj.events.all()]
@@ -307,11 +339,24 @@ class AccountSerializer(serializers.ModelSerializer):
     firstName = serializers.CharField(source='first_name', max_length=60, required=False, allow_blank=True)
     lastName = serializers.CharField(source='last_name', max_length=60, required=False, allow_blank=True)
     createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+    lat = serializers.FloatField(source='location_lat', required=False, allow_null=True)
+    lng = serializers.FloatField(source='location_lng', required=False, allow_null=True)
 
     class Meta:
         model = Customer
-        fields = ['phone', 'firstName', 'lastName', 'email', 'city', 'address', 'createdAt']
+        fields = ['phone', 'firstName', 'lastName', 'email', 'city', 'address', 'lat', 'lng', 'createdAt']
         read_only_fields = ['phone']
+
+    def validate(self, data):
+        if 'location_lat' in data or 'location_lng' in data:
+            lat, lng = data.get('location_lat'), data.get('location_lng')
+            if lat is None and lng is None:
+                return data
+            point = map_point(lat, lng)
+            if not point:
+                raise serializers.ValidationError({'location': err('invalid')})
+            data['location_lat'], data['location_lng'] = point
+        return data
 
 
 # ---------------------------------------------------------------- corporate

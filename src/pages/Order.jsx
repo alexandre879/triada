@@ -146,7 +146,16 @@ function OrderDetails({ order, fresh, returning, checking, startFailed }) {
         </div>
         <dl className="order-meta">
           <div><dt>{t('order_placed')}</dt><dd>{formatDate(order.createdAt, lang)}</dd></div>
-          <div><dt>{t('co_delivery')}</dt><dd>{t(`ship_${order.shippingMethod}`)}{order.address && ` — ${order.city}, ${order.address}`}</dd></div>
+          <div>
+            <dt>{t('co_delivery')}</dt>
+            <dd>
+              {t(`ship_${order.shippingMethod}`)}{order.address && ` — ${order.city}, ${order.address}`}
+              {order.location && (
+                <a className="link-btn map-view" href={`https://www.google.com/maps/search/?api=1&query=${order.location.lat},${order.location.lng}`}
+                  target="_blank" rel="noopener noreferrer"><Icon name="pin" /> {t('map_view')}</a>
+              )}
+            </dd>
+          </div>
           <div>
             <dt>{t('co_payment')}</dt>
             <dd>

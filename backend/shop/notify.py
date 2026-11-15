@@ -35,6 +35,8 @@ def order_message(order) -> str:
         opts = ', '.join(filter(None, [i.color_name, i.size and f'{i.size} სმ', i.engraving and f'„{i.engraving}“']))
         lines.append(f'• {escape(i.name_ka)} ({escape(opts)}) × {i.qty} — {i.line_total} ₾')
     where = f'📍 {escape(order.city)}, {escape(order.address)}' if order.address else '📍 თვითგატანა'
+    if order.map_url:
+        where += f'\n🗺 <a href="{order.map_url}">რუკაზე ნახვა</a>'
     parts = [
         f'🛍 <b>ახალი შეკვეთა {order.number}</b>', *lines, '',
         f'ჯამი: {order.subtotal} ₾' + (f' − {order.discount} ₾ ({escape(order.coupon_code)})' if order.discount else '')

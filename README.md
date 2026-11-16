@@ -4,11 +4,17 @@ Storefront for Triad's handmade Georgian leather goods. It has a **React** front
 
 ```
 src/                 React storefront (components, pages, data.js = texts & starter catalogue)
-public/img/          Photos taken from the TikTok account
+public/              Photos, fonts (incl. Triada Mtavruli), app icons, rendered product art, service worker
 backend/config/      Django settings and URLs
-backend/shop/        Models, DRF API, admin, Telegram alerts, tests
-scripts/             export-catalog.mjs (data.js → backend/shop/seed/catalog.json)
+backend/shop/        Models, DRF API, accounts, payments, SMS, admin, tests
+mobile/              React Native (Expo) app for Android and iPhone — see mobile/README.md
+scripts/             Fonts, icons, product art, catalogue export
+deploy/, Dockerfile  Production (see DEPLOY.md)
 ```
+
+Georgian headings and labels are set in **Mtavruli** (same-height capitals) with "Triada Mtavruli", a version of
+Noto Georgian made by `scripts/build-mtavruli.py`. The page text itself stays ordinary Georgian, so search engines,
+copy-paste and screen readers see normal words.
 
 ## Run locally
 
@@ -36,7 +42,9 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | `/personalize` | Personalisation studio |
 | `/corporate` | Corporate gifts and request form |
 | `/about`, `/help`, `/terms`, `/privacy` | Story, help centre (delivery, payment, returns, sizing, care, FAQ, contact), legal pages |
-| `/wishlist`, `/checkout`, `/order` | Saved items, checkout with promo codes, order tracking |
+| `/wishlist`, `/checkout`, `/order` | Saved items, checkout with promo codes and a delivery map, order tracking |
+| `/account` | Phone sign-in, my orders, saved details |
+| `/app` | Install the app (Android / iPhone steps, store links once published) |
 
 ## What runs where
 
@@ -46,7 +54,10 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | Checkout | `POST /api/cart/quote/` shows live totals; `POST /api/orders/` places the order. The server recalculates every price, the engraving fee, discounts and the delivery cost, so prices sent from the browser are ignored. |
 | Card payments | Bank of Georgia and TBC. The customer pays on the bank's secure page; our server then asks the bank for the result (callbacks are never trusted on their own), and the order is marked **paid** automatically. Admin: payment status column, **ონლაინ გადახდები** tab, "sync with bank" and "refund" actions (refunds only for cancelled orders). |
 | Promo codes | Admin → **პრომო კოდები**: percentage or fixed amount, minimum order, start/end dates and a usage limit (counted safely even with simultaneous orders). Customers enter the code at checkout. |
-| Order tracking | `/order` page and `GET /api/orders/<number>/?phone=…`. A customer needs both the order number and the phone number they used. |
+| Customer accounts | No passwords: customers sign in with their phone number and a one-time SMS code; one account per number. Placing an order requires sign-in (`ORDERS_REQUIRE_LOGIN`), so every order has a verified number. Website: HttpOnly cookie; app: Bearer token. Admin → **კლიენტები**. |
+| Delivery map | Optional pin at checkout (OpenStreetMap + Leaflet, "use my location"); the street is filled in automatically. The admin and the Telegram alert link the pin to Google Maps for the courier. |
+| Order tracking | Signed-in customers see all their orders in `/account`. Anyone can also track one with the order number + phone (`/order`). |
+| Installable app | The website installs to the home screen (manifest + service worker, browsing works offline). Phones and tablets get a dismissible "get the app" offer. The native app is in `mobile/`. |
 | Admin dashboard | `/admin/`: today's and 30-day sales, a 14-day revenue chart, orders by status, recent orders and top sellers. The sidebar shows badges for new orders and requests. |
 | Order handling | Admin → **შეკვეთები**: filter, search, change status (bulk actions or on the order page), export to CSV/Excel. Each change is recorded and shown to the customer. |
 | SEO | Per-page titles and descriptions, product structured data, `/sitemap.xml` and `/robots.txt`. |
@@ -65,7 +76,11 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | POST | `/api/orders/<number>/pay/` | Start a card payment → bank payment page URL |
 | POST | `/api/orders/<number>/payment/` | Re-check payment status with the bank |
 | POST | `/api/payments/<bog\|tbc>/callback/` | Bank notifications |
-| GET | `/api/orders/<number>/?phone=` | Track an order |
+| GET | `/api/orders/<number>/?phone=` | Track an order (the signed-in owner needs no phone) |
+| POST | `/api/auth/code/`, `/api/auth/verify/` | Sign in: SMS code → session (website) or token (app, `client: "app"`) |
+| POST | `/api/auth/logout/` | Sign out (`all: true` = every device) |
+| GET / PATCH | `/api/account/`, GET `/api/account/orders/` | Profile, my orders |
+| GET | `/api/geo/reverse/?lat=&lng=` | Street name for a map pin |
 | POST | `/api/inquiries/` | Corporate request |
 | GET | `/api/health/` | Health check |
 
@@ -93,17 +108,10 @@ Unfold doesn't ship Georgian, so its interface strings are translated in `backen
 npm run test:api
 ```
 
-## Deploy (one server)
+## Deploy
 
-```bash
-npm ci && npm run build                                  # React → dist/
-pip install -r backend/requirements.txt
-cd backend
-python manage.py migrate && python manage.py seed_catalog && python manage.py build_locale && python manage.py collectstatic --noinput
-gunicorn config.wsgi -b 0.0.0.0:$PORT
-```
-
-Django serves the built React app, the API and the admin together; WhiteNoise handles the static files. In production, set `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, and usually `DATABASE_URL` (Postgres) and `DJANGO_BEHIND_PROXY=1`.
+Step by step in **[DEPLOY.md](DEPLOY.md)**: Docker Compose on one server (PostgreSQL + the shop + Caddy for HTTPS),
+the settings to fill in, checks before launch, updates and backups.
 
 ## Still to fill in
 
@@ -111,4 +119,6 @@ Django serves the built React app, the API and the admin together; WhiteNoise ha
 - Delivery fees, engraving fee and free-delivery threshold: `SHOP_*` variables.
 - WhatsApp number (`SHOP_WHATSAPP` — this also turns on the floating WhatsApp button), plus phone, email and address in `src/data.js` → `CONFIG`.
 - Terms and privacy pages (`src/legal.js`) are a starting template that matches how the store works. Have them reviewed and add your registered business name and ID (`CONFIG.legalName`, `CONFIG.legalId`). Banks ask for these pages before enabling card payments.
-- Online card payments: connect TBC Pay or BOG iPay once a merchant account is ready (the checkout already shows "card · coming soon").
+- SMS provider (required for sign-in) and the bank credentials for card payments — see DEPLOY.md.
+- The domain: `triada.ge` is assumed in `.env.production.example` and `mobile/eas.json`; change both if it's different.
+- App store accounts if you want the app in Google Play / the App Store (`mobile/README.md`).

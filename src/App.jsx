@@ -31,6 +31,10 @@ const pages = {
   shop: () => import('./pages/ShopPage.jsx'),
   product: () => import('./pages/ProductPage.jsx')
 };
+// start downloading the page someone landed on right away, in parallel with React starting up
+if (/^\/product\//.test(location.pathname)) pages.product();
+else if (/^\/shop(\/|$)/.test(location.pathname)) pages.shop();
+
 const ShopPage = lazyPage(pages.shop);
 const ProductPage = lazyPage(pages.product);
 const Studio = lazyPage(() => import('./pages/Studio.jsx'));

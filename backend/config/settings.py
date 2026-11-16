@@ -170,7 +170,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = 'admin:login'
 LOGIN_REDIRECT_URL = 'admin:index'
 # a less obvious admin address keeps password-guessing bots away (e.g. ADMIN_URL=manage-7f3k/)
-ADMIN_URL = os.environ.get('ADMIN_URL', 'admin/').strip('/') + '/'
+ADMIN_URL = (os.environ.get('ADMIN_URL') or 'admin').strip('/') + '/'
 
 # Cache: rate limits and bank tokens must be shared by all server processes in production
 CACHES = {
@@ -224,8 +224,8 @@ ACCOUNTS = {
     'CODES_PER_HOUR': 5,      # per phone number
     'CODES_PER_DAY': 10,      # per phone number
     'MAX_ATTEMPTS': 5,        # wrong guesses before a code stops working
-    'DAILY_LIMIT': int(os.environ.get('AUTH_DAILY_SMS_LIMIT', '1000')),  # all numbers together: caps SMS spend if abused
-    'SESSION_DAYS': int(os.environ.get('AUTH_SESSION_DAYS', '180')),     # stay signed in (renewed while used)
+    'DAILY_LIMIT': int(os.environ.get('AUTH_DAILY_SMS_LIMIT') or 1000),  # all numbers together: caps SMS spend if abused
+    'SESSION_DAYS': int(os.environ.get('AUTH_SESSION_DAYS') or 180),     # stay signed in (renewed while used)
     'COOKIE': 'triada_auth',
     # development without an SMS provider: the code is returned to the page instead of texted
     'DEV_CODES': DEBUG,
@@ -233,10 +233,10 @@ ACCOUNTS = {
 
 # ---- Delivery map (checkout pin). OpenStreetMap by default: free, no API key. Any XYZ tile service works. ----
 MAP = {
-    'TILES': os.environ.get('MAP_TILES_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
-    'ATTRIBUTION': os.environ.get('MAP_ATTRIBUTION', '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'),
+    'TILES': os.environ.get('MAP_TILES_URL') or 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    'ATTRIBUTION': os.environ.get('MAP_ATTRIBUTION') or '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     # address lookup for a pin (reverse geocoding), called by our server and cached
-    'GEOCODER_URL': os.environ.get('GEOCODER_URL', 'https://nominatim.openstreetmap.org').rstrip('/'),
+    'GEOCODER_URL': (os.environ.get('GEOCODER_URL') or 'https://nominatim.openstreetmap.org').rstrip('/'),
     'GEOCODER_EMAIL': os.environ.get('GEOCODER_EMAIL', ''),  # Nominatim asks heavy users for a contact address
     # pins must be inside Georgia (south, west, north, east)
     'BOUNDS': (41.0, 39.9, 43.7, 46.8),

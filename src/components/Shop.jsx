@@ -52,10 +52,10 @@ export function ProductCard({ p, initialColor }) {
 
       <div className="card-body">
         <div className="card-swatches">
-          {p.colors.slice(0, 6).map(k => (
+          {p.colors.slice(0, 5).map(k => (
             <button key={k} className={`dot ${k === color ? 'is-active' : ''}`} style={{ '--sw': COLORS[k].hex }} onClick={() => setColor(k)} aria-label={L(COLORS[k])} title={L(COLORS[k])} />
           ))}
-          {p.colors.length > 6 && <span className="more">+{p.colors.length - 6}</span>}
+          {p.colors.length > 5 && <span className="more">+{p.colors.length - 5}</span>}
         </div>
         <a className="card-title" href={href}>{L(p.name)}</a>
         <div className="card-foot">

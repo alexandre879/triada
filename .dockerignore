@@ -12,3 +12,5 @@ backend/staticfiles
 **/*.pyc
 .env*
 !.env.production.example
+mobile
+scripts

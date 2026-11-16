@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { COLORS, CONFIG } from '../data.js';
 import { useLang } from '../lib/i18n.jsx';
 import { navigate } from '../lib/router.jsx';
@@ -6,8 +6,11 @@ import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
 import { pickImage } from './ProductVisual.jsx';
-import { photoProps } from '../lib/media.js';
+import { photoProps, photoUrl } from '../lib/media.js';
 import { Stars } from './Stars.jsx';
+
+// the full-screen photo viewer loads only when someone taps a photo
+const Lightbox = lazy(() => import('./Lightbox.jsx'));
 
 const FONTS = ['classic', 'modern', 'block'];
 export const recommendSize = waist => Math.min(150, Math.max(110, Math.ceil((waist + 15) / 5) * 5));
@@ -28,14 +31,23 @@ export function useConfigurator(p, { initialColor, initialText = '', forcePerson
   const [font, setFont] = useState('classic');
   const [qty, setQty] = useState(1);
   // with photos: start on the photo of the chosen colour; studio / personalisation start on the live preview
-  const [view, setView] = useState(() => (forcePersonal || initialText ? 'main' : photoView(p, color)));
+  const [view, setViewRaw] = useState(() => (forcePersonal || initialText ? 'main' : photoView(p, color)));
+  const [chosenView, setChosenView] = useState(false); // the customer picked a view themselves
+  const setView = v => { setChosenView(true); setViewRaw(v); };
+  // the live catalogue (with the shop's real photos) arrives after the first render: lead with a photo then
+  const hasPhotos = (p.images || []).length > 0;
+  const [photosSeen, setPhotosSeen] = useState(hasPhotos);
+  if (hasPhotos !== photosSeen) {
+    setPhotosSeen(hasPhotos);
+    if (!chosenView && !forcePersonal && !initialText) setViewRaw(photoView(p, color));
+  }
   const setColor = c => {
     setColorRaw(c);
-    setView(v => (v.startsWith('img') ? photoView(p, c) : v));
+    setViewRaw(v => (v.startsWith('img') ? photoView(p, c) : v));
   };
   const setText = value => {
     setTextRaw(value);
-    setView(v => (v === 'main' || v === 'detail' ? v : 'main')); // show the engraving preview while typing
+    setViewRaw(v => (v === 'main' || v === 'detail' ? v : 'main')); // show the engraving preview while typing
   };
 
   const engraved = personal && p.personal ? text.trim() : '';
@@ -56,14 +68,24 @@ export function ProductGallery({ cfg, photoCaption = true }) {
   const photos = p.images || [];
   const views = [...photos.map((_, i) => `img${i}`), 'main', 'detail', ...(p.photo ? ['photo'] : [])];
   const current = view.startsWith('img') ? photos[Number(view.slice(3))] : null;
+  // real photos (uploaded + the workshop one) open full screen; the drawings don't need zooming
+  const zoomable = [...photos.map(ph => ({ src: ph.url, alt: ph.alt || L(p.name) })), ...(p.photo ? [{ src: photoUrl(p.photo), alt: L(p.name) }] : [])];
+  const [zoomAt, setZoomAt] = useState(-1);
+  const openZoom = () => setZoomAt(current ? photos.indexOf(current) : zoomable.length - 1);
   return (
     <div className="gallery">
       <div className="pdp-stage">
         {current ? (
-          <img key={current.url} className="stage-img" src={current.url} alt={current.alt || L(p.name)} width={current.w || undefined} height={current.h || undefined} />
+          <button className="stage-zoom" onClick={openZoom} aria-label={t('lb_open')}>
+            <img key={current.url} className="stage-img" src={current.url} alt={current.alt || L(p.name)} width={current.w || undefined} height={current.h || undefined} />
+            <span className="zoom-hint" aria-hidden="true"><Icon name="search" /></span>
+          </button>
         ) : view === 'photo' ? (
           <figure className="stage-photo">
-            <img {...photoProps(p.photo)} alt={L(p.name)} />
+            <button className="stage-zoom" onClick={openZoom} aria-label={t('lb_open')}>
+              <img {...photoProps(p.photo)} alt={L(p.name)} />
+              <span className="zoom-hint" aria-hidden="true"><Icon name="search" /></span>
+            </button>
             {photoCaption && <figcaption><Icon name="tiktok" /> {t('from_workshop')}</figcaption>}
           </figure>
         ) : (
@@ -83,6 +105,11 @@ export function ProductGallery({ cfg, photoCaption = true }) {
           );
         })}
       </div>
+      {zoomAt >= 0 && (
+        <Suspense fallback={null}>
+          <Lightbox images={zoomable} start={zoomAt} onClose={() => setZoomAt(-1)} />
+        </Suspense>
+      )}
     </div>
   );
 }

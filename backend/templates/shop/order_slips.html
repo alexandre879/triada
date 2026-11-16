@@ -1,0 +1,78 @@
+{% load static %}<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<title>შეკვეთები — ბეჭდვა</title>
+<style>
+  @font-face { font-family: 'Noto Sans Georgian'; src: url("{% static 'shop/fonts/noto-sans-georgian-normal-georgian.woff2' %}") format('woff2'); font-weight: 400 800; }
+  @font-face { font-family: 'Triada Mtavruli Sans'; src: url("{% static 'shop/fonts/triada-mtavruli-sans.woff2' %}") format('woff2'); font-weight: 400 800; }
+  @page { size: A5; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.45 Inter, 'Noto Sans Georgian', system-ui, sans-serif; color: #111; background: #f2f2f2; }
+  .bar { position: sticky; top: 0; display: flex; gap: 12px; align-items: center; padding: 12px 20px; background: #111; color: #fff; }
+  .bar button { padding: 8px 18px; border: 0; border-radius: 99px; background: #d6b37b; font: inherit; font-weight: 700; cursor: pointer; }
+  .slip { width: 148mm; min-height: 200mm; margin: 16px auto; padding: 10mm; background: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.12); page-break-after: always; }
+  .slip:last-child { page-break-after: auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 8px; border-bottom: 2px solid #111; }
+  .brand { font: 700 18px 'Triada Mtavruli Sans', sans-serif; letter-spacing: .06em; }
+  .num { font-size: 20px; font-weight: 800; letter-spacing: .02em; }
+  .muted { color: #666; font-size: 11.5px; }
+  h2 { margin: 12px 0 6px; font: 700 11px 'Triada Mtavruli Sans', sans-serif; letter-spacing: .12em; color: #555; }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+  th { font-size: 11px; color: #666; font-weight: 600; }
+  .engrave { display: inline-block; margin-top: 4px; padding: 3px 10px; border: 2px solid #111; border-radius: 6px; font-size: 18px; font-weight: 800; letter-spacing: .08em; }
+  .who { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: start; }
+  .phone { font-size: 16px; font-weight: 700; }
+  .qr svg { width: 30mm; height: 30mm; display: block; }
+  .collect { margin-top: 10px; padding: 10px 12px; border: 2px dashed #111; border-radius: 8px; font-size: 16px; font-weight: 800; }
+  .paid { margin-top: 10px; padding: 10px 12px; background: #e9f6ec; border-radius: 8px; font-weight: 700; color: #1d6b33; }
+  .note { margin-top: 8px; padding: 8px 10px; background: #fff7e0; border-radius: 6px; }
+  @media print { body { background: #fff; } .bar { display: none; } .slip { margin: 0; box-shadow: none; width: auto; min-height: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar"><b>{{ orders|length }} შეკვეთა</b><button onclick="window.print()">ბეჭდვა</button><span class="muted" style="color:#bbb">A5 ფურცელი — თითო შეკვეთა ცალკე გვერდზე</span></div>
+{% for o in orders %}
+<section class="slip">
+  <header>
+    <div><div class="brand">ტრიადა</div><div class="muted">{{ o.created_at|date:"d.m.Y H:i" }}</div></div>
+    <div style="text-align:right"><div class="num">{{ o.number }}</div><div class="muted">{{ o.get_status_display }}</div></div>
+  </header>
+
+  <h2>დასამზადებელი</h2>
+  <table>
+    <tr><th>ნივთი</th><th>ფერი</th><th>ზომა</th><th>რაოდ.</th></tr>
+    {% for i in o.items.all %}
+    <tr>
+      <td><b>{{ i.name_ka }}</b>{% if i.engraving %}<br><span class="muted">ქარგვა ({{ i.font|default:"classic" }}):</span><br><span class="engrave">{{ i.engraving }}</span>{% endif %}</td>
+      <td>{{ i.color_name }}</td>
+      <td>{% if i.size %}{{ i.size }} სმ{% else %}—{% endif %}</td>
+      <td><b>× {{ i.qty }}</b></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% if o.note %}<div class="note"><b>კლიენტის კომენტარი:</b> {{ o.note }}</div>{% endif %}
+
+  <h2>მიწოდება — {{ o.get_shipping_method_display }}</h2>
+  <div class="who">
+    <div>
+      <div><b>{{ o.customer_name }}</b></div>
+      <div class="phone">{{ o.phone_display }}</div>
+      {% if o.address %}<div>{{ o.city }}, {{ o.address }}</div>{% endif %}
+      {% if o.map_url %}<div class="muted">QR → მდებარეობა Google Maps-ში</div>{% endif %}
+    </div>
+    {% if o.qr %}<div class="qr">{{ o.qr|safe }}</div>{% endif %}
+  </div>
+
+  {% if o.payment_status == 'paid' %}
+    <div class="paid">✓ გადახდილია ბარათით — {{ o.total }} ₾</div>
+  {% elif o.payment_method == 'cod' %}
+    <div class="collect">გადასახდელი მიტანისას: {{ o.total }} ₾</div>
+  {% else %}
+    <div class="collect">{{ o.get_payment_method_display }} — {{ o.total }} ₾ ({{ o.get_payment_status_display }})</div>
+  {% endif %}
+</section>
+{% endfor %}
+</body>
+</html>

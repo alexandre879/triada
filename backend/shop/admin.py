@@ -1,4 +1,5 @@
 import csv
+import re
 
 from django.contrib import admin, messages
 from django.http import HttpResponse
@@ -160,7 +161,7 @@ class OrderAdmin(ModelAdmin):
     actions = [_status_action(s, i) for s, i in [
         ('confirmed', 'task_alt'), ('in_production', 'construction'), ('shipped', 'local_shipping'),
         ('delivered', 'inventory'), ('cancelled', 'cancel'),
-    ]] + ['sync_payments', 'refund_payments', 'export_csv']
+    ]] + ['print_slips', 'sync_payments', 'refund_payments', 'export_csv']
     readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang',
                        'payment_provider', 'customer', 'map_link']
     warn_unsaved_form = True
@@ -184,6 +185,18 @@ class OrderAdmin(ModelAdmin):
         if obj.payment_method != Order.Payment.CARD and obj.payment_status == Order.PaymentStatus.UNPAID:
             return None  # cash / transfer: nothing to show until marked paid
         return obj.payment_status, obj.get_payment_status_display()
+
+    @action(description='ბეჭდვა (სახელოსნოსა და კურიერისთვის)', icon='print')
+    def print_slips(self, request, queryset):
+        """One A5 page per order: what to make (embroidery text large) and where to deliver (QR to the map pin)."""
+        import segno
+        from django.shortcuts import render
+        orders = list(queryset.prefetch_related('items').order_by('created_at')[:200])
+        for o in orders:
+            # omitsize → a viewBox instead of fixed pixels, so the code scales to the printed size
+            o.qr = segno.make(o.map_url, error='m').svg_inline(border=1, omitsize=True) if o.map_url else ''
+            o.phone_display = re.sub(r'^\+995(\d{3})(\d{2})(\d{2})(\d{2})$', r'+995 \1 \2 \3 \4', o.phone)
+        return render(request, 'shop/order_slips.html', {'orders': orders})
 
     @action(description='გადახდის სტატუსის განახლება (ბანკიდან)', icon='sync')
     def sync_payments(self, request, queryset):

@@ -61,6 +61,20 @@ class MapPinTests(TestCase):
         page = self.client.get(f'/{settings.ADMIN_URL}shop/order/{Order.objects.get().pk}/change/')
         self.assertContains(page, 'https://www.google.com/maps/search/?api=1&amp;query=41.709123,44.755600')
 
+    def test_printable_slips_for_workshop_and_courier(self):
+        self.api.post('/api/orders/', {'customer': {**CUSTOMER, **VAKE}, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+                                       'items': [{'id': 'belt-classic', 'color': 'black', 'size': 120, 'text': 'NIKA'}]}, format='json')
+        self.order(shipping='pickup')
+        staff = get_user_model().objects.create_superuser('owner', 'o@example.com', 'pass-12345!')
+        self.client.force_login(staff)
+        res = self.client.post(f'/{settings.ADMIN_URL}shop/order/', {'action': 'print_slips', '_selected_action': list(Order.objects.values_list('pk', flat=True))})
+        html = res.content.decode()
+        self.assertEqual(html.count('class="slip"'), 2)
+        self.assertIn('<span class="engrave">NIKA</span>', html)
+        self.assertIn('120 სმ', html)
+        self.assertIn('გადასახდელი მიტანისას', html)
+        self.assertEqual(html.count('<svg'), 1)  # QR only for the order with a map pin
+
     def test_catalog_carries_colours_and_categories_for_the_app(self):
         config = self.api.get('/api/catalog/').json()['config']
         self.assertEqual(config['colors']['cognac'], {'ka': 'კონიაკისფერი', 'en': 'Cognac', 'hex': '#8c4b22'})

@@ -8,7 +8,7 @@ import { byId } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { useRoute } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
-import { money } from '../lib/store.jsx';
+import { money, useStore } from '../lib/store.jsx';
 import { LAST_ORDER_KEY } from './Checkout.jsx';
 
 const FLOW = ['new', 'confirmed', 'in_production', 'shipped', 'delivered'];
@@ -87,7 +87,42 @@ function PayPanel({ order }) {
   );
 }
 
-function OrderDetails({ order, fresh, returning, checking, startFailed }) {
+/** The owner's self-service: cancel while it's still new and unpaid; put the same items in the cart again. */
+function OrderSelfService({ order, onChange }) {
+  const { t } = useLang();
+  const { customer } = useAccount();
+  const { add } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const owner = customer && customer.phone === order.phone;
+  const cancellable = owner && order.status === 'new' && !['paid', 'pending'].includes(order.paymentStatus);
+  const again = order.items.filter(i => byId(i.productId));
+  const cancel = async () => {
+    if (!window.confirm(t('order_cancel_confirm'))) return;
+    setBusy(true);
+    setError('');
+    try {
+      onChange((await api.cancelOrder(order.number)).order);
+    } catch (err) {
+      setError(err instanceof ApiError && err.code === 'not_cancellable' ? t('order_not_cancellable') : t('err_server'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reorder = () => again.forEach(i => add({ id: i.productId, color: i.color, size: i.size, text: i.engraving || '', font: i.font || 'classic', qty: i.qty }));
+  if (!cancellable && !again.length) return null;
+  return (
+    <>
+      {error && <p className="form-alert" role="alert">{error}</p>}
+      <div className="order-actions order-self">
+        {again.length > 0 && <button className="btn btn-outline" onClick={reorder}><Icon name="ret" /> {t('order_again')}</button>}
+        {cancellable && <button className="btn btn-ghost" onClick={cancel} disabled={busy}>{busy ? '…' : t('order_cancel')}</button>}
+      </div>
+    </>
+  );
+}
+
+function OrderDetails({ order, fresh, returning, checking, startFailed, onChange }) {
   const { t, L, lang } = useLang();
   const waText = `${t('order_no')}: ${order.number}`;
   const card = order.paymentMethod === 'card';
@@ -167,6 +202,8 @@ function OrderDetails({ order, fresh, returning, checking, startFailed }) {
           </div>
         </dl>
       </div>
+
+      <OrderSelfService order={order} onChange={onChange} />
 
       <div className="order-actions">
         <a className="btn btn-wa btn-lg" href={`https://wa.me/${CONFIG.whatsapp || ''}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer">
@@ -271,7 +308,7 @@ export default function OrderPage({ number }) {
   return (
     <section className="wrap">
       {order
-        ? <OrderDetails order={order} fresh={!!initial} returning={returning} checking={checking} startFailed={query.payment === 'error'} />
+        ? <OrderDetails order={order} fresh={!!initial} returning={returning} checking={checking} startFailed={query.payment === 'error'} onChange={setOrder} />
         : number && owned === 'checking' ? <div className="page-loading" aria-busy="true" />
           : <Lookup key={number} initialNumber={number} onFound={setOrder} />}
     </section>

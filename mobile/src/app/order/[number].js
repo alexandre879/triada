@@ -1,12 +1,12 @@
 import { Image } from 'expo-image';
-import { Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert as Confirm, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../../components/Icon';
 import { Alert, Button, Caps, Card, H, Price, T } from '../../components/ui';
-import { api } from '../../lib/api';
+import { ApiError, api } from '../../lib/api';
 import { useLang } from '../../lib/i18n';
 import { productImage, useShop } from '../../lib/shop';
 import { C, money } from '../../lib/theme';
@@ -17,7 +17,7 @@ const PAID = ['paid', 'refunded', 'partially_refunded'];
 export default function Order() {
   const { number, fresh, payment } = useLocalSearchParams();
   const { t, L, lang } = useLang();
-  const { byId, config } = useShop();
+  const { byId, config, add } = useShop();
   const insets = useSafeAreaInsets();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState('');
@@ -59,6 +59,19 @@ export default function Order() {
     } finally {
       setPaying(false);
     }
+  };
+
+  const cancel = () => Confirm.alert(t('order_cancel'), t('order_cancel_confirm'), [
+    { text: t('close'), style: 'cancel' },
+    { text: t('order_cancel'), style: 'destructive', onPress: async () => {
+      try { setOrder((await api.cancelOrder(number)).order); } catch (err) {
+        setError(err instanceof ApiError && err.code === 'not_cancellable' ? t('order_not_cancellable') : t('err_server'));
+      }
+    } }
+  ]);
+  const reorder = () => {
+    order.items.filter(i => byId(i.productId)).forEach(i => add({ id: i.productId, color: i.color, size: i.size, text: i.engraving || '', qty: i.qty }));
+    router.navigate('/cart');
   };
 
   if (!order) {
@@ -131,6 +144,12 @@ export default function Order() {
         <View style={st.sum}><T muted>{t('shipping')}</T><T>{order.shipping ? money(order.shipping) : t('free')}</T></View>
         <View style={[st.sum, { paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line }]}><Caps size={13} color={C.ink}>{t('total')}</Caps><Price value={order.total} size={26} /></View>
       </Card>
+
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {order.items.some(i => byId(i.productId)) ? <Button title={t('order_again')} icon="bag" variant="outline" small onPress={reorder} style={{ flex: 1 }} /> : null}
+        {order.status === 'new' && !['paid', 'pending'].includes(order.paymentStatus)
+          ? <Button title={t('order_cancel')} variant="ghost" small onPress={cancel} style={{ flex: 1 }} /> : null}
+      </View>
 
       <Card>
         <T muted size={13}>{t(`ship_${order.shippingMethod}`)}{order.address ? ` — ${order.city}, ${order.address}` : ''}</T>

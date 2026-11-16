@@ -1200,3 +1200,5 @@ body.has-app-banner .wa-float { bottom: calc(96px + env(safe-area-inset-bottom))
 .acc-review .sum-thumb { width: 52px; height: 52px; }
 .acc-review b { font-family: var(--caps); font-size: 13px; font-weight: 600; letter-spacing: .03em; }
 .acc-review .btn { height: 38px; padding: 0 14px; font-size: 13px; }
+
+.order-self { margin: 4px 0 18px; }

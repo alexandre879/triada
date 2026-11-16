@@ -53,6 +53,7 @@ export const api = {
   quote: payload => request('POST', '/api/cart/quote/', payload),
   createOrder: payload => request('POST', '/api/orders/', payload),
   getOrder: number => request('GET', `/api/orders/${q(number)}/`),
+  cancelOrder: number => request('POST', `/api/orders/${q(number)}/cancel/`, {}),
   pay: number => request('POST', `/api/orders/${q(number)}/pay/`, {}),
   paymentStatus: number => request('POST', `/api/orders/${q(number)}/payment/`, {}),
   requestCode: (phone, lang) => request('POST', '/api/auth/code/', { phone, lang }),

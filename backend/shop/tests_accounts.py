@@ -278,3 +278,53 @@ class WishlistTests(TestCase):
         self.assertEqual(signed_in_client('+995599001122').get('/api/account/wishlist/').json()['items'], [])
         self.assertEqual(APIClient().get('/api/account/wishlist/').status_code, 401)
         self.assertEqual(web.put('/api/account/wishlist/', {'items': 'keychain'}, format='json').status_code, 400)
+
+
+@override_settings(ACCOUNTS=DEV, SMS=NO_SMS, PAYMENTS={**PAYMENTS, 'PROVIDERS': [], 'TEST_MODE': True})
+class CancelOrderTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_catalog', verbosity=0)
+
+    def setUp(self):
+        cache.clear()
+        from .testing import signed_in_client
+        self.api = signed_in_client()
+        patcher = mock.patch('shop.views.notify.send_async')
+        self.telegram = patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def place(self, payment='cod', provider='', coupon=''):
+        res = self.api.post('/api/orders/', {'customer': CHECKOUT, 'shippingMethod': 'tbilisi', 'paymentMethod': payment,
+                                             'paymentProvider': provider, 'couponCode': coupon, 'items': ITEMS}, format='json')
+        self.assertEqual(res.status_code, 201, res.content)
+        return res.json()['order']['number']
+
+    def cancel(self, number, api=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            return (api or self.api).post(f'/api/orders/{number}/cancel/', {}, format='json')
+
+    def test_owner_cancels_a_new_unpaid_order(self):
+        from .models import Coupon
+        Coupon.objects.create(code='HELLO', kind='percent', value=10, max_uses=5)
+        number = self.place(coupon='HELLO')
+        self.assertEqual(Coupon.objects.get().used_count, 1)
+        res = self.cancel(number)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()['order']['status'], 'cancelled')
+        self.assertEqual([e['status'] for e in res.json()['order']['events']], ['new', 'cancelled'])
+        self.assertEqual(Coupon.objects.get().used_count, 0)  # the code can be used again
+        self.telegram.assert_called_once()
+        self.assertEqual(self.cancel(number).json(), {'error': 'not_cancellable'})  # only once
+
+    def test_cannot_cancel_once_work_started_or_paid_or_someone_elses(self):
+        from .testing import signed_in_client
+        started = self.place()
+        Order.objects.filter(number=started).update(status=Order.Status.CONFIRMED)
+        self.assertEqual(self.cancel(started).status_code, 409)
+        paid = self.place('card', 'test')
+        Order.objects.filter(number=paid).update(payment_status=Order.PaymentStatus.PAID)
+        self.assertEqual(self.cancel(paid).status_code, 409)
+        mine = self.place()
+        self.assertEqual(self.cancel(mine, signed_in_client('+995599001122')).status_code, 404)
+        self.assertEqual(APIClient().post(f'/api/orders/{mine}/cancel/', {}, format='json').status_code, 401)

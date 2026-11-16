@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch
 import html as html_lib
 import logging
 import re
@@ -20,8 +20,8 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 
 from . import notify, payments, sms
-from .auth import current_customer
-from .models import OnlinePayment, Order, OrderEvent, OrderItem, Product
+from .auth import IsCustomer, current_customer
+from .models import Coupon, OnlinePayment, Order, OrderEvent, OrderItem, Product
 from . import constants as C
 from .serializers import (InquirySerializer, OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
                           QuoteSerializer, normalize_phone, with_ratings)
@@ -156,6 +156,26 @@ class OrderPayView(APIView):
         except payments.PaymentError:
             return Response({'error': 'payment_unavailable'}, status=status.HTTP_502_BAD_GATEWAY)
         return Response({'redirectUrl': payment.redirect_url})
+
+
+class OrderCancelView(APIView):
+    """The signed-in owner cancels an order that is still new and unpaid (before the workshop starts on it)."""
+    permission_classes = [IsCustomer]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'lookup'
+
+    def post(self, request, number):
+        order = _customer_order(request, number, None)
+        if order.status != Order.Status.NEW or order.payment_status in (Order.PaymentStatus.PAID, Order.PaymentStatus.PENDING):
+            return Response({'error': 'not_cancellable'}, status=status.HTTP_409_CONFLICT)
+        with transaction.atomic():
+            order.status = Order.Status.CANCELLED
+            order.admin_note = (order.admin_note + '\n' if order.admin_note else '') + 'გააუქმა კლიენტმა საიტიდან/აპიდან'
+            order.save()
+            if order.coupon_code:  # give the promo-code use back
+                Coupon.objects.filter(code=order.coupon_code, used_count__gt=0).update(used_count=F('used_count') - 1)
+        transaction.on_commit(lambda: notify.send_async(f'❌ <b>კლიენტმა გააუქმა შეკვეთა {order.number}</b> — {order.total} ₾'))
+        return Response({'order': OrderPublicSerializer(_order_queryset().get(pk=order.pk)).data})
 
 
 class OrderPaymentStatusView(APIView):

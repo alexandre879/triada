@@ -18,6 +18,7 @@ urlpatterns = [
     path('orders/', views.OrderCreateView.as_view(), name='order-create'),
     path('orders/<str:number>/', views.OrderLookupView.as_view(), name='order-lookup'),
     path('orders/<str:number>/pay/', views.OrderPayView.as_view(), name='order-pay'),
+    path('orders/<str:number>/cancel/', views.OrderCancelView.as_view(), name='order-cancel'),
     path('orders/<str:number>/payment/', views.OrderPaymentStatusView.as_view(), name='order-payment-status'),
     path('payments/<str:provider>/callback/', views.PaymentCallbackView.as_view(), name='payment-callback'),
     path('payments/test/<uuid:payment_uuid>/', views.test_bank, name='test-bank'),

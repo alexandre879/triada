@@ -125,8 +125,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn-outline:hover { border-color: var(--ink); background: rgba(255, 255, 255, .06); }
 .btn-ghost { color: var(--ink-2); }
 .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
-.btn-tt { background: #fe2c55; color: #fff; }
-.btn-tt:hover { background: #ff4268; box-shadow: 0 14px 40px -12px rgba(254, 44, 85, .55); }
+.btn-tt { background: #dc1f47; color: #fff; } /* TikTok red, deepened just enough for readable white text (4.85:1) */
+.btn-tt:hover { background: #cf1b42; box-shadow: 0 14px 40px -12px rgba(254, 44, 85, .55); }
 .btn-wa { background: #1f9d55; color: #fff; }
 .btn-wa:hover { background: #22b05f; }
 .btn-lg { height: 58px; padding: 0 32px; font-size: 15.5px; }
@@ -680,7 +680,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .crumbs a:hover { color: var(--ink); }
 .crumbs span[aria-current] { color: var(--ink-2); }
 .page-title { margin: 8px 0 28px; font-size: clamp(2.4rem, 5vw, 3.8rem); }
-.co-grid { display: grid; gap: 20px; }
+.co-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; } /* minmax: wide content (the map) can't push the column past the screen */
 @media (min-width: 960px) { .co-grid { grid-template-columns: 1.35fr 1fr; gap: 32px; align-items: start; } .co-summary { position: sticky; top: calc(var(--header-h) + 20px); } }
 .co-main { display: grid; gap: 16px; }
 .co-card { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 26px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
@@ -872,7 +872,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 :lang(ka) .cta-band h2 { font-family: var(--ka-serif); font-weight: 300; font-size: clamp(1.5rem, 2.8vw, 2.3rem); }
 
 /* help centre */
-.help-layout { display: grid; gap: 28px; padding-top: 30px; padding-bottom: 96px; }
+.help-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 30px; padding-bottom: 96px; }
 @media (min-width: 960px) { .help-layout { grid-template-columns: 260px minmax(0, 1fr); gap: 56px; align-items: start; } }
 .help-nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter); }
 .help-nav::-webkit-scrollbar { display: none; }
@@ -1209,3 +1209,90 @@ body.has-app-banner .wa-float { bottom: calc(96px + env(safe-area-inset-bottom))
 .gift-opt .toggle > span:last-child { display: grid; gap: 2px; }
 .gift-opt .toggle small { font-size: 12.5px; color: var(--muted); }
 .gift-opt .toggle b { font-family: var(--caps); font-weight: 600; letter-spacing: .03em; }
+
+/* help tables on phones: let headers wrap and tighten the cells so the table fits the screen */
+@media (max-width: 600px) {
+  .help-table { font-size: 14px; }
+  .help-table th, .help-table td { padding: 10px 6px; overflow-wrap: anywhere; }
+  .help-table th { letter-spacing: .04em; }
+  .help-table td:last-child, .help-table th:last-child { white-space: nowrap; text-align: right; }
+}
+
+/* ---------- Sticky bars: only while the real button is off screen ---------- */
+.sticky-buy, .co-sticky { transition: transform .35s var(--ease), opacity .35s; }
+.sticky-buy.is-hidden, .co-sticky.is-hidden { transform: translateY(110%); opacity: 0; pointer-events: none; }
+
+/* ---------- Checkout on phones ---------- */
+.co-mobile-sum { margin: 4px 0 18px; border-radius: var(--radius-sm); background: var(--surface); border: 1px solid var(--line-2); }
+.co-mobile-sum summary { display: flex; align-items: center; gap: 10px; padding: 14px 16px; cursor: pointer; list-style: none; }
+.co-mobile-sum summary::-webkit-details-marker { display: none; }
+.co-mobile-sum summary > .ic { color: var(--gold); }
+.co-mobile-sum summary span { flex: 1; font-family: var(--caps); font-size: 13.5px; font-weight: 600; letter-spacing: .03em; }
+.co-mobile-sum summary small { font-family: var(--sans); font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.co-mobile-sum summary b { font-family: var(--serif); font-size: 22px; font-weight: 500; color: var(--gold-2); }
+.co-mobile-sum-ic { width: 16px; height: 16px; color: var(--muted); transition: transform .3s var(--ease); }
+.co-mobile-sum[open] .co-mobile-sum-ic { transform: rotate(45deg); }
+.co-mobile-sum .sum-lines, .co-mobile-sum .totals { padding: 0 16px; }
+.co-mobile-sum .totals { padding-bottom: 14px; }
+.co-sticky { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; gap: 14px;
+  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom)); background: rgba(14, 11, 9, .95); backdrop-filter: blur(14px); border-top: 1px solid var(--line-2); }
+.co-sticky small { display: block; font-size: 12px; color: var(--muted); }
+.co-sticky strong { font-family: var(--serif); font-size: 24px; font-weight: 500; line-height: 1; color: var(--gold-2); }
+.co-sticky .btn { flex: 1; height: 50px; padding: 0 16px; font-size: 13.5px; }
+@media (max-width: 899px) { .checkout { padding-bottom: 96px; } } /* room for the sticky bar, without layout jumps */
+
+/* ---------- Focused checkout footer ---------- */
+.site-footer.is-minimal { padding: 28px 0 calc(28px + env(safe-area-inset-bottom)); }
+.footer-min { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; font-size: 13.5px; color: var(--muted); }
+.footer-min > span { display: inline-flex; align-items: center; gap: 8px; }
+.footer-min .ic { width: 17px; height: 17px; color: var(--ok); }
+
+/* ---------- Footer link groups: tap to open on phones ---------- */
+.f-group summary { list-style: none; cursor: pointer; }
+.f-group summary::-webkit-details-marker { display: none; }
+@media (max-width: 767px) {
+  .f-group { border-bottom: 1px solid var(--line); }
+  .f-group summary { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
+  .f-group summary .f-title { margin: 0; }
+  .f-group summary::after { content: '+'; font-size: 20px; line-height: 1; color: var(--gold); transition: transform .3s var(--ease); }
+  .f-group[open] summary::after { transform: rotate(45deg); }
+  .f-group ul { padding-bottom: 14px; }
+}
+@media (min-width: 768px) { .f-group summary { pointer-events: none; } }
+
+/* ---------- Trust strip under the hero ---------- */
+.trust-bar { border-block: 1px solid var(--line); background: var(--bg-2); }
+.trust-bar ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.trust-bar li { display: flex; align-items: center; gap: 10px; padding: 14px 4px; font-size: 13.5px; color: var(--ink-2); }
+.trust-bar li:nth-child(odd) { padding-right: 10px; }
+.trust-bar .ic { flex: none; width: 22px; height: 22px; color: var(--gold); }
+:lang(ka) .trust-bar span { font-family: var(--caps); font-size: 12.5px; font-weight: 600; letter-spacing: .03em; }
+@media (min-width: 900px) {
+  .trust-bar ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .trust-bar li { justify-content: center; padding: 20px 8px; border-left: 1px solid var(--line); }
+  .trust-bar li:first-child { border-left: 0; }
+}
+
+/* ---------- Home on phones: swipe rows instead of tall stacks ---------- */
+@media (max-width: 767px) {
+  :lang(ka) .display { font-size: 1.95rem; }
+  .cat-grid, .shop-sec .products, .pillars {
+    grid-template-columns: none; grid-auto-flow: column; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) 8px;
+    scroll-padding-inline: var(--gutter);
+  }
+  .cat-grid::-webkit-scrollbar, .shop-sec .products::-webkit-scrollbar, .pillars::-webkit-scrollbar { display: none; }
+  .cat-grid { grid-auto-columns: 44%; grid-auto-rows: 200px; }
+  .cat-grid .cat-tile { grid-column: auto; grid-row: auto; scroll-snap-align: start; }
+  .cat-belts .cat-art { inset: 10% 8% 30%; }
+  .cat-belts .cat-label span, :lang(ka) .cat-belts .cat-label span { font-size: clamp(17px, 4.6vw, 22px); }
+  .shop-sec .products { grid-auto-columns: 46%; }
+  .shop-sec .products > * { scroll-snap-align: start; }
+  .pillars { grid-auto-columns: 82%; }
+  .pillars > * { scroll-snap-align: start; }
+}
+@media (max-width: 767px) {
+  .section { padding: 52px 0; }                 /* tighter rhythm on phones */
+  .cat-grid .cat-arrow { display: none; }        /* the whole card is the link; the label gets the full width */
+  .cat-grid .cat-label { left: 14px; right: 14px; bottom: 12px; }
+}

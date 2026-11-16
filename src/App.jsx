@@ -140,7 +140,7 @@ function Storefront() {
           <Suspense fallback={<div className="page-loading" aria-busy="true" />}>{route(path)}</Suspense>
         </PageBoundary>
       </main>
-      <Footer />
+      <Footer minimal={path.startsWith('/checkout')} />
       <CartDrawer />
       <WhatsAppButton />
       <AppBanner />

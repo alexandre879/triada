@@ -10,6 +10,7 @@ import { useLang } from '../lib/i18n.jsx';
 import { navigate } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
 import { byId, money, shippingFor, toApiItems, unitPrice, useStore } from '../lib/store.jsx';
+import { useVisible } from '../lib/useVisible.js';
 
 const SHIP_METHODS = ['tbilisi', 'regions', 'pickup'];
 // the map (Leaflet + tiles) loads only when the checkout is opened
@@ -88,6 +89,8 @@ export default function Checkout() {
   usePageMeta(t('co_title'));
 
   const quote = useQuote(cart, ship, code);
+  const submitRef = useRef(null);
+  const submitVisible = useVisible(submitRef);
   const couponOk = !!(quote?.coupon && !quote.couponError);
   const couponErr = code && quote ? couponMessage(t, quote) : '';
   // local estimate until the server answers
@@ -232,11 +235,50 @@ export default function Checkout() {
     );
   }
 
+  const itemList = (
+    <ul className="sum-lines">
+      {cart.map(l => {
+        const p = byId(l.id);
+        return (
+          <li key={l.key} className="sum-line">
+            <span className="sum-thumb">
+              <ProductVisual p={p} color={l.color} text={l.text} font={l.font} />
+              <i>{l.qty}</i>
+            </span>
+            <span>
+              <b>{L(p.name)}</b>
+              <small>{[L(COLORS[l.color]), l.size && `${l.size} სმ`, l.text && `„${l.text}“`].filter(Boolean).join(' · ')}</small>
+            </span>
+            <span>{money(unitPrice(l) * l.qty)}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const itemCount = cart.reduce((n, l) => n + l.qty, 0);
+  const submitLabel = redirecting ? t('co_redirecting') : sending ? t('co_sending')
+    : <>{pay === 'card' ? <><Icon name="card" /> {t('co_pay')}</> : t('co_place')} · {money(totals.total)}</>;
+
   return (
     <section className="wrap checkout">
       <nav className="crumbs" aria-label="breadcrumb"><a href="/">{t('nav_home')}</a><span>/</span><span aria-current="page">{t('co_title')}</span></nav>
       <h1 className="page-title">{t('co_title')}</h1>
-      <form className="co-grid" onSubmit={submit} noValidate>
+      {/* phones: what you're buying and the total, right at the top (tap to see the items) */}
+      <details className="co-mobile-sum hide-desktop">
+        <summary>
+          <Icon name="bag" />
+          <span>{t('co_summary')} <small>· {t('co_items', itemCount)}</small></span>
+          <b>{money(totals.total)}</b>
+          <Icon name="plus" className="co-mobile-sum-ic" />
+        </summary>
+        {itemList}
+        <div className="totals">
+          <div><span>{t('subtotal')}</span><span>{money(totals.subtotal)}</span></div>
+          {totals.discount > 0 && <div className="discount"><span>{t('discount')}</span><span>−{money(totals.discount)}</span></div>}
+          <div><span>{t('shipping')}</span><span>{totals.shipping ? money(totals.shipping) : t('free')}</span></div>
+        </div>
+      </details>
+      <form id="co-form" className="co-grid" onSubmit={submit} noValidate>
         <div className="co-main">
           <fieldset className="co-card">
             <legend>1. {t('co_contact')}</legend>
@@ -367,24 +409,7 @@ export default function Checkout() {
         <aside className="co-summary">
           <div className="co-card">
             <h2>{t('co_summary')}</h2>
-            <ul className="sum-lines">
-              {cart.map(l => {
-                const p = byId(l.id);
-                return (
-                  <li key={l.key} className="sum-line">
-                    <span className="sum-thumb">
-                      <ProductVisual p={p} color={l.color} text={l.text} font={l.font} />
-                      <i>{l.qty}</i>
-                    </span>
-                    <span>
-                      <b>{L(p.name)}</b>
-                      <small>{[L(COLORS[l.color]), l.size && `${l.size} სმ`, l.text && `„${l.text}“`].filter(Boolean).join(' · ')}</small>
-                    </span>
-                    <span>{money(unitPrice(l) * l.qty)}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            {itemList}
 
             <div className="promo-box">
               {couponOk ? (
@@ -420,9 +445,8 @@ export default function Checkout() {
               <div className="grand"><span>{t('total')}</span><span>{money(totals.total)}</span></div>
             </div>
             {alert && <p className="form-alert" role="alert">{alert}</p>}
-            <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={sending || redirecting}>
-              {redirecting ? t('co_redirecting') : sending ? t('co_sending')
-                : <>{pay === 'card' ? <><Icon name="card" /> {t('co_pay')}</> : t('co_place')} · {money(totals.total)}</>}
+            <button ref={submitRef} type="submit" className="btn btn-primary btn-lg btn-block" disabled={sending || redirecting}>
+              {submitLabel}
             </button>
             <p className="muted small">
               <Icon name="shield" className="inline-ic" /> {t('co_terms')} <a className="link-btn" href="/terms" target="_blank" rel="noopener">{t('footer_terms')}</a>
@@ -430,6 +454,14 @@ export default function Checkout() {
           </div>
         </aside>
       </form>
+
+      {/* phones: the total and the button stay in reach while filling in the form */}
+      <div className={`co-sticky hide-desktop ${submitVisible ? 'is-hidden' : ''}`} aria-hidden={submitVisible}>
+        <div><small>{t('total')}</small><strong>{money(totals.total)}</strong></div>
+        <button type="submit" form="co-form" className="btn btn-primary" disabled={sending || redirecting} tabIndex={submitVisible ? -1 : 0}>
+          {submitLabel}
+        </button>
+      </div>
     </section>
   );
 }

@@ -112,7 +112,7 @@ export function SizeCalculator({ onPick }) {
  * The buying panel. `heading` sets the title tag (h1 on the product page),
  * `details` shows the description/care/delivery accordions, `buyNow` adds a one-click checkout button.
  */
-export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, buyNow = false, hideTitle = false }) {
+export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, buyNow = false, hideTitle = false, buyRef }) {
   const { t, L } = useLang();
   const { add, wish, toggleWish } = useStore();
   const { p } = cfg;
@@ -198,7 +198,7 @@ export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, b
         </div>
       )}
 
-      <div className="buy-row">
+      <div className="buy-row" ref={buyRef}>
         <div className="stepper big">
           <button onClick={() => cfg.setQty(q => Math.max(1, q - 1))} aria-label="−">−</button>
           <span aria-live="polite">{cfg.qty}</span>

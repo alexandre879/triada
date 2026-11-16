@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { COLORS, CONFIG, CORP_TIERS, FAQ, TIKTOK } from '../data.js';
+import { useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
@@ -208,6 +209,25 @@ export function Faq({ limit, more = false }) {
         </div>
         {more && <div className="show-more"><a className="btn btn-outline" href="/help#faq">{t('faq_more')} <Icon name="arrow" /></a></div>}
       </div>
+    </section>
+  );
+}
+
+/** Right under the hero: the four reasons a first-time customer can buy with confidence. */
+export function TrustBar() {
+  const { t } = useLang();
+  useCatalog(); // the free-delivery threshold comes from the server
+  const items = [
+    ['truck', t('trust_free_ship', CONFIG.freeShipFrom)],
+    ['card', t('trust_cod')],
+    ['hand', t('trust_handmade')],
+    ['ret', t('trust_returns')]
+  ];
+  return (
+    <section className="trust-bar" aria-label={t('trust_label')}>
+      <ul className="wrap">
+        {items.map(([icon, text]) => <li key={icon}><Icon name={icon} /><span>{text}</span></li>)}
+      </ul>
     </section>
   );
 }

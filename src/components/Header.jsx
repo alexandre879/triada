@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, COLORS, CONFIG } from '../data.js';
 import { useCatalog } from '../lib/catalog.jsx';
 import { matchesQuery, searchIndex } from '../lib/search.js';
-import { NavLink, navigate } from '../lib/router.jsx';
+import { NavLink, navigate, useRoute } from '../lib/router.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
@@ -115,6 +115,7 @@ function AccountButton() {
 
 export default function Header() {
   const { lang, setLang, t } = useLang();
+  const { path } = useRoute();
   const { count, wish, setCartOpen } = useStore();
   const [scrolled, setScrolled] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -129,7 +130,7 @@ export default function Header() {
 
   return (
     <>
-      <Announcement />
+      {!path.startsWith('/checkout') && <Announcement />}
       <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="wrap header-inner">
           <div className="header-left">

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { CATEGORIES } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import { ProductGallery, ProductOptions, useConfigurator } from '../components/ProductConfigurator.jsx';
@@ -9,6 +9,7 @@ import { useLang } from '../lib/i18n.jsx';
 import { useRoute } from '../lib/router.jsx';
 import { usePageMeta, useJsonLd } from '../lib/seo.js';
 import { money, useStore } from '../lib/store.jsx';
+import { useVisible } from '../lib/useVisible.js';
 import NotFound from './NotFound.jsx';
 
 const RECENT_KEY = 'triada_recent';
@@ -55,6 +56,8 @@ function ProductView({ p, initialColor }) {
   const cfg = useConfigurator(p, { initialColor });
   const category = CATEGORIES.find(c => c.id === p.cat);
   const recentIds = useRecentlyViewed(p.id);
+  const buyRef = useRef(null);
+  const buyVisible = useVisible(buyRef);
 
   usePageMeta(L(p.name), L(p.short), p.photo ? `${location.origin}/img/${p.photo}` : undefined);
   useJsonLd({
@@ -99,7 +102,7 @@ function ProductView({ p, initialColor }) {
       <section className="wrap pdp">
         <div className="pdp-gallery"><ProductGallery cfg={cfg} /></div>
         <div>
-          <ProductOptions cfg={cfg} heading="h1" buyNow />
+          <ProductOptions cfg={cfg} heading="h1" buyNow buyRef={buyRef} />
           <CopyLink title={L(p.name)} />
         </div>
       </section>
@@ -122,7 +125,7 @@ function ProductView({ p, initialColor }) {
         </section>
       )}
 
-      <div className="sticky-buy hide-desktop">
+      <div className={`sticky-buy hide-desktop ${buyVisible ? 'is-hidden' : ''}`} aria-hidden={buyVisible}>
         <div>
           <small>{L(p.name)}</small>
           <strong>{money(cfg.unit)}</strong>

@@ -1,13 +1,49 @@
+import { useEffect, useState } from 'react';
 import { CATEGORIES, CONFIG } from '../data.js';
 import { useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import Icon from './Icon.jsx';
 import { Logo } from './ProductArt.jsx';
 
-export default function Footer() {
+/** A link group: always open on larger screens, tap-to-open on phones (keeps the footer short). */
+function Group({ title, children }) {
+  const wide = () => typeof matchMedia === 'function' && matchMedia('(min-width: 768px)').matches;
+  const [open, setOpen] = useState(wide);
+  useEffect(() => {
+    const mq = matchMedia('(min-width: 768px)');
+    const sync = () => setOpen(mq.matches);
+    mq.addEventListener?.('change', sync);
+    return () => mq.removeEventListener?.('change', sync);
+  }, []);
+  return (
+    <details className="f-group" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary><h2 className="f-title">{title}</h2></summary>
+      {children}
+    </details>
+  );
+}
+
+/** Checkout: no menus to wander off to — just reassurance and the essentials. */
+function CheckoutFooter() {
+  const { t } = useLang();
+  return (
+    <footer className="site-footer is-minimal">
+      <div className="wrap footer-min">
+        <span><Icon name="shield" /> {t('co_secure_footer')}</span>
+        <nav className="footer-legal">
+          <a href="/help">{t('help')}</a><a href="/terms">{t('footer_terms')}</a><a href="/privacy">{t('footer_privacy')}</a>
+          {CONFIG.whatsapp && <a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
+export default function Footer({ minimal = false }) {
   const { lang, setLang, t, L } = useLang();
   useCatalog(); // payment methods come from the server
   const cardOnline = (CONFIG.paymentProviders || []).some(b => !b.test);
+  if (minimal) return <CheckoutFooter />;
   return (
     <footer className="site-footer">
       <div className="wrap footer-grid">
@@ -16,15 +52,13 @@ export default function Footer() {
           <p>{t('footer_tagline')}</p>
           <p className="motto-sm">{t('motto')}</p>
         </div>
-        <div>
-          <h2 className="f-title">{t('footer_shop')}</h2>
+        <Group title={t('footer_shop')}>
           <ul>
             {CATEGORIES.map(c => <li key={c.id}><a href={`/shop/${c.id}`}>{L(c)}</a></li>)}
             <li><a href="/personalize">{t('nav_personalize')}</a></li>
           </ul>
-        </div>
-        <div>
-          <h2 className="f-title">{t('footer_help')}</h2>
+        </Group>
+        <Group title={t('footer_help')}>
           <ul>
             <li><a href="/order">{t('footer_track')}</a></li>
             <li><a href="/app">{t('nav_app')}</a></li>
@@ -35,7 +69,7 @@ export default function Footer() {
             <li><a href="/corporate">{t('nav_corporate')}</a></li>
             <li><a href="/about">{t('nav_about')}</a></li>
           </ul>
-        </div>
+        </Group>
         <div>
           <h2 className="f-title">{t('footer_contact')}</h2>
           <ul className="f-contact">

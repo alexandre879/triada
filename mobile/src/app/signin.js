@@ -105,7 +105,8 @@ export default function SignIn() {
           <>
             <T muted>{reason === 'order' ? t('sign_in_order') : t('sign_in_sub')}</T>
             <Field label={t('phone')} prefix="+995" value={phone} onChangeText={v => { setPhone(v); setError(''); }} placeholder="555 12 34 56"
-              keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" autoFocus maxLength={20} />
+              keyboardType="phone-pad" textContentType="telephoneNumber" autoComplete="tel" autoFocus maxLength={20}
+              returnKeyType="send" onSubmitEditing={() => phone.replace(/\D/g, '').length >= 9 && sendCode()} />
             {error ? <Alert>{error}</Alert> : null}
             <Button title={t('send_code')} onPress={sendCode} loading={busy} disabled={phone.replace(/\D/g, '').length < 9} />
           </>
@@ -114,7 +115,7 @@ export default function SignIn() {
             <T muted>{t('code_sent', formatPhone(sentTo))}</T>
             <Pressable onPress={() => { setStep('phone'); setError(''); }} hitSlop={8}><Caps size={12.5} color={C.gold}>{t('change_number')}</Caps></Pressable>
             <TextInput ref={codeRef} value={code} onChangeText={onCode} keyboardType="number-pad" maxLength={6} placeholder="••••••" placeholderTextColor={C.faint}
-              textContentType="oneTimeCode" autoComplete="sms-otp" style={st.otp} accessibilityLabel={t('code_title')} selectionColor={C.gold} />
+              textContentType="oneTimeCode" autoComplete="sms-otp" returnKeyType="done" onSubmitEditing={() => submit()} style={st.otp} accessibilityLabel={t('code_title')} selectionColor={C.gold} />
             {devCode ? <T size={13} color="#ffb3a9">{t('dev_code', devCode)}</T> : null}
             {error ? <Alert>{error}</Alert> : null}
             <Button title={t('verify')} onPress={() => submit()} loading={busy} disabled={code.length !== 6} />

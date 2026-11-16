@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../../components/Icon';
 import Reviews from '../../components/Reviews';
@@ -19,6 +19,7 @@ export default function Product() {
   const { byId, config, add, status, wish, toggleWish } = useShop();
   const insets = useSafeAreaInsets();
   const { wide } = useGrid();
+  const { width: screenW } = useWindowDimensions();
   const p = byId(id);
   const [color, setColor] = useState(null);
   const [size, setSize] = useState(null);
@@ -58,7 +59,8 @@ export default function Product() {
         </Pressable>
       ) }} />
       <ScrollView contentContainerStyle={[{ paddingBottom: 120 }, wide && st.wideRow]}>
-        <View style={[st.media, wide && st.wideMedia]}>
+        {/* explicit square on phones: Android's layout engine shrinks aspect-ratio boxes that have margins */}
+        <View style={[st.media, wide ? st.wideMedia : { width: screenW - 32, height: screenW - 32 }]}>
           <Image source={productImage(p, chosen)} style={StyleSheet.absoluteFill} contentFit="contain" transition={250} accessibilityLabel={L(p.name)} />
         </View>
 

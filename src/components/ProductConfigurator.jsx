@@ -7,6 +7,7 @@ import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
 import { pickImage } from './ProductVisual.jsx';
 import { photoProps } from '../lib/media.js';
+import { Stars } from './Stars.jsx';
 
 const FONTS = ['classic', 'modern', 'block'];
 export const recommendSize = waist => Math.min(150, Math.max(110, Math.ceil((waist + 15) / 5) * 5));
@@ -132,6 +133,9 @@ export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, b
             <div className="pdp-badges">{p.badges.map(b => <span key={b} className={`badge badge-${b}`}>{t(`badge_${b}`)}</span>)}</div>
           )}
           <Heading className="pdp-title">{L(p.name)}</Heading>
+          {p.rating?.count > 0 && (
+            <a className="pdp-rating" href="#reviews"><Stars value={p.rating.avg} size={15} /> <b>{p.rating.avg.toFixed(1)}</b> <span>({t('rev_count', p.rating.count)})</span></a>
+          )}
         </>
       )}
       <div className="pdp-price">

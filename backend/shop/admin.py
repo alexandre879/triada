@@ -14,7 +14,7 @@ from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationFo
 from .dashboard import STATUS_LABEL
 from . import payments
 from .models import (Coupon, Customer, CustomerToken, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product,
-                     ProductImage)
+                     ProductImage, Review)
 
 PAYMENT_LABEL = {'unpaid': 'default', 'pending': 'warning', 'paid': 'success', 'failed': 'danger',
                  'refunded': 'info', 'partially_refunded': 'info'}
@@ -315,6 +315,50 @@ class CustomerAdmin(ModelAdmin):
     def sign_out_everywhere(self, request, queryset):
         deleted, _ = CustomerToken.objects.filter(customer__in=queryset).delete()
         self.message_user(request, f'გამოსულია {deleted} მოწყობილობიდან', messages.SUCCESS)
+
+
+@admin.register(Review)
+class ReviewAdmin(ModelAdmin):
+    """Reviews from verified buyers. They appear on the site straight away; hide any that shouldn't, or reply."""
+    list_display = ['product', 'stars', 'excerpt', 'author_display', 'replied', 'is_published', 'created_at']
+    list_filter = ['is_published', 'rating', 'product', 'created_at']
+    list_filter_submit = True
+    list_editable = ['is_published']
+    search_fields = ['text', 'customer__phone', 'customer__first_name', 'product__name_ka']
+    readonly_fields = ['product', 'customer', 'order', 'rating', 'text', 'lang', 'created_at', 'updated_at']
+    fieldsets = [
+        ('შეფასება', {'fields': ['product', 'rating', 'text', 'is_published']}),
+        ('პასუხი', {'fields': ['reply']}),
+        ('ვინ და როდის', {'fields': ['customer', 'order', 'lang', 'created_at', 'updated_at']}),
+    ]
+    actions = ['hide', 'publish']
+
+    def has_add_permission(self, request):
+        return False  # only customers write reviews
+
+    @display(description='შეფასება', ordering='rating')
+    def stars(self, obj):
+        return '★' * obj.rating + '☆' * (5 - obj.rating)
+
+    @display(description='ტექსტი')
+    def excerpt(self, obj):
+        return (obj.text[:80] + '…') if len(obj.text) > 80 else (obj.text or '—')
+
+    @display(description='ავტორი')
+    def author_display(self, obj):
+        return f'{obj.author or "—"} ({obj.customer.phone})'
+
+    @display(description='პასუხი', boolean=True)
+    def replied(self, obj):
+        return bool(obj.reply)
+
+    @action(description='დამალვა საიტიდან', icon='visibility_off')
+    def hide(self, request, queryset):
+        self.message_user(request, f'დაიმალა: {queryset.update(is_published=False)}', messages.SUCCESS)
+
+    @action(description='გამოქვეყნება', icon='visibility')
+    def publish(self, request, queryset):
+        self.message_user(request, f'გამოქვეყნდა: {queryset.update(is_published=True)}', messages.SUCCESS)
 
 
 @admin.register(Coupon)

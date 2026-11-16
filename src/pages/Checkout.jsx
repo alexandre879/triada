@@ -78,11 +78,9 @@ export default function Checkout() {
   const [redirecting, setRedirecting] = useState(false);
   const banks = CONFIG.paymentProviders || [];
   const cardOn = banks.length > 0;
-  const [bank, setBank] = useState('');
-  // default bank once the server tells us which are enabled (real banks before the test bank)
-  useEffect(() => {
-    if (!bank && banks.length) setBank((banks.find(b => !b.test) || banks[0]).id);
-  }, [banks, bank]);
+  const [chosenBank, setBank] = useState('');
+  // until the customer picks one: the first real bank (before the test bank)
+  const bank = chosenBank || (banks.find(b => !b.test) || banks[0])?.id || '';
   const [promoInput, setPromoInput] = useState(() => { try { return sessionStorage.getItem(PROMO_KEY) || ''; } catch { return ''; } });
   const [code, setCode] = useState(promoInput);
   usePageMeta(t('co_title'));

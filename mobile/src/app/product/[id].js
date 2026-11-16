@@ -5,6 +5,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../../components/Icon';
+import Reviews from '../../components/Reviews';
+import { Stars } from '../../components/Stars';
 import { Alert, Button, Caps, Field, H, Price, Stepper, Swatches, T, useGrid } from '../../components/ui';
 import { useLang } from '../../lib/i18n';
 import { productImage, useShop } from '../../lib/shop';
@@ -56,6 +58,9 @@ export default function Product() {
 
         <View style={[st.body, wide && { flex: 1, paddingTop: 16 }]}>
           <H size={26}>{L(p.name)}</H>
+          {p.rating?.count > 0 ? (
+            <View style={st.row}><Stars value={p.rating.avg} size={15} /><T size={13} color={C.ink2}>{p.rating.avg.toFixed(1)} · {t('rev_count', p.rating.count)}</T></View>
+          ) : null}
           <Price value={unit} size={30} />
           {p.short ? <T muted>{L(p.short)}</T> : null}
 
@@ -100,6 +105,7 @@ export default function Product() {
               {L(p.details).map((d, i) => <T key={i} muted size={14}>•  {d}</T>)}
             </View>
           ) : null}
+          <Reviews productId={p.id} />
           {p.care ? (
             <View style={st.opt}>
               <Caps size={12} color={C.ink2} spacing={0.5}>{t('care')}</Caps>

@@ -24,7 +24,7 @@ from .auth import current_customer
 from .models import OnlinePayment, Order, OrderEvent, OrderItem, Product
 from . import constants as C
 from .serializers import (InquirySerializer, OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
-                          QuoteSerializer, normalize_phone)
+                          QuoteSerializer, normalize_phone, with_ratings)
 
 SHOP = settings.SHOP
 log = logging.getLogger('shop')
@@ -63,12 +63,12 @@ def health(request):
 @api_view(['GET'])
 def catalog(request):
     """Everything the storefront needs in one request."""
-    products = Product.objects.filter(is_active=True).prefetch_related('images')
+    products = with_ratings(Product.objects.filter(is_active=True)).prefetch_related('images')
     return Response({'products': ProductSerializer(products, many=True).data, 'config': public_config()})
 
 
 class ProductViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Product.objects.filter(is_active=True).prefetch_related('images')
+    queryset = with_ratings(Product.objects.filter(is_active=True)).prefetch_related('images')
     serializer_class = ProductSerializer
     lookup_field = 'slug'
     pagination_class = None

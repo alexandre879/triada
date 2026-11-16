@@ -2,7 +2,7 @@ from django.http import JsonResponse
 from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 
-from . import account_views, geo, views
+from . import account_views, geo, reviews, views
 
 
 def api_not_found(request, *args, **kwargs):
@@ -28,6 +28,8 @@ urlpatterns = [
     path('account/', account_views.MeView.as_view(), name='account'),
     path('account/orders/', account_views.MyOrdersView.as_view(), name='account-orders'),
     path('geo/reverse/', geo.ReverseGeocodeView.as_view(), name='geo-reverse'),
+    path('products/<slug:slug>/reviews/', reviews.ProductReviewsView.as_view(), name='product-reviews'),
+    path('account/reviewable/', reviews.ReviewableView.as_view(), name='account-reviewable'),
     path('', include(router.urls)),
     re_path(r'^.*$', api_not_found),
 ]

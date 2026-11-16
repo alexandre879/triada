@@ -24,13 +24,13 @@ TEMPLATES = {
         'created': 'ტრიადა: შეკვეთა {number} მიღებულია ({total} ₾). სტატუსი: {link}',
         'confirmed': 'ტრიადა: შეკვეთა {number} დადასტურდა და მზადდება. {link}',
         'shipped': 'ტრიადა: შეკვეთა {number} გზაშია, მალე მიიღებთ! {link}',
-        'delivered': 'ტრიადა: შეკვეთა {number} მიწოდებულია. გმადლობთ, რომ ქართულს ირჩევთ!',
+        'delivered': 'ტრიადა: შეკვეთა {number} მიწოდებულია. გმადლობთ! შეაფასეთ: {account}',
     },
     'en': {
         'created': 'Triada: order {number} received ({total} GEL). Status: {link}',
         'confirmed': 'Triada: order {number} is confirmed and being made. {link}',
         'shipped': 'Triada: order {number} is on its way! {link}',
-        'delivered': 'Triada: order {number} was delivered. Thank you for choosing Georgian!',
+        'delivered': 'Triada: order {number} was delivered. Thank you! Rate it: {account}',
     },
 }
 
@@ -42,8 +42,9 @@ def transliterate(text: str) -> str:
 def render(order, event: str) -> str:
     lang = 'en' if order.lang == 'en' else 'ka'
     total = f'{order.total:.0f}' if order.total == int(order.total) else f'{order.total}'
-    link = f"{settings.PAYMENTS['SITE_URL'].replace('https://', '').replace('http://', '')}/order/{order.number}"
-    text = TEMPLATES[lang][event].format(number=order.number, total=total, link=link)
+    site = settings.PAYMENTS['SITE_URL'].replace('https://', '').replace('http://', '')
+    link = f'{site}/order/{order.number}'
+    text = TEMPLATES[lang][event].format(number=order.number, total=total, link=link, account=f'{site}/account')
     return transliterate(text) if settings.SMS['LATIN'] else text
 
 

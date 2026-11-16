@@ -196,6 +196,7 @@ REST_FRAMEWORK = {
         'auth_code': os.environ.get('THROTTLE_AUTH_CODE', '30/hour'),
         'auth_verify': os.environ.get('THROTTLE_AUTH_VERIFY', '60/hour'),
         'geo': os.environ.get('THROTTLE_GEO', '120/hour'),
+        'reviews': os.environ.get('THROTTLE_REVIEWS', '30/hour'),
     },
     'NUM_PROXIES': int(os.environ['NUM_PROXIES']) if os.environ.get('NUM_PROXIES') else None,
 }
@@ -349,6 +350,7 @@ UNFOLD = {
                     {'title': 'შეკვეთები', 'icon': 'shopping_bag', 'link': reverse_lazy('admin:shop_order_changelist'),
                      'badge': 'shop.dashboard.new_orders_badge'},
                     {'title': 'კლიენტები', 'icon': 'group', 'link': reverse_lazy('admin:shop_customer_changelist')},
+                    {'title': 'შეფასებები', 'icon': 'star', 'link': reverse_lazy('admin:shop_review_changelist')},
                     {'title': 'პროდუქტები', 'icon': 'inventory_2', 'link': reverse_lazy('admin:shop_product_changelist')},
                     {'title': 'პრომო კოდები', 'icon': 'sell', 'link': reverse_lazy('admin:shop_coupon_changelist')},
                     {'title': 'კორპორატიული მოთხოვნები', 'icon': 'apartment', 'link': reverse_lazy('admin:shop_inquiry_changelist'),

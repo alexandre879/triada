@@ -5,6 +5,7 @@ import { useLang } from '../lib/i18n';
 import { productImage, useShop } from '../lib/shop';
 import { C, F, R, money } from '../lib/theme';
 import Icon from './Icon';
+import { Stars } from './Stars';
 
 /* Text: body (regular Georgian), H (Mtavruli serif headings), Caps (Mtavruli sans labels), Price (Cormorant). */
 export function T({ style, bold, muted, size = 15, color, ...props }) {
@@ -113,6 +114,7 @@ export function ProductCard({ p, width }) {
         </View>
         <View style={{ padding: 12, gap: 6 }}>
           <Caps size={12.5} spacing={0.4} color={C.ink} numberOfLines={2} style={{ lineHeight: 18 }}>{L(p.name)}</Caps>
+          {p.rating?.count > 0 ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Stars value={p.rating.avg} size={11} /><T muted size={11.5}>({p.rating.count})</T></View> : null}
           <Price value={p.price} size={20} />
         </View>
       </Pressable>

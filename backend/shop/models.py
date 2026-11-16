@@ -2,7 +2,7 @@ import uuid
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.crypto import get_random_string
@@ -307,6 +307,37 @@ class OrderEvent(models.Model):
 
     def __str__(self):
         return f'{self.order.number}: {self.get_status_display()}'
+
+
+class Review(models.Model):
+    """A rating from a customer who actually received the product (verified purchase). One per customer and product."""
+    product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews', verbose_name='პროდუქტი')
+    customer = models.ForeignKey(Customer, on_delete=models.CASCADE, related_name='reviews', verbose_name='კლიენტი')
+    order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name='reviews', verbose_name='შეკვეთა')
+    rating = models.PositiveSmallIntegerField('შეფასება', validators=[MinValueValidator(1), MaxValueValidator(5)])
+    text = models.TextField('ტექსტი', max_length=1000, blank=True)
+    lang = models.CharField('ენა', max_length=2, default='ka')
+    is_published = models.BooleanField('გამოქვეყნებული', default=True, help_text='მოხსენით, რომ შეფასება საიტზე აღარ გამოჩნდეს')
+    reply = models.TextField('ტრიადას პასუხი', max_length=1000, blank=True, help_text='გამოჩნდება შეფასების ქვეშ')
+    created_at = models.DateTimeField('დაიწერა', auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField('განახლდა', auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        constraints = [models.UniqueConstraint(fields=['product', 'customer'], name='one_review_per_customer_and_product')]
+        verbose_name = 'შეფასება'
+        verbose_name_plural = 'შეფასებები'
+
+    def __str__(self):
+        return f'{self.product} — {self.rating}★'
+
+    @property
+    def author(self) -> str:
+        """First name + initial only, e.g. 'ნიკა ბ.' — never the phone number."""
+        c = self.customer
+        if not c.first_name:
+            return ''
+        return f'{c.first_name} {c.last_name[:1]}.' if c.last_name else c.first_name
 
 
 class Inquiry(models.Model):

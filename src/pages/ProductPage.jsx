@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CATEGORIES } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import { ProductGallery, ProductOptions, useConfigurator } from '../components/ProductConfigurator.jsx';
+import Reviews from '../components/Reviews.jsx';
 import { ProductCard, SORTS } from '../components/Shop.jsx';
 import { byId, useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
@@ -59,7 +60,9 @@ function ProductView({ p, initialColor }) {
     category: category ? L(category) : undefined,
     brand: { '@type': 'Brand', name: 'Triada' },
     image: p.photo ? `${location.origin}/img/${p.photo}` : undefined,
-    offers: { '@type': 'Offer', priceCurrency: 'GEL', price: p.price, availability: 'https://schema.org/InStock', url: `${location.origin}/product/${p.id}` }
+    offers: { '@type': 'Offer', priceCurrency: 'GEL', price: p.price, availability: 'https://schema.org/InStock', url: `${location.origin}/product/${p.id}` },
+    // stars in Google results — only real, visible reviews from verified buyers
+    aggregateRating: p.rating?.count ? { '@type': 'AggregateRating', ratingValue: p.rating.avg, reviewCount: p.rating.count, bestRating: 5, worstRating: 1 } : undefined
   });
 
   const related = [
@@ -94,6 +97,8 @@ function ProductView({ p, initialColor }) {
           <CopyLink />
         </div>
       </section>
+
+      <Reviews p={p} />
 
       <section className="section related">
         <div className="wrap">

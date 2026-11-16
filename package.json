@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "setup:api": "python3 -m venv backend/.venv && backend/.venv/bin/pip install -r backend/requirements.txt && backend/.venv/bin/python backend/manage.py migrate && backend/.venv/bin/python backend/manage.py seed_catalog && backend/.venv/bin/python backend/manage.py build_locale",
     "test:api": "cd backend && .venv/bin/python manage.py test shop",
-    "export:catalog": "node scripts/export-catalog.mjs"
+    "export:catalog": "node scripts/export-catalog.mjs",
+    "lint": "eslint ."
   },
   "dependencies": {
     "leaflet": "1.9.4",
@@ -19,8 +20,13 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.0.7",
+    "eslint": "9.39.5",
+    "eslint-plugin-react": "7.37.5",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.14.0",
     "puppeteer-core": "25.17.0",
     "vite": "^8.3.8"
   }

@@ -3,12 +3,12 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Avg, Count, F, Q
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
 from . import constants as C
-from .models import Coupon, Customer, Inquiry, Order, OrderItem, Product
+from .models import Coupon, Customer, Inquiry, Order, OrderItem, Product, Review
 
 SHOP = settings.SHOP
 CENT = Decimal('0.01')
@@ -119,11 +119,22 @@ class ProductSerializer(serializers.ModelSerializer):
     added = serializers.SerializerMethodField()
     photo = serializers.CharField(source='workshop_photo')
     images = serializers.SerializerMethodField()
+    rating = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = ['id', 'cat', 'art', 'price', 'colors', 'sizes', 'personal', 'personalIncluded',
-                  'badges', 'pop', 'added', 'photo', 'images', 'name', 'short', 'details', 'care']
+                  'badges', 'pop', 'added', 'photo', 'images', 'name', 'short', 'details', 'care', 'rating']
+
+    def get_rating(self, obj):
+        """Average of published reviews ({avg, count}); querysets annotate it via with_ratings()."""
+        count = getattr(obj, 'rating_count', None)
+        if count is None:
+            agg = obj.reviews.filter(is_published=True).aggregate(avg=Avg('rating'), count=Count('id'))
+            count, avg = agg['count'], agg['avg']
+        else:
+            avg = obj.rating_avg
+        return {'avg': round(float(avg), 1) if count else None, 'count': count}
 
     def get_images(self, obj):
         return [{'url': i.image.url, 'thumb': (i.thumb or i.image).url, 'color': i.color, 'alt': i.alt,
@@ -330,6 +341,38 @@ class OrderPublicSerializer(serializers.ModelSerializer):
 
     def get_events(self, obj):
         return [{'status': e.status, 'at': e.created_at} for e in obj.events.all()]
+
+
+def with_ratings(queryset):
+    """Products with their published-review average and count (one query, used by the catalogue)."""
+    published = Q(reviews__is_published=True)
+    return queryset.annotate(rating_avg=Avg('reviews__rating', filter=published), rating_count=Count('reviews', filter=published))
+
+
+# ---------------------------------------------------------------- reviews
+
+class ReviewSerializer(serializers.ModelSerializer):
+    """A review as shown on the product page (author = first name + initial; never the phone)."""
+    author = serializers.CharField(read_only=True)
+    createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+    color = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Review
+        fields = ['id', 'author', 'rating', 'text', 'lang', 'reply', 'createdAt', 'color']
+
+    def get_color(self, obj):
+        """The colour they bought (from the order), e.g. to show "bought: black"."""
+        if not obj.order_id:
+            return ''
+        item = next((i for i in obj.order.items.all() if i.product_id == obj.product_id), None)
+        return item.color if item else ''
+
+
+class ReviewInputSerializer(serializers.Serializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    text = serializers.CharField(max_length=1000, required=False, allow_blank=True, default='')
+    lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
 
 
 # ---------------------------------------------------------------- customer account

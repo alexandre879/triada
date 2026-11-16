@@ -43,6 +43,10 @@ export const api = {
   account: () => request('GET', '/api/account/'),
   updateAccount: data => request('PATCH', '/api/account/', data),
   myOrders: () => request('GET', '/api/account/orders/'),
+  reviews: (slug, page = 1) => request('GET', `/api/products/${encodeURIComponent(slug)}/reviews/?page=${page}`),
+  postReview: (slug, data) => request('POST', `/api/products/${encodeURIComponent(slug)}/reviews/`, data),
+  deleteReview: slug => request('DELETE', `/api/products/${encodeURIComponent(slug)}/reviews/`),
+  reviewable: () => request('GET', '/api/account/reviewable/'),
   reverseGeocode: (lat, lng, lang) => request('GET', `/api/geo/reverse/?lat=${lat}&lng=${lng}&lang=${lang}`)
 };
 

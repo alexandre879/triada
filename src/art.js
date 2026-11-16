@@ -52,7 +52,6 @@ const Art = (() => {
     const y0 = 200 - h / 2, y1 = 200 + h / 2;
     const strap = `M64 ${y0} H330 C350 ${y0} 368 ${y0 + h * 0.3} 376 200 C368 ${y1 - h * 0.3} 350 ${y1} 330 ${y1} H64 Z`;
     const st = `M66 ${y0 + 7} H330 C346 ${y0 + 7} 360 ${y0 + h * 0.34} 366 200 C360 ${y1 - h * 0.34} 346 ${y1 - 7} 330 ${y1 - 7} H66`;
-    const stB = `M66 ${y1 - 7} H330`;
     const metal = variant === 'buffalo' ? 'url(#brassAntique)' : (variant === 'croc' ? 'url(#steel)' : 'url(#brass)');
     const prong = variant === 'croc' ? '#bdbab4' : (variant === 'buffalo' ? '#8c6a3a' : '#c9a25a');
     const holes = [262, 282, 302, 322].map(x => `<circle cx="${x}" cy="200" r="3.6" fill="${shade(c, -0.7)}"/><circle cx="${x}" cy="200.8" r="3.6" fill="none" stroke="${shade(c, 0.3)}" stroke-opacity=".35"/>`).join('');

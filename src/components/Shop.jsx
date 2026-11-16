@@ -6,6 +6,7 @@ import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
 import ProductVisual from './ProductVisual.jsx';
+import { Stars } from './Stars.jsx';
 
 export const productUrl = (id, color) => `/product/${id}${color ? `?color=${color}` : ''}`;
 
@@ -58,6 +59,7 @@ export function ProductCard({ p, initialColor }) {
           {p.colors.length > 5 && <span className="more">+{p.colors.length - 5}</span>}
         </div>
         <a className="card-title" href={href}>{L(p.name)}</a>
+        {p.rating?.count > 0 && <span className="card-rating"><Stars value={p.rating.avg} size={12} label={`${p.rating.avg} / 5`} /> <small>{p.rating.avg.toFixed(1)} ({p.rating.count})</small></span>}
         <div className="card-foot">
           <span className="price">{money(p.price)}</span>
           <button className="quick" onClick={() => (p.sizes ? setPicking(v => !v) : add({ id: p.id, color }))}>

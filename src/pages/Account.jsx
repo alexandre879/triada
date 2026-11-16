@@ -73,6 +73,30 @@ function Details({ customer, onSaved }) {
   );
 }
 
+/** Delivered items the customer hasn't reviewed yet. */
+function ToReview() {
+  const { t, L } = useLang();
+  const [items, setItems] = useState([]);
+  useEffect(() => { api.reviewable().then(r => setItems(r.items)).catch(() => {}); }, []);
+  const list = items.map(i => ({ ...i, p: byId(i.productId) })).filter(i => i.p);
+  if (!list.length) return null;
+  return (
+    <div className="co-card acc-review">
+      <h2>{t('acc_to_review')}</h2>
+      <p className="muted small">{t('acc_to_review_sub')}</p>
+      <ul>
+        {list.map(i => (
+          <li key={i.productId}>
+            <span className="sum-thumb"><ProductVisual p={i.p} color={i.color} /></span>
+            <b>{L(i.p.name)}</b>
+            <a className="btn btn-outline" href={`/product/${i.productId}#reviews`}><Icon name="sparkle" /> {t('acc_review_btn')}</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** /account — the signed-in customer's orders and saved details. */
 export default function Account() {
   const { t } = useLang();
@@ -129,6 +153,7 @@ export default function Account() {
               )}
         </div>
         <div className="acc-side">
+          <ToReview />
           <Details customer={customer} onSaved={setCustomer} />
           <button className="link-btn" onClick={() => signOut(true)}>{t('acc_signout_all')}</button>
         </div>

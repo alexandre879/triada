@@ -1,0 +1,92 @@
+# Checks on every push and pull request: backend tests on PostgreSQL (like production), storefront lint + build,
+# mobile app checks + bundles for Android and iOS, and the production Docker image build.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: triada
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: triada
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U triada" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_DEBUG: "0"
+      DJANGO_SECURE_SSL_REDIRECT: "0"
+      DJANGO_SECRET_KEY: ci-only-secret
+      DATABASE_URL: postgres://triada:ci@localhost:5432/triada
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements.lock
+      - run: pip install -r backend/requirements.lock
+      - name: Tests
+        working-directory: backend
+        run: python manage.py test shop
+      - name: Production settings check
+        working-directory: backend
+        env:
+          DJANGO_ALLOWED_HOSTS: triada.ge
+          DJANGO_HSTS_SECONDS: "31536000"
+          DJANGO_SECURE_SSL_REDIRECT: "1"
+        # a real-length random key, as production must have (the check rejects short ones)
+        run: DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" python manage.py check --deploy --fail-level WARNING
+      - name: No missing migrations
+        working-directory: backend
+        run: python manage.py makemigrations --check --dry-run
+
+  storefront:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  mobile:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npx expo lint
+      - run: npx expo-doctor
+      - name: Android + iOS bundles compile
+        run: npx expo export --platform android --platform ios --output-dir /tmp/expo-export
+        env:
+          EXPO_PUBLIC_API_URL: https://triada.ge
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Production image builds
+        run: docker build -t triada:ci .

@@ -269,3 +269,4 @@ class AdminLoginProtectionTests(TestCase):
             self.login('wrong')
         locked = self.login('right-pass-12345!')                     # even the right password is refused now
         self.assertIn(locked.status_code, (403, 429))
+        self.assertContains(locked, 'შესვლა დროებით შეზღუდულია', status_code=locked.status_code)

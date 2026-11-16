@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORIES, COLORS, CONFIG } from '../data.js';
 import { useCatalog } from '../lib/catalog.jsx';
+import { matchesQuery, searchIndex } from '../lib/search.js';
 import { NavLink, navigate } from '../lib/router.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { money, useStore } from '../lib/store.jsx';
@@ -38,12 +39,10 @@ function SearchPanel({ onClose }) {
   useEffect(() => { input.current?.focus(); }, []);
 
   const results = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    if (!term) return [];
+    if (!q.trim()) return [];
     return products.filter(p => {
       const cat = CATEGORIES.find(c => c.id === p.cat);
-      const hay = [p.name.ka, p.name.en, cat?.ka, cat?.en, ...p.colors.flatMap(c => [COLORS[c].ka, COLORS[c].en])].join(' ').toLowerCase();
-      return hay.includes(term);
+      return matchesQuery(searchIndex([p.name.ka, p.name.en, cat?.ka, cat?.en, ...p.colors.flatMap(c => [COLORS[c].ka, COLORS[c].en])]), q);
     }).slice(0, 6);
   }, [q, products]);
 

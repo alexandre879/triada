@@ -6,6 +6,7 @@ import { useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { setQuery, useRoute } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
+import { matchesQuery, searchIndex } from '../lib/search.js';
 
 const PRICES = [
   { key: '0-30', min: 0, max: 30 },
@@ -16,9 +17,8 @@ const PRICES = [
 
 function matches(p, term) {
   const cat = CATEGORIES.find(c => c.id === p.cat);
-  const hay = [p.name.ka, p.name.en, cat?.ka, cat?.en, p.short?.ka, p.short?.en,
-    ...p.colors.flatMap(c => [COLORS[c]?.ka, COLORS[c]?.en])].join(' ').toLowerCase();
-  return term.toLowerCase().split(/\s+/).every(word => hay.includes(word));
+  return matchesQuery(searchIndex([p.name.ka, p.name.en, cat?.ka, cat?.en, p.short?.ka, p.short?.en,
+    ...p.colors.flatMap(c => [COLORS[c]?.ka, COLORS[c]?.en])]), term);
 }
 
 export default function ShopPage({ cat }) {

@@ -4,6 +4,7 @@ import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Chip, Field, H, ProductCard, T, useGrid } from '../../components/ui';
 import { useLang } from '../../lib/i18n';
+import { matchesQuery, searchIndex } from '../../lib/search';
 import { useShop } from '../../lib/shop';
 import { C } from '../../lib/theme';
 
@@ -19,12 +20,12 @@ export default function Shop() {
   const { columns, cardWidth: cardW } = useGrid();
 
   const list = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const colorNames = p => p.colors.flatMap(c => [config.colors[c]?.ka, config.colors[c]?.en]);
     return products
       .filter(p => !cat || p.cat === cat)
-      .filter(p => !q || [p.name?.ka, p.name?.en].some(n => n?.toLowerCase().includes(q)))
+      .filter(p => !query.trim() || matchesQuery(searchIndex([p.name?.ka, p.name?.en, p.short?.ka, p.short?.en, ...colorNames(p)]), query))
       .sort((a, b) => b.pop - a.pop);
-  }, [products, cat, query]);
+  }, [products, cat, query, config.colors]);
 
   return (
     <FlatList

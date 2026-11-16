@@ -25,10 +25,16 @@ function useRecentlyViewed(id) {
   return recent;
 }
 
-function CopyLink() {
+/** Phones: the system share sheet (WhatsApp, Messenger…). Elsewhere: copy the link. */
+function CopyLink({ title }) {
   const { t } = useLang();
   const [copied, setCopied] = useState(false);
+  const canShare = typeof navigator !== 'undefined' && !!navigator.share && matchMedia('(pointer: coarse)').matches;
   const copy = async () => {
+    if (canShare) {
+      try { await navigator.share({ title, url: location.href }); } catch { /* closed the share sheet */ }
+      return;
+    }
     try {
       await navigator.clipboard.writeText(location.href);
       setCopied(true);
@@ -37,7 +43,7 @@ function CopyLink() {
   };
   return (
     <button className="link-btn copy-link" onClick={copy}>
-      <Icon name={copied ? 'check' : 'link'} /> {copied ? t('link_copied') : t('copy_link')}
+      <Icon name={copied ? 'check' : 'link'} /> {copied ? t('link_copied') : canShare ? t('share') : t('copy_link')}
     </button>
   );
 }
@@ -94,7 +100,7 @@ function ProductView({ p, initialColor }) {
         <div className="pdp-gallery"><ProductGallery cfg={cfg} /></div>
         <div>
           <ProductOptions cfg={cfg} heading="h1" buyNow />
-          <CopyLink />
+          <CopyLink title={L(p.name)} />
         </div>
       </section>
 

@@ -2,13 +2,14 @@ import * as Haptics from 'expo-haptics';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Share, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../../components/Icon';
 import Reviews from '../../components/Reviews';
 import { Stars } from '../../components/Stars';
 import { Alert, Button, Caps, Field, H, Price, Stepper, Swatches, T, useGrid } from '../../components/ui';
 import { useLang } from '../../lib/i18n';
+import { SITE } from '../../lib/config';
 import { productImage, useShop } from '../../lib/shop';
 import { C, R } from '../../lib/theme';
 
@@ -50,7 +51,12 @@ export default function Product() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>
-      <Stack.Screen options={{ title: L(p.name) }} />
+      <Stack.Screen options={{ title: L(p.name), headerRight: () => (
+        <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={t('share')}
+          onPress={() => Share.share({ message: `${L(p.name)} — ${SITE}/product/${p.id}`, url: `${SITE}/product/${p.id}` }).catch(() => {})}>
+          <Icon name="share" size={22} />
+        </Pressable>
+      ) }} />
       <ScrollView contentContainerStyle={[{ paddingBottom: 120 }, wide && st.wideRow]}>
         <View style={[st.media, wide && st.wideMedia]}>
           <Image source={productImage(p, chosen)} style={StyleSheet.absoluteFill} contentFit="contain" transition={250} accessibilityLabel={L(p.name)} />

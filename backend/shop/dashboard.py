@@ -3,13 +3,13 @@ import json
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Count, Sum
+from django.db.models import Avg, Count, Q, Sum
 from django.db.models.functions import TruncDate
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import Inquiry, Order, OrderItem
+from .models import Customer, Inquiry, Order, OrderItem, Review
 
 MONTHS_KA = ['იან', 'თებ', 'მარ', 'აპრ', 'მაი', 'ივნ', 'ივლ', 'აგვ', 'სექ', 'ოქტ', 'ნოე', 'დეკ']
 WEEKDAYS_KA = ['ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი', 'შაბათი', 'კვირა']
@@ -21,6 +21,12 @@ STATUS_LABEL = {
 
 def new_orders_badge(request):
     n = Order.objects.filter(status=Order.Status.NEW).count()
+    return n or None
+
+
+def reviews_badge(request):
+    """Low ratings (3★ or less) nobody has replied to yet."""
+    n = Review.objects.filter(rating__lte=3, reply='', is_published=True).count()
     return n or None
 
 
@@ -45,6 +51,24 @@ def _change(current, previous):
 def _status_label(order):
     from django.template.loader import render_to_string
     return render_to_string('unfold/helpers/label.html', {'text': order.get_status_display(), 'variant': STATUS_LABEL[order.status]})
+
+
+def _reviews_kpi():
+    agg = Review.objects.filter(is_published=True).aggregate(avg=Avg('rating'), n=Count('id'),
+                                                             waiting=Count('id', filter=Q(rating__lte=3, reply='')))
+    url = reverse('admin:shop_review_changelist')
+    if not agg['n']:
+        return {'icon': 'star', 'label': 'შეფასებები', 'value': '—', 'note': 'ჯერ არ არის', 'href': url}
+    return {'icon': 'star', 'label': 'შეფასებები', 'value': f"{agg['avg']:.1f} ★",
+            'note': f"{agg['waiting']} დაბალი, უპასუხო" if agg['waiting'] else f"{agg['n']} შეფასება",
+            'tone': 'hot' if agg['waiting'] else '', 'href': url + ('?rating__lte=3' if agg['waiting'] else '')}
+
+
+def _customers_kpi(now):
+    total = Customer.objects.count()
+    new = Customer.objects.filter(created_at__gte=now - timedelta(days=30)).count()
+    return {'icon': 'group', 'label': 'კლიენტები', 'value': total, 'note': f'+{new} ბოლო 30 დღეში',
+            'href': reverse('admin:shop_customer_changelist')}
 
 
 def dashboard_callback(request, context):
@@ -74,6 +98,8 @@ def dashboard_callback(request, context):
         {'icon': 'payments', 'label': 'შემოსავალი · 30 დღე', 'value': _money(rev30),
          'note': change[0] if change else f'{n30} შეკვეთა', 'tone': change[1] if change else '', 'href': orders_url},
         {'icon': 'shopping_cart', 'label': 'საშუალო შეკვეთა', 'value': _money(aov), 'note': 'ბოლო 30 დღე', 'href': orders_url},
+        _reviews_kpi(),
+        _customers_kpi(now),
         {'icon': 'apartment', 'label': 'კორპორატიული მოთხოვნა', 'value': new_inquiries,
          'note': 'ახალი' if new_inquiries else 'ახალი არ არის', 'tone': 'hot' if new_inquiries else '',
          'href': reverse('admin:shop_inquiry_changelist') + '?status__exact=new'},

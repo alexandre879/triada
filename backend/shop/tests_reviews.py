@@ -121,11 +121,15 @@ class ReviewTests(TestCase):
         staff = get_user_model().objects.create_superuser('owner', 'o@example.com', 'pass-12345!')
         self.client.force_login(staff)
         self.assertContains(self.client.get(f'/{settings.ADMIN_URL}shop/review/'), 'ცუდი')
+        self.assertContains(self.client.get(f'/{settings.ADMIN_URL}'), '1 დაბალი, უპასუხო')  # dashboard flags it
+        from .dashboard import reviews_badge
+        self.assertEqual(reviews_badge(None), 1)
         review = Review.objects.get()
         self.client.post(f'/{settings.ADMIN_URL}shop/review/', {'action': 'hide', '_selected_action': [review.pk]})
         self.assertFalse(Review.objects.get().is_published)
         Review.objects.update(is_published=True, reply='გმადლობთ, დაგიკავშირდებით!')
         self.assertEqual(APIClient().get('/api/products/keychain/reviews/').json()['reviews'][0]['reply'], 'გმადლობთ, დაგიკავშირდებით!')
+        self.assertIsNone(reviews_badge(None))  # answered → no longer waiting
 
     @override_settings(PAYMENTS={**settings.PAYMENTS, 'SITE_URL': 'https://triada.ge'}, SMS={**settings.SMS, 'LATIN': True})
     def test_delivered_sms_invites_a_review(self):

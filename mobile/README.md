@@ -35,6 +35,19 @@ Until the App Store version exists, iPhone customers can add the website to thei
 After publishing, put the store links in `src/data.js` → `CONFIG.app` (`android`, `ios`, `apk`): the website's
 "get the app" offer and the `/app` page pick them up automatically.
 
+## What the Android build contains
+
+Checked on a real release build (`npx expo prebuild -p android && cd android && ./gradlew assembleRelease`):
+
+- **≈ 50 MB APK** for phones (ARM 64- and 32-bit). Google Play builds (.aab) are split per phone, ≈ 25 MB to download.
+- **Permissions:** location (only when the customer taps "pin my location"), internet, vibration, network state.
+  Unneeded ones that libraries add are removed in `app.json` → `android.blockedPermissions`.
+- Package `ge.triada.app`, minimum Android 7.
+
+A local build like the one above is signed with Android's **debug key** — fine for testing on your own phone,
+never for customers (updates must be signed with the same key forever). For the file customers download, use
+`eas build -p android --profile apk`: Expo creates and keeps the real signing key.
+
 ## Keep in mind
 
 - Change `version` in `app.json` for every store release.

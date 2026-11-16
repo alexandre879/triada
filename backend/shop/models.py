@@ -204,6 +204,8 @@ class Order(models.Model):
     location_lat = models.DecimalField('განედი', max_digits=9, decimal_places=6, null=True, blank=True)
     location_lng = models.DecimalField('გრძედი', max_digits=9, decimal_places=6, null=True, blank=True)
     note = models.TextField('კლიენტის კომენტარი', blank=True)
+    is_gift = models.BooleanField('საჩუქარია', default=False, help_text='ყუთში ფასი არ ჩადოთ')
+    gift_message = models.CharField('ბარათის ტექსტი', max_length=200, blank=True)
     shipping_method = models.CharField('მიწოდება', max_length=20, choices=Shipping.choices)
     payment_method = models.CharField('გადახდა', max_length=20, choices=Payment.choices)
     payment_provider = models.CharField('ბანკი', max_length=10, blank=True, help_text='ონლაინ გადახდისას: bog / tbc')

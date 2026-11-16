@@ -191,6 +191,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
               )}
             </dd>
           </div>
+          {order.gift && <div><dt>🎁</dt><dd>{t('gift_title')}{order.giftMessage && <> — <em>„{order.giftMessage}“</em></>}</dd></div>}
           <div>
             <dt>{t('co_payment')}</dt>
             <dd>

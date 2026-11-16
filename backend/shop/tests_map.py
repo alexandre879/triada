@@ -75,6 +75,23 @@ class MapPinTests(TestCase):
         self.assertIn('გადასახდელი მიტანისას', html)
         self.assertEqual(html.count('<svg'), 1)  # QR only for the order with a map pin
 
+    def test_gift_orders_carry_the_card_message_to_the_slip(self):
+        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': True,
+                                             'giftMessage': 'გილოცავ დაბადების დღეს!', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
+        self.assertEqual((res.json()['order']['gift'], res.json()['order']['giftMessage']), (True, 'გილოცავ დაბადების დღეს!'))
+        plain = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': False,
+                                               'giftMessage': 'ignored', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
+        self.assertEqual(plain.json()['order']['giftMessage'], '')  # a message only for gifts
+        staff = get_user_model().objects.create_superuser('owner', 'o@example.com', 'pass-12345!')
+        self.client.force_login(staff)
+        gift = Order.objects.get(is_gift=True)
+        html = self.client.post(f'/{settings.ADMIN_URL}shop/order/', {'action': 'print_slips', '_selected_action': [gift.pk]}).content.decode()
+        self.assertIn('ყუთში ფასი არ ჩადოთ', html)
+        self.assertIn('გილოცავ დაბადების დღეს!', html)
+        self.assertEqual(self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': True,
+                                                        'giftMessage': 'x' * 201, 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json').json()['fields'],
+                         {'giftMessage': 'too_long'})
+
     def test_catalog_carries_colours_and_categories_for_the_app(self):
         config = self.api.get('/api/catalog/').json()['config']
         self.assertEqual(config['colors']['cognac'], {'ka': 'კონიაკისფერი', 'en': 'Cognac', 'hex': '#8c4b22'})

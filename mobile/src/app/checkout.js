@@ -2,7 +2,7 @@ import * as Location from 'expo-location';
 import { Redirect, router, Stack } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
 import { Alert, Button, Caps, Card, Field, H, Price, T } from '../components/ui';
@@ -41,6 +41,8 @@ export default function Checkout() {
   const [chosenBank, setBank] = useState('');
   const bank = chosenBank || (banks.find(b => !b.test) || banks[0])?.id || ''; // real banks before the test bank
   const [pin, setPin] = useState(null);
+  const [gift, setGift] = useState(false);
+  const [giftMessage, setGiftMessage] = useState('');
   const [locStatus, setLocStatus] = useState('');
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState('');
@@ -93,7 +95,8 @@ export default function Checkout() {
     try {
       const { order } = await api.createOrder({
         customer: { ...form, phone: customer.phone, ...(ship !== 'pickup' && pin ? pin : {}) },
-        shippingMethod: ship, paymentMethod: pay, paymentProvider: pay === 'card' ? bank : '', lang, items: toApiItems()
+        shippingMethod: ship, paymentMethod: pay, paymentProvider: pay === 'card' ? bank : '', lang, items: toApiItems(),
+        gift, giftMessage: gift ? giftMessage.trim() : ''
       });
       clear();
       if (pay === 'card') {
@@ -156,6 +159,13 @@ export default function Checkout() {
             </>
           ) : null}
           <Field label={t('note')} value={form.note} onChangeText={set('note')} multiline style={{ minHeight: 80 }} />
+          <View style={[st.gift, gift && { borderColor: 'rgba(214,179,123,0.45)', backgroundColor: 'rgba(214,179,123,0.05)' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <View style={{ flex: 1 }}><Caps size={13} color={C.ink}>🎁 {t('gift_title')}</Caps><T muted size={12.5}>{t('gift_sub')}</T></View>
+              <Switch value={gift} onValueChange={setGift} trackColor={{ true: C.gold3, false: C.surface3 }} thumbColor={gift ? C.gold2 : C.ink2} />
+            </View>
+            {gift ? <Field label={t('gift_message')} value={giftMessage} onChangeText={v => setGiftMessage(v.slice(0, 200))} placeholder={t('gift_ph')} multiline maxLength={200} /> : null}
+          </View>
         </Card>
 
         <Card>
@@ -192,6 +202,7 @@ const st = StyleSheet.create({
   dot: { width: 20, height: 20, borderRadius: 99, borderWidth: 1.5, borderColor: C.line3, alignItems: 'center', justifyContent: 'center' },
   dotIn: { width: 10, height: 10, borderRadius: 99, backgroundColor: C.gold },
   verified: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 14, backgroundColor: 'rgba(124,195,138,0.06)', borderWidth: 1, borderColor: 'rgba(124,195,138,0.3)' },
+  gift: { gap: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.line2 },
   bank: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: R.pill, borderWidth: 1, borderColor: C.line2 },
   sum: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   total: { paddingTop: 12, borderTopWidth: 1, borderTopColor: C.line }

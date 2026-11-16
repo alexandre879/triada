@@ -27,6 +27,8 @@
   .qr svg { width: 30mm; height: 30mm; display: block; }
   .collect { margin-top: 10px; padding: 10px 12px; border: 2px dashed #111; border-radius: 8px; font-size: 16px; font-weight: 800; }
   .paid { margin-top: 10px; padding: 10px 12px; background: #e9f6ec; border-radius: 8px; font-weight: 700; color: #1d6b33; }
+  .gift { margin-top: 8px; padding: 10px 12px; border: 2px solid #111; border-radius: 8px; }
+  .gift .card-text { margin-top: 6px; padding: 8px 10px; background: #f6f1e7; border-radius: 6px; font: italic 15px/1.5 Georgia, 'Noto Sans Georgian', serif; white-space: pre-line; }
   .note { margin-top: 8px; padding: 8px 10px; background: #fff7e0; border-radius: 6px; }
   @media print { body { background: #fff; } .bar { display: none; } .slip { margin: 0; box-shadow: none; width: auto; min-height: 0; padding: 0; } }
 </style>
@@ -53,6 +55,7 @@
     {% endfor %}
   </table>
   {% if o.note %}<div class="note"><b>კლიენტის კომენტარი:</b> {{ o.note }}</div>{% endif %}
+  {% if o.is_gift %}<div class="gift"><b>🎁 საჩუქარია — ყუთში ფასი არ ჩადოთ</b>{% if o.gift_message %}<div class="card-text">{{ o.gift_message }}</div>{% endif %}</div>{% endif %}
 
   <h2>მიწოდება — {{ o.get_shipping_method_display }}</h2>
   <div class="who">

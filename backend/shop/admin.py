@@ -168,7 +168,7 @@ class OrderAdmin(ModelAdmin):
     compressed_fields = True
     fieldsets = [
         ('შეკვეთა', {'fields': ['number', 'status', 'created_at', 'admin_note']}),
-        ('კლიენტი', {'fields': ['customer', 'first_name', 'last_name', 'phone', 'email', 'note']}),
+        ('კლიენტი', {'fields': ['customer', 'first_name', 'last_name', 'phone', 'email', 'note', 'is_gift', 'gift_message']}),
         ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'map_link', 'payment_method', 'payment_provider', 'payment_status']}),
         ('თანხა', {'fields': ['subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'updated_at']}),
     ]

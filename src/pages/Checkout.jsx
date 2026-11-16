@@ -58,6 +58,8 @@ export default function Checkout() {
   const defaultCity = lang === 'ka' ? 'თბილისი' : 'Tbilisi';
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', city: defaultCity, address: '', note: '' });
   const [pin, setPin] = useState(null);   // optional delivery pin {lat, lng}
+  const [gift, setGift] = useState(false);
+  const [giftMessage, setGiftMessage] = useState('');
   const mapFilled = useRef({ address: '', city: '' });
   // signed in: fill in what the account remembers (never overwriting what was typed)
   useEffect(() => {
@@ -170,7 +172,7 @@ export default function Checkout() {
     try {
       const { order } = await api.createOrder({
         customer: { ...form, phone: account ? account.phone : form.phone, ...(ship !== 'pickup' && pin ? pin : {}) },
-        shippingMethod: ship, paymentMethod: pay, lang,
+        shippingMethod: ship, paymentMethod: pay, lang, gift, giftMessage: gift ? giftMessage : '',
         paymentProvider: pay === 'card' ? bank : '',
         couponCode: couponOk ? code : '',
         items: toApiItems(cart)
@@ -200,6 +202,7 @@ export default function Checkout() {
         Object.entries(err.fields).forEach(([key, c]) => {
           if (key.startsWith('customer.')) fieldErrors[key.slice(9)] = errorKey(key, c);
           else if (key.startsWith('items')) itemProblem = true;
+          else if (key === 'giftMessage') fieldErrors.giftMessage = 'err_too_long';
           else if (key === 'couponCode') couponProblem = t(`coupon_${c}`);
           else if (key === 'paymentProvider') couponProblem = t('err_payment');
         });
@@ -302,6 +305,19 @@ export default function Checkout() {
             <Field name="note" label={t('co_note')} error={errors.note}>
               <textarea id="co-note" value={form.note} onChange={set('note')} maxLength={500} />
             </Field>
+            <div className={`gift-opt ${gift ? 'is-open' : ''}`}>
+              <label className="toggle">
+                <input type="checkbox" checked={gift} onChange={e => setGift(e.target.checked)} />
+                <span className="toggle-ui" />
+                <span><b>🎁 {t('gift_title')}</b><small>{t('gift_sub')}</small></span>
+              </label>
+              {gift && (
+                <Field name="giftMessage" label={t('gift_message')} error={errors.giftMessage}>
+                  <textarea id="co-giftMessage" value={giftMessage} onChange={e => setGiftMessage(e.target.value)} maxLength={200} placeholder={t('gift_ph')} />
+                  <small className="field-hint">{giftMessage.length}/200</small>
+                </Field>
+              )}
+            </div>
           </fieldset>
 
           <fieldset className="co-card">

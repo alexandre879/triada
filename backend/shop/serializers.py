@@ -222,6 +222,8 @@ class OrderCreateSerializer(serializers.Serializer):
     paymentProvider = serializers.CharField(max_length=10, required=False, allow_blank=True, default='')
     couponCode = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
     lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
+    gift = serializers.BooleanField(required=False, default=False)
+    giftMessage = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
 
     def validate(self, data):
         from .payments import enabled_providers
@@ -272,6 +274,7 @@ class OrderCreateSerializer(serializers.Serializer):
             payment_provider=validated['paymentProvider'],
             subtotal=subtotal, coupon_code=coupon.code if coupon else '', discount=totals['discount'],
             shipping_cost=totals['shipping'], total=totals['total'], lang=validated['lang'],
+            is_gift=validated['gift'], gift_message=validated['giftMessage'].strip() if validated['gift'] else '',
         )
         for line in lines:
             line.order = order
@@ -329,12 +332,14 @@ class OrderPublicSerializer(serializers.ModelSerializer):
     items = OrderItemPublicSerializer(many=True)
     events = serializers.SerializerMethodField()
     location = serializers.SerializerMethodField()
+    gift = serializers.BooleanField(source='is_gift')
+    giftMessage = serializers.CharField(source='gift_message')
 
     class Meta:
         model = Order
         fields = ['number', 'status', 'createdAt', 'firstName', 'lastName', 'phone', 'city', 'address', 'note',
                   'shippingMethod', 'paymentMethod', 'paymentProvider', 'paymentStatus',
-                  'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events', 'location']
+                  'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events', 'location', 'gift', 'giftMessage']
 
     def get_location(self, obj):
         return {'lat': float(obj.location_lat), 'lng': float(obj.location_lng)} if obj.location_lat is not None else None

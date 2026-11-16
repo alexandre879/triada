@@ -47,6 +47,8 @@ def order_message(order) -> str:
     ]
     if order.note:
         parts.append(f'📝 {escape(order.note)}')
+    if order.is_gift:
+        parts.append('🎁 საჩუქარია — ფასი არ ჩადოთ' + (f': «{escape(order.gift_message)}»' if order.gift_message else ''))
     return '\n'.join(parts)
 
 

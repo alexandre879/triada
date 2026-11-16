@@ -1202,3 +1202,9 @@ body.has-app-banner .wa-float { bottom: calc(96px + env(safe-area-inset-bottom))
 .acc-review .btn { height: 38px; padding: 0 14px; font-size: 13px; }
 
 .order-self { margin: 4px 0 18px; }
+
+/* gift option at checkout */
+.gift-opt { display: grid; gap: 12px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--line-2); transition: border-color .25s, background .25s; }
+.gift-opt.is-open { border-color: rgba(214, 179, 123, .45); background: rgba(214, 179, 123, .05); }
+.gift-opt .toggle > span:last-child { display: grid; gap: 2px; }
+.gift-opt .toggle small { font-size: 12.5px; color: var(--muted); }

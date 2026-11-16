@@ -56,6 +56,12 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | Promo codes | Admin → **პრომო კოდები**: percentage or fixed amount, minimum order, start/end dates and a usage limit (counted safely even with simultaneous orders). Customers enter the code at checkout. |
 | Customer accounts | No passwords: customers sign in with their phone number and a one-time SMS code; one account per number. Placing an order requires sign-in (`ORDERS_REQUIRE_LOGIN`), so every order has a verified number. Website: HttpOnly cookie; app: Bearer token. Admin → **კლიენტები**. |
 | Delivery map | Optional pin at checkout (OpenStreetMap + Leaflet, "use my location"); the street is filled in automatically. The admin and the Telegram alert link the pin to Google Maps for the courier. |
+| Reviews | Only customers whose delivered order contained the product can review it (one per product, editable). Stars on cards and product pages, and in Google results (structured data). Admin → **შეფასებები**: hide or reply. The "delivered" SMS invites a review. |
+| Wishlist | Saved on the account when signed in, so the website and the app share it. |
+| Gifts | "This is a gift" at checkout with an optional card message; the slip says "no price in the box". |
+| Printing | Admin → Orders → select → **ბეჭდვა**: one A5 slip per order for the workshop (embroidery text large) and the courier (address, QR code to the map pin, amount to collect). |
+| Self-service | Customers can cancel an order while it's new and unpaid, and "order again" in one tap. |
+| Search | Understands Georgian typed in Latin letters ("qamari", "safule", "chanta") as well as English. |
 | Order tracking | Signed-in customers see all their orders in `/account`. Anyone can also track one with the order number + phone (`/order`). |
 | Installable app | The website installs to the home screen (manifest + service worker, browsing works offline). Phones and tablets get a dismissible "get the app" offer. The native app is in `mobile/`. |
 | Admin dashboard | `/admin/`: today's and 30-day sales, a 14-day revenue chart, orders by status, recent orders and top sellers. The sidebar shows badges for new orders and requests. |
@@ -81,6 +87,10 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | POST | `/api/auth/logout/` | Sign out (`all: true` = every device) |
 | GET / PATCH | `/api/account/`, GET `/api/account/orders/` | Profile, my orders |
 | GET | `/api/geo/reverse/?lat=&lng=` | Street name for a map pin |
+| GET / POST / DELETE | `/api/products/<id>/reviews/` | Reviews and rating summary; write/edit/delete your own (verified buyers) |
+| GET | `/api/account/reviewable/` | Delivered items you haven't reviewed yet |
+| GET / PUT | `/api/account/wishlist/` | Saved items (shared by the website and the app) |
+| POST | `/api/orders/<number>/cancel/` | Cancel your own new, unpaid order |
 | POST | `/api/inquiries/` | Corporate request |
 | GET | `/api/health/` | Health check |
 
@@ -105,7 +115,9 @@ Unfold doesn't ship Georgian, so its interface strings are translated in `backen
 ## Tests
 
 ```bash
-npm run test:api
+npm run test:api        # Django: 92 tests
+npm run lint            # storefront code
+cd mobile && npx expo lint && npx expo-doctor
 ```
 
 ## Deploy

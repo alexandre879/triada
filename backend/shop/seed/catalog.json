@@ -2,51 +2,63 @@
   "colors": {
     "black": {
       "ka": "შავი",
-      "en": "Black"
+      "en": "Black",
+      "hex": "#1f1b19"
     },
     "espresso": {
       "ka": "მუქი ყავისფერი",
-      "en": "Espresso"
+      "en": "Espresso",
+      "hex": "#3d2519"
     },
     "cognac": {
       "ka": "კონიაკისფერი",
-      "en": "Cognac"
+      "en": "Cognac",
+      "hex": "#8c4b22"
     },
     "tan": {
       "ka": "ღია ყავისფერი",
-      "en": "Tan"
+      "en": "Tan",
+      "hex": "#b87a40"
     },
     "forest": {
       "ka": "მწვანე",
-      "en": "Forest green"
+      "en": "Forest green",
+      "hex": "#2f4c37"
     },
     "burgundy": {
       "ka": "ბორდო",
-      "en": "Burgundy"
+      "en": "Burgundy",
+      "hex": "#6b1f2c"
     },
     "red": {
       "ka": "წითელი",
-      "en": "Red"
+      "en": "Red",
+      "hex": "#a12428"
     },
     "navy": {
       "ka": "მუქი ლურჯი",
-      "en": "Navy"
+      "en": "Navy",
+      "hex": "#1f2b47"
     },
     "lavender": {
       "ka": "იასამნისფერი",
-      "en": "Lavender"
+      "en": "Lavender",
+      "hex": "#9a8cc0"
     },
     "walnut": {
       "ka": "კაკალი",
-      "en": "Walnut"
+      "en": "Walnut",
+      "hex": "#6a4428"
     },
     "oak": {
       "ka": "მუხა",
-      "en": "Oak"
+      "en": "Oak",
+      "hex": "#a8763f"
     },
     "wenge": {
       "ka": "ვენგე",
-      "en": "Wenge"
+      "en": "Wenge",
+      "hex": "#3b2a20"
     }
   },
   "categories": [

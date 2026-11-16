@@ -134,7 +134,7 @@ export default function Header() {
       <header className={`site-header ${scrolled ? 'is-scrolled' : ''}`}>
         <div className="wrap header-inner">
           <div className="header-left">
-            <button className="icon-btn hide-desktop" onClick={() => setMenuOpen(true)} aria-label={t('menu')}><Icon name="menu" /></button>
+            <button className="icon-btn hide-desktop menu-toggle" onClick={() => setMenuOpen(true)} aria-label={t('menu')}><Icon name="menu" /></button>
             <nav className="main-nav hide-mobile" aria-label="Main">
               {NAV.map(([href, key]) => <NavLink key={key} to={href}>{t(key)}</NavLink>)}
             </nav>

@@ -85,5 +85,5 @@ self.addEventListener('fetch', event => {
   if (request.mode === 'navigate') event.respondWith(networkFirstPage(request));
   else if (url.pathname.startsWith('/assets/')) event.respondWith(cacheFirst(request, ASSETS));
   else if (url.pathname.startsWith('/media/')) event.respondWith(cacheFirst(request, MEDIA, 200));      // uploaded photos: unique names
-  else if (/^\/(img|fonts|icons)\//.test(url.pathname)) event.respondWith(staleWhileRevalidate(request, MEDIA));
+  else if (/^\/(img|fonts|icons|art)\//.test(url.pathname)) event.respondWith(staleWhileRevalidate(request, MEDIA));
 });

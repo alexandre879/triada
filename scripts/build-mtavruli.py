@@ -7,11 +7,15 @@ copy-paste, translation and screen readers see normal words.
 
 Source: the Georgian subsets of Noto Sans / Noto Serif Georgian in public/fonts (SIL Open Font License).
 Run once after updating those files:   pip install fonttools brotli && python scripts/build-mtavruli.py
+
+It also writes fixed-weight TTF copies for the mobile app (mobile/assets/fonts) — native apps can't use
+variable WOFF2 web fonts.
 """
 import shutil
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / 'public' / 'fonts'
@@ -42,3 +46,20 @@ ADMIN_FONTS.mkdir(parents=True, exist_ok=True)
 for name in ['noto-sans-georgian-normal-georgian.woff2', 'triada-mtavruli-sans.woff2', 'triada-mtavruli-serif.woff2']:
     shutil.copy2(FONTS / name, ADMIN_FONTS / name)
 print('copied to', ADMIN_FONTS.relative_to(ROOT))
+
+# ---- mobile app: static TTF instances (family name = file name, which is how React Native refers to them)
+APP_FONTS = ROOT / 'mobile' / 'assets' / 'fonts'
+APP = [  # (source, weight, output name)
+    ('triada-mtavruli-serif.woff2', 400, 'TriadaMtavruliSerif-Regular'),
+    ('triada-mtavruli-sans.woff2', 600, 'TriadaMtavruliSans-SemiBold'),
+    ('noto-sans-georgian-normal-georgian.woff2', 400, 'NotoSansGeorgian-Regular'),
+    ('noto-sans-georgian-normal-georgian.woff2', 600, 'NotoSansGeorgian-SemiBold'),
+    ('cormorant-garamond-normal-latin.woff2', 500, 'CormorantGaramond-Medium'),
+]
+if (ROOT / 'mobile').exists():
+    APP_FONTS.mkdir(parents=True, exist_ok=True)
+    for src, weight, name in APP:
+        font = instantiateVariableFont(TTFont(FONTS / src), {'wght': weight})
+        font.flavor = None
+        font.save(APP_FONTS / f'{name}.ttf')
+    print('wrote app fonts to', APP_FONTS.relative_to(ROOT))

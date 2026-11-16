@@ -43,6 +43,9 @@ def public_config():
         'whatsapp': SHOP['WHATSAPP'],
         'requireLogin': settings.ACCOUNTS['REQUIRE_FOR_ORDERS'],
         'map': {'tiles': settings.MAP['TILES'], 'attribution': settings.MAP['ATTRIBUTION'], 'bounds': settings.MAP['BOUNDS']},
+        # vocabularies for clients that don't ship the website's data.js (the mobile app)
+        'colors': C.COLOR_NAMES,
+        'categories': C.CATEGORIES,
     }
 
 

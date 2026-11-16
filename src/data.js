@@ -511,6 +511,7 @@ const TRIADA = (() => {
       footer_rights: 'ყველა უფლება დაცულია.',
       // mobile app (/app)
       nav_app: 'აპლიკაცია', app_title: 'ტრიადა შენს ტელეფონში',
+      app_banner_title: 'აპლიკაცია', app_banner_sub: 'შეკვეთა ერთ შეხებაზე', app_banner_get: 'გადმოწერა',
       app_sub: 'დააყენე აპლიკაცია — გაიხსნება მთავარი ეკრანიდან ერთი შეხებით, სრულ ეკრანზე, და შეკვეთის სტატუსიც ყოველთვის ხელთ გექნება.',
       app_install: 'აპლიკაციის დაყენება', app_installed: 'აპლიკაცია დაყენებულია — გახსენი მთავარი ეკრანიდან',
       app_desktop: 'გახსენი ეს გვერდი ტელეფონზე:', app_apk: 'Android-ის ფაილის (APK) ჩამოტვირთვა',
@@ -730,6 +731,7 @@ const TRIADA = (() => {
       footer_rights: 'All rights reserved.',
       // mobile app (/app)
       nav_app: 'Mobile app', app_title: 'Triada on your phone',
+      app_banner_title: 'The Triada app', app_banner_sub: 'Shop and track orders in one tap', app_banner_get: 'Get',
       app_sub: 'Install the app — it opens from your home screen in one tap, full screen, with your order status always at hand.',
       app_install: 'Install the app', app_installed: 'The app is installed — open it from your home screen',
       app_desktop: 'Open this page on your phone:', app_apk: 'Download for Android (APK)',

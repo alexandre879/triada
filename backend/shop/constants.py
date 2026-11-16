@@ -7,6 +7,7 @@ _CATALOG = json.loads((Path(__file__).parent / 'seed' / 'catalog.json').read_tex
 COLOR_KEYS: list[str] = list(_CATALOG['colors'])
 COLOR_NAMES: dict[str, dict[str, str]] = _CATALOG['colors']
 CATEGORY_CHOICES = [(c['id'], c['ka']) for c in _CATALOG['categories']]
+CATEGORIES: list[dict] = _CATALOG['categories']  # [{id, ka, en}] in display order
 
 # Illustration types drawn by the frontend (src/art.js)
 ART_CHOICES = [

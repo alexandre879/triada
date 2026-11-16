@@ -61,6 +61,11 @@ class MapPinTests(TestCase):
         page = self.client.get(f'/{settings.ADMIN_URL}shop/order/{Order.objects.get().pk}/change/')
         self.assertContains(page, 'https://www.google.com/maps/search/?api=1&amp;query=41.709123,44.755600')
 
+    def test_catalog_carries_colours_and_categories_for_the_app(self):
+        config = self.api.get('/api/catalog/').json()['config']
+        self.assertEqual(config['colors']['cognac'], {'ka': 'კონიაკისფერი', 'en': 'Cognac', 'hex': '#8c4b22'})
+        self.assertEqual(config['categories'][0], {'id': 'belts', 'ka': 'ქამრები', 'en': 'Belts'})
+
     def test_map_settings_reach_the_storefront(self):
         config = self.api.get('/api/catalog/').json()['config']['map']
         self.assertIn('{z}/{x}/{y}', config['tiles'])

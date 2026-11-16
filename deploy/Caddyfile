@@ -5,5 +5,10 @@ www.{$DOMAIN} {
 
 {$DOMAIN} {
 	encode zstd gzip
+	# product photos straight from a phone are big; anything larger is refused before it reaches the app
+	request_body {
+		max_size 30MB
+	}
+	header -Server
 	reverse_proxy web:8000
 }

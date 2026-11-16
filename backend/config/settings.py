@@ -287,6 +287,11 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = env_bool('DJANGO_SECURE_SSL_REDIRECT', True)
     SECURE_REDIRECT_EXEMPT = [r'^api/health/$']  # internal health checks talk plain HTTP
     SECURE_HSTS_SECONDS = int(os.environ.get('DJANGO_HSTS_SECONDS', '0'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env_bool('DJANGO_HSTS_INCLUDE_SUBDOMAINS', True)  # every subdomain goes through Caddy's HTTPS
+    # Browser preload list: effectively permanent, so it is an explicit opt-in (DJANGO_HSTS_PRELOAD=1)
+    SECURE_HSTS_PRELOAD = env_bool('DJANGO_HSTS_PRELOAD', False)
+    if not SECURE_HSTS_PRELOAD:
+        SILENCED_SYSTEM_CHECKS = ['security.W021']
     if env_bool('DJANGO_BEHIND_PROXY', False):
         SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 

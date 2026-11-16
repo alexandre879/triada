@@ -1,9 +1,17 @@
 # Production on your own server (VPS): PostgreSQL + the app + Caddy (automatic HTTPS).
 #   cp .env.production.example .env.production   # fill it in
 #   docker compose --env-file .env.production up -d --build
+# every container keeps at most 5 × 10 MB of logs, so logs can never fill the disk
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   db:
     image: postgres:16-alpine
+    logging: *logging
     restart: unless-stopped
     environment:
       POSTGRES_DB: triada
@@ -18,6 +26,7 @@ services:
 
   web:
     build: .
+    logging: *logging
     restart: unless-stopped
     env_file: .env.production
     environment:
@@ -34,6 +43,7 @@ services:
 
   caddy:
     image: caddy:2-alpine
+    logging: *logging
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?set DOMAIN in .env.production}

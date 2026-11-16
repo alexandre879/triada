@@ -82,6 +82,7 @@ instead of the server disk, set the `S3_*` settings.
 | `ORDERS_REQUIRE_LOGIN=1` | Orders need phone sign-in (verified numbers, no fake orders). `0` = guest checkout, e.g. while SMS isn't set up yet. |
 | `AUTH_DAILY_SMS_LIMIT` | Most sign-in codes sent per day for the whole shop (caps SMS cost if someone abuses the form). |
 | `PAYMENT_TEST_MODE` | Must stay `0` on the live site. |
+| `AXES_FAILURE_LIMIT` | Admin login: wrong passwords allowed before that username is locked from that IP for an hour (default 5). Locked yourself out? `docker compose exec web python backend/manage.py axes_reset` |
 | `MAP_TILES_URL` | Map tiles for the checkout map. Empty = OpenStreetMap (free). For heavy traffic use a tile service with a key (e.g. MapTiler). |
 | `SENTRY_DSN` | Error reports by email (sentry.io). |
 

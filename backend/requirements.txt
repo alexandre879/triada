@@ -12,3 +12,4 @@ sentry-sdk>=2.75,<3
 pillow-heif>=1.0,<2
 Brotli>=1.1,<2
 segno>=1.6,<2
+django-axes[ipware]>=9,<10

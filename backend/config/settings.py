@@ -63,6 +63,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'axes',                                   # admin login: lock out password guessing
 ]
 
 MIDDLEWARE = [
@@ -74,9 +75,20 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'axes.middleware.AxesMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
+
+# ---- Admin login protection (django-axes): 5 wrong passwords → that username is locked from that IP for an hour ----
+AUTHENTICATION_BACKENDS = ['axes.backends.AxesStandaloneBackend', 'django.contrib.auth.backends.ModelBackend']
+AXES_FAILURE_LIMIT = int(os.environ.get('AXES_FAILURE_LIMIT') or 5)
+AXES_COOLOFF_TIME = 1  # hours
+AXES_LOCKOUT_PARAMETERS = [['username', 'ip_address']]
+AXES_RESET_ON_SUCCESS = True
+# the real visitor IP behind Caddy (X-Forwarded-For), not the proxy's
+AXES_IPWARE_PROXY_COUNT = int(os.environ.get('NUM_PROXIES') or 0) or None
+AXES_IPWARE_META_PRECEDENCE_ORDER = ['HTTP_X_FORWARDED_FOR', 'REMOTE_ADDR']
 
 TEMPLATES = [
     {

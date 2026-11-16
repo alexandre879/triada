@@ -251,3 +251,21 @@ class AdminTests(TestCase):
         self.assertIn(number, body)
         self.assertIn('ტყავის ბრელოკი', body)
         self.assertEqual(self.client.get(f'/{settings.ADMIN_URL}shop/coupon/').status_code, 200)
+
+
+class AdminLoginProtectionTests(TestCase):
+    def setUp(self):
+        get_user_model().objects.create_superuser('owner', 'o@example.com', 'right-pass-12345!')
+
+    def login(self, password):
+        return self.client.post(f'/{settings.ADMIN_URL}login/', {'username': 'owner', 'password': password,
+                                                                  'next': f'/{settings.ADMIN_URL}'})
+
+    def test_password_guessing_is_locked_out(self):
+        for _ in range(4):
+            self.assertEqual(self.login('wrong').status_code, 200)  # form shown again with an error
+        self.assertEqual(self.login('right-pass-12345!').status_code, 302)  # success resets the counter
+        for _ in range(5):
+            self.login('wrong')
+        locked = self.login('right-pass-12345!')                     # even the right password is refused now
+        self.assertIn(locked.status_code, (403, 429))

@@ -5,7 +5,7 @@ import Footer from './components/Footer.jsx';
 import Header from './components/Header.jsx';
 import Icon from './components/Icon.jsx';
 import WhatsAppButton from './components/WhatsAppButton.jsx';
-import { AccountProvider } from './lib/account.jsx';
+import { AccountProvider, WishlistSync } from './lib/account.jsx';
 import { CatalogProvider } from './lib/catalog.jsx';
 import { LangProvider, useLang } from './lib/i18n.jsx';
 import { RouterProvider, useRoute } from './lib/router.jsx';
@@ -144,6 +144,7 @@ function Storefront() {
       <CartDrawer />
       <WhatsAppButton />
       <AppBanner />
+      <WishlistSync />
     </>
   );
 }

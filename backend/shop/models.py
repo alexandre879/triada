@@ -120,6 +120,7 @@ class Customer(models.Model):
     address = models.CharField('მისამართი', max_length=200, blank=True)
     location_lat = models.DecimalField('განედი', max_digits=9, decimal_places=6, null=True, blank=True)
     location_lng = models.DecimalField('გრძედი', max_digits=9, decimal_places=6, null=True, blank=True)
+    wishlist = models.JSONField('რჩეულები', default=list, blank=True, help_text='პროდუქტების id-ები (საიტი და აპლიკაცია იზიარებენ)')
     is_active = models.BooleanField('აქტიური', default=True, help_text='გამორთვის შემდეგ კლიენტი ვეღარ შევა და ვეღარ შეუკვეთავს')
     created_at = models.DateTimeField('რეგისტრაცია', auto_now_add=True)
     last_login = models.DateTimeField('ბოლო შესვლა', null=True, blank=True)

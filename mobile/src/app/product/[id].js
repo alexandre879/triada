@@ -15,7 +15,7 @@ import { C, R } from '../../lib/theme';
 export default function Product() {
   const { id } = useLocalSearchParams();
   const { t, L } = useLang();
-  const { byId, config, add, status } = useShop();
+  const { byId, config, add, status, wish, toggleWish } = useShop();
   const insets = useSafeAreaInsets();
   const { wide } = useGrid();
   const p = byId(id);
@@ -57,7 +57,13 @@ export default function Product() {
         </View>
 
         <View style={[st.body, wide && { flex: 1, paddingTop: 16 }]}>
-          <H size={26}>{L(p.name)}</H>
+          <View style={[st.row, { alignItems: 'flex-start' }]}>
+            <H size={26} style={{ flex: 1 }}>{L(p.name)}</H>
+            <Pressable onPress={() => toggleWish(p.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('saved')}
+              accessibilityState={{ selected: wish.includes(p.id) }} style={[st.heart, wish.includes(p.id) && { borderColor: C.gold }]}>
+              <Icon name="heart" size={20} color={wish.includes(p.id) ? C.gold : C.ink} />
+            </Pressable>
+          </View>
           {p.rating?.count > 0 ? (
             <View style={st.row}><Stars value={p.rating.avg} size={15} /><T size={13} color={C.ink2}>{p.rating.avg.toFixed(1)} · {t('rev_count', p.rating.count)}</T></View>
           ) : null}
@@ -143,6 +149,7 @@ const st = StyleSheet.create({
   sizes: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   size: { width: 62, height: 44, borderRadius: 12, borderWidth: 1, borderColor: C.line2, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  heart: { width: 44, height: 44, borderRadius: 99, borderWidth: 1, borderColor: C.line2, alignItems: 'center', justifyContent: 'center' },
   buy: { position: 'absolute', left: 0, right: 0, bottom: 0, gap: 10, paddingHorizontal: 16, paddingTop: 12, backgroundColor: 'rgba(11,9,8,0.96)', borderTopWidth: 1, borderTopColor: C.line },
   added: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, borderRadius: 14, backgroundColor: 'rgba(124,195,138,0.08)', borderWidth: 1, borderColor: 'rgba(124,195,138,0.3)' }
 });

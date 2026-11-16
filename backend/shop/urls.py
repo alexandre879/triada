@@ -27,6 +27,7 @@ urlpatterns = [
     path('auth/logout/', account_views.LogoutView.as_view(), name='auth-logout'),
     path('account/', account_views.MeView.as_view(), name='account'),
     path('account/orders/', account_views.MyOrdersView.as_view(), name='account-orders'),
+    path('account/wishlist/', account_views.WishlistView.as_view(), name='account-wishlist'),
     path('geo/reverse/', geo.ReverseGeocodeView.as_view(), name='geo-reverse'),
     path('products/<slug:slug>/reviews/', reviews.ProductReviewsView.as_view(), name='product-reviews'),
     path('account/reviewable/', reviews.ReviewableView.as_view(), name='account-reviewable'),

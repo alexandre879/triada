@@ -1,5 +1,6 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from './api.js';
+import { useStore } from './store.jsx';
 
 /*
  * The signed-in customer. Accounts have no passwords: customers sign in with their phone number and a
@@ -48,3 +49,37 @@ export function AccountProvider({ children }) {
 }
 
 export const useAccount = () => useContext(AccountContext);
+
+/**
+ * Saved items follow the account: on sign-in this device's list and the account's are merged,
+ * then every change is saved, so the website and the app show the same wishlist.
+ */
+export function WishlistSync() {
+  const { customer } = useAccount();
+  const { wish, replaceWish } = useStore();
+  const merged = useRef(null); // the phone number whose list has been merged on this device
+  const latest = useRef(wish);
+  latest.current = wish;
+
+  useEffect(() => {
+    if (!customer) { merged.current = null; return undefined; }
+    if (merged.current === customer.phone) return undefined;
+    let alive = true;
+    api.wishlist().then(({ items }) => {
+      if (!alive) return;
+      const all = [...new Set([...items, ...latest.current])];
+      merged.current = customer.phone;
+      replaceWish(all);
+      if (all.length !== items.length) api.saveWishlist(all).catch(() => {});
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [customer, replaceWish]);
+
+  useEffect(() => {
+    if (!customer || merged.current !== customer.phone) return undefined;
+    const id = setTimeout(() => api.saveWishlist(wish).catch(() => {}), 600);
+    return () => clearTimeout(id);
+  }, [wish, customer]);
+
+  return null;
+}

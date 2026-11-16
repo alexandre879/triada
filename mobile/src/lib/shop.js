@@ -9,6 +9,7 @@ import { absolute } from './config';
  */
 const CATALOG_KEY = 'triada_catalog';
 const CART_KEY = 'triada_cart';
+const WISH_KEY = 'triada_wish';
 const ShopContext = createContext(null);
 
 const DEFAULT_CONFIG = {
@@ -32,6 +33,8 @@ export function ShopProvider({ children }) {
   const [status, setStatus] = useState('loading'); // loading | live | cached | error
   const [cart, setCart] = useState([]);
   const [cartReady, setCartReady] = useState(false);
+  const [wish, setWish] = useState([]);
+  const [wishReady, setWishReady] = useState(false);
 
   // live catalogue; offline → the copy saved last time
   const load = useCallback(() => api.catalog()
@@ -52,11 +55,16 @@ export function ShopProvider({ children }) {
   useEffect(() => {
     load();
     AsyncStorage.getItem(CART_KEY).then(v => { if (v) setCart(JSON.parse(v)); }).catch(() => {}).finally(() => setCartReady(true));
+    AsyncStorage.getItem(WISH_KEY).then(v => { if (v) setWish(JSON.parse(v)); }).catch(() => {}).finally(() => setWishReady(true));
   }, [load]);
 
   useEffect(() => {
     if (cartReady) AsyncStorage.setItem(CART_KEY, JSON.stringify(cart)).catch(() => {});
   }, [cart, cartReady]);
+  useEffect(() => {
+    if (wishReady) AsyncStorage.setItem(WISH_KEY, JSON.stringify(wish)).catch(() => {});
+  }, [wish, wishReady]);
+  const toggleWish = useCallback(id => setWish(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])), []);
 
   const byId = useCallback(id => products.find(p => p.id === id), [products]);
 
@@ -84,7 +92,8 @@ export function ShopProvider({ children }) {
   const subtotal = lines.reduce((s, l) => s + unitPrice(l) * l.qty, 0);
   const toApiItems = () => lines.map(l => ({ id: l.id, color: l.color, size: l.size ?? null, text: l.text || '', font: 'classic', qty: l.qty }));
 
-  const value = { products, config, status, reload: load, byId, cart: lines, count, subtotal, unitPrice, add, setQty, clear, toApiItems };
+  const value = { products, config, status, reload: load, byId, cart: lines, count, subtotal, unitPrice, add, setQty, clear, toApiItems,
+    wish, wishReady, toggleWish, replaceWish: setWish };
   return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 }
 

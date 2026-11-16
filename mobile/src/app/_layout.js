@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { AuthProvider } from '../lib/auth';
 import { LangProvider } from '../lib/i18n';
 import { ShopProvider } from '../lib/shop';
+import WishlistSync from '../lib/wishlistSync';
 import { C, F, FONT_FILES } from '../lib/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -20,6 +21,7 @@ export default function RootLayout() {
       <ShopProvider>
         <AuthProvider>
           <StatusBar style="light" />
+          <WishlistSync />
           <Stack screenOptions={{
             headerStyle: { backgroundColor: C.bg }, headerTintColor: C.ink, headerShadowVisible: false,
             headerTitleStyle: { fontFamily: F.caps, fontSize: 15 }, headerBackButtonDisplayMode: 'minimal',

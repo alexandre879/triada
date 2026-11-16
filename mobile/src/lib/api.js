@@ -62,6 +62,8 @@ export const api = {
   updateAccount: data => request('PATCH', '/api/account/', data),
   myOrders: () => request('GET', '/api/account/orders/'),
   reviews: slug => request('GET', `/api/products/${q(slug)}/reviews/`),
+  wishlist: () => request('GET', '/api/account/wishlist/'),
+  saveWishlist: items => request('PUT', '/api/account/wishlist/', { items }),
   postReview: (slug, data) => request('POST', `/api/products/${q(slug)}/reviews/`, data),
   reverseGeocode: (lat, lng, lang) => request('GET', `/api/geo/reverse/?lat=${lat}&lng=${lng}&lang=${lang}`)
 };

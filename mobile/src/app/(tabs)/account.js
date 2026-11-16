@@ -28,9 +28,9 @@ function LanguageRow() {
 }
 
 export default function Account() {
-  const { t, lang } = useLang();
+  const { t, L, lang } = useLang();
   const { customer, loading, signOut } = useAuth();
-  const { byId } = useShop();
+  const { byId, wish } = useShop();
   const insets = useSafeAreaInsets();
   const [orders, setOrders] = useState(null);
 
@@ -49,6 +49,22 @@ export default function Account() {
     </Card>
   );
 
+  const saved = wish.map(byId).filter(Boolean);
+  const savedCard = saved.length ? (
+    <Card>
+      <H size={18}>{t('saved')} ({saved.length})</H>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
+        {saved.map(p => (
+          <Pressable key={p.id} onPress={() => router.push(`/product/${p.id}`)} style={st.savedItem} accessibilityLabel={L(p.name)}>
+            <View style={st.savedThumb}><Image source={productImage(p, p.colors[0])} style={StyleSheet.absoluteFill} contentFit="contain" /></View>
+            <T size={12} numberOfLines={2}>{L(p.name)}</T>
+            <Price value={p.price} size={16} />
+          </Pressable>
+        ))}
+      </ScrollView>
+    </Card>
+  ) : null;
+
   if (loading) return <View style={st.center}><ActivityIndicator color={C.gold} /></View>;
 
   if (!customer) {
@@ -60,6 +76,7 @@ export default function Account() {
           <T muted style={{ textAlign: 'center' }}>{t('acc_signed_out')}</T>
           <Button title={t('sign_in')} icon="phone" onPress={() => router.push('/signin')} />
         </View>
+        {savedCard}
         {links}
       </ScrollView>
     );
@@ -93,6 +110,7 @@ export default function Account() {
         })}
       </Card>
 
+      {savedCard}
       {links}
       <Button title={t('acc_signout')} icon="logout" variant="outline" onPress={signOut} />
     </ScrollView>
@@ -108,5 +126,7 @@ const st = StyleSheet.create({
   status: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 99, borderWidth: 1 },
   langRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10 },
   langBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 99, borderWidth: 1, borderColor: C.line2 },
+  savedItem: { width: 120, gap: 4 },
+  savedThumb: { width: 120, height: 120, borderRadius: 12, backgroundColor: '#1d1712', overflow: 'hidden' },
   linkRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line }
 });

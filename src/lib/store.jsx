@@ -87,7 +87,7 @@ export function StoreProvider({ children }) {
     const subtotal = lines.reduce((s, l) => s + unitPrice(l) * l.qty, 0);
     return {
       cart: lines, count, subtotal, add, setQty, remove, clear,
-      wish, toggleWish,
+      wish, toggleWish, replaceWish: setWish,
       cartOpen, setCartOpen
     };
     // products: re-price when the live catalogue arrives

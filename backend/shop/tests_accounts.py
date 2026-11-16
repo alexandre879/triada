@@ -259,3 +259,22 @@ class PhoneSignInTests(TestCase):
         self.assertEqual(other.get(f"/api/orders/{mine[0]['number']}/").status_code, 404)
         self.assertEqual(self.api.get(f"/api/orders/{mine[0]['number']}/").status_code, 200)
         self.assertEqual(APIClient().get('/api/account/orders/').status_code, 401)
+
+
+@override_settings(ACCOUNTS=DEV, SMS=NO_SMS, PAYMENTS=PAYMENTS)
+class WishlistTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_catalog', verbosity=0)
+
+    def test_saved_items_follow_the_account(self):
+        from .testing import signed_in_client
+        web = signed_in_client()
+        self.assertEqual(web.get('/api/account/wishlist/').json(), {'items': []})
+        res = web.put('/api/account/wishlist/', {'items': ['keychain', 'nope', 'belt-classic', 'keychain']}, format='json')
+        self.assertEqual(res.json(), {'items': ['keychain', 'belt-classic']})          # unknown and duplicate ids dropped
+        app = signed_in_client()                                                        # same number, another device
+        self.assertEqual(app.get('/api/account/wishlist/').json()['items'], ['keychain', 'belt-classic'])
+        self.assertEqual(signed_in_client('+995599001122').get('/api/account/wishlist/').json()['items'], [])
+        self.assertEqual(APIClient().get('/api/account/wishlist/').status_code, 401)
+        self.assertEqual(web.put('/api/account/wishlist/', {'items': 'keychain'}, format='json').status_code, 400)

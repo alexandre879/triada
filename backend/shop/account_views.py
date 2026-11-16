@@ -10,7 +10,7 @@ from rest_framework.views import APIView
 
 from . import sms
 from .auth import CodeError, IsCustomer, check_code, clear_cookie, current_customer, issue_code, normalize_mobile, set_cookie, sign_in
-from .models import CustomerToken, OrderEvent, OrderItem
+from .models import CustomerToken, OrderEvent, OrderItem, Product
 from .serializers import AccountSerializer, OrderPublicSerializer
 
 log = logging.getLogger('shop')
@@ -128,3 +128,24 @@ class MyOrdersView(APIView):
             Prefetch('items', queryset=OrderItem.objects.order_by('id')),
             Prefetch('events', queryset=OrderEvent.objects.order_by('id')))[:100])
         return Response({'orders': OrderPublicSerializer(orders, many=True).data})
+
+
+WISHLIST_MAX = 100
+
+
+class WishlistView(APIView):
+    """GET → the saved products. PUT {items: [...]} → replace the list (the website and the app share it)."""
+    permission_classes = [IsCustomer]
+
+    def get(self, request):
+        return Response({'items': request.user.wishlist})
+
+    def put(self, request):
+        items = request.data.get('items')
+        if not isinstance(items, list) or not all(isinstance(i, str) for i in items):
+            return Response({'error': 'validation', 'fields': {'items': 'invalid'}}, status=status.HTTP_400_BAD_REQUEST)
+        known = set(Product.objects.filter(is_active=True, slug__in=items).values_list('slug', flat=True))
+        clean = list(dict.fromkeys(i for i in items if i in known))[:WISHLIST_MAX]  # keep order, drop unknown/duplicates
+        request.user.wishlist = clean
+        request.user.save(update_fields=['wishlist'])
+        return Response({'items': clean})

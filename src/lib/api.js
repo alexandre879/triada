@@ -47,6 +47,8 @@ export const api = {
   postReview: (slug, data) => request('POST', `/api/products/${encodeURIComponent(slug)}/reviews/`, data),
   deleteReview: slug => request('DELETE', `/api/products/${encodeURIComponent(slug)}/reviews/`),
   reviewable: () => request('GET', '/api/account/reviewable/'),
+  wishlist: () => request('GET', '/api/account/wishlist/'),
+  saveWishlist: items => request('PUT', '/api/account/wishlist/', { items }),
   reverseGeocode: (lat, lng, lang) => request('GET', `/api/geo/reverse/?lat=${lat}&lng=${lng}&lang=${lang}`)
 };
 

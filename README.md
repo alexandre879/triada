@@ -101,7 +101,7 @@ Validation errors come back as `{"error": "validation", "fields": {"customer.pho
 ## Going live with card payments
 
 1. Sign a merchant (e-commerce) agreement with **Bank of Georgia** and/or **TBC**.
-2. Put the site on its real domain with HTTPS and set `SITE_URL`, e.g. `https://triada.ge`.
+2. Put the site on its real domain with HTTPS and set `SITE_URL`, e.g. `https://triadasell.shop`.
 3. Add the credentials (see `backend/.env.example`):
    - **BOG**: `BOG_CLIENT_ID`, `BOG_CLIENT_SECRET`
    - **TBC**: `TBC_API_KEY`, `TBC_CLIENT_ID`, `TBC_CLIENT_SECRET`. Also register `<SITE_URL>/api/payments/tbc/callback/` as the callback URL in the TBC merchant dashboard.
@@ -134,5 +134,5 @@ the settings to fill in, checks before launch, updates and backups.
 - WhatsApp number (`SHOP_WHATSAPP` — this also turns on the floating WhatsApp button), plus phone, email and address in `src/data.js` → `CONFIG`.
 - Terms and privacy pages (`src/legal.js`) are a starting template that matches how the store works. Have them reviewed and add your registered business name and ID (`CONFIG.legalName`, `CONFIG.legalId`). Banks ask for these pages before enabling card payments.
 - SMS provider (required for sign-in) and the bank credentials for card payments — see DEPLOY.md.
-- The domain: `triada.ge` is assumed in `.env.production.example` and `mobile/eas.json`; change both if it's different.
+- The domain is `triadasell.shop` (in `.env.production.example`, `mobile/eas.json` and the CI app build).
 - App store accounts if you want the app in Google Play / the App Store (`mobile/README.md`).

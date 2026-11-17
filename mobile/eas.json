@@ -3,11 +3,11 @@
   "build": {
     "apk": {
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://triada.ge" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://triadasell.shop" }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://triada.ge" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://triadasell.shop" }
     }
   },
   "submit": { "production": {} }

@@ -9,7 +9,7 @@ backup → restore) before release.
 | You need | Notes |
 |---|---|
 | A server | Any Ubuntu 22.04 / 24.04 VPS with 2 GB RAM (Hetzner, DigitalOcean, a Georgian host…). You get an IP address and SSH access. |
-| A domain | e.g. `triada.ge`. At your domain registrar create two **A records** pointing to the server's IP: `@` (the domain itself) and `www`. |
+| A domain | e.g. `triadasell.shop`. At your domain registrar create two **A records** pointing to the server's IP: `@` (the domain itself) and `www`. |
 | SMS provider | For the sign-in codes. smsoffice.ge or gosms.ge are cheapest for Georgian numbers; Twilio also works. Register the sender name `TRIADA`. Without it the setup turns on guest checkout until you add SMS. |
 | Telegram bot (optional) | A message for every new order: create a bot with @BotFather, put its token and your chat ID in `.env.production`. |
 | Bank credentials (later) | Card payments switch on by themselves once `BOG_*` / `TBC_*` are filled in (README → card payments). |
@@ -63,6 +63,45 @@ Restore the database from a backup:
 ```bash
 gunzip -c ~/triada-backups/db-2026-11-20_0330.sql.gz | docker compose exec -T db psql -U triada triada
 ```
+
+## Sharing a server with another site (the salon-platform droplet)
+
+The shop runs on the `salon-platform` droplet next to the salon platform, whose Caddy already serves ports 80/443.
+There the shop starts **without its own Caddy** (`deploy/shared-proxy.yml`): only the database and the app, which
+listens on `172.17.0.1:8100` (the Docker host address — not reachable from the internet). `.env.production` on the
+server contains `COMPOSE_FILE=docker-compose.yml:deploy/shared-proxy.yml`, so every `docker compose` command and
+`deploy/update.sh` / `backup.sh` use it automatically.
+
+The salon's Caddy forwards the shop's domain. This block is in `/root/salon/deploy/Caddyfile` on the server —
+**also add it to the salon project's own copy of that file**, or the next salon redeploy removes it:
+
+```caddyfile
+# ---- Triada shop (triadasell.shop): runs in /root/triada, see its DEPLOY.md ----
+www.triadasell.shop {
+	redir https://triadasell.shop{uri} permanent
+}
+
+triadasell.shop {
+	@compress not path /api/assistant/*
+	encode @compress zstd gzip
+	request_body {
+		max_size 30MB
+	}
+	header -Server
+	reverse_proxy 172.17.0.1:8100
+}
+```
+
+After editing it: `docker exec beauty-salon-caddy-1 caddy reload --config /etc/caddy/Caddyfile` (no downtime; an
+invalid file is refused and the old configuration keeps running).
+
+**Updating the shop there** (from your computer, after committing):
+
+```bash
+SSH_OPTS="-i ~/.ssh/digitalocean_ed25519" bash deploy/ship.sh root@104.248.240.165
+```
+
+DNS for `triadasell.shop` is in DigitalOcean (Networking → Domains): A records `@` and `www` → 104.248.240.165.
 
 ## Settings worth knowing
 

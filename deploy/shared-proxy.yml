@@ -1,0 +1,14 @@
+# For a server that already runs another website whose Caddy owns ports 80/443 (e.g. the salon-platform droplet).
+# Only the database and the shop start; the other site's Caddy forwards the shop's domain to it at 172.17.0.1:8100
+# (the Docker host address: reachable from containers on this server, not from the internet).
+#
+# Use it by adding this line to .env.production — then the usual commands and deploy/update.sh / backup.sh pick it up:
+#   COMPOSE_FILE=docker-compose.yml:deploy/shared-proxy.yml
+# and add the shop's site block to the other Caddyfile (DEPLOY.md → "Sharing a server with another site").
+services:
+  web:
+    ports: !override
+      - "${SHARED_PROXY_BIND:-172.17.0.1}:${SHARED_PROXY_PORT:-8100}:8000"
+
+  caddy:
+    profiles: ["own-caddy"]   # not started: the other site's Caddy is the front door

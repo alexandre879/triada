@@ -8,15 +8,21 @@ ENV_FILE=.env.production
 echo "▸ Backup before updating"
 bash deploy/backup.sh
 
-echo "▸ Getting the latest code"
-git pull --ff-only
+version() { if [ -d .git ]; then git log -1 --format='%h %s'; else cat .deployed-version 2>/dev/null || echo "?"; fi; }
+
+if [ -d .git ]; then
+  echo "▸ Getting the latest code"
+  git pull --ff-only
+else
+  echo "▸ Code was sent from a computer with deploy/ship.sh ($(version))"
+fi
 
 echo "▸ Rebuilding and restarting"
 docker compose --env-file "$ENV_FILE" up -d --build
 
 for _ in $(seq 1 60); do
   if docker compose --env-file "$ENV_FILE" exec -T web python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health/', timeout=3)" >/dev/null 2>&1; then
-    echo "✓ Updated and running ($(git log -1 --format='%h %s'))"
+    echo "✓ Updated and running ($(version))"
     docker image prune -f >/dev/null   # drop old image layers
     exit 0
   fi

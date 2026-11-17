@@ -7,6 +7,7 @@ import { formatPhone } from '../components/SignInDialog.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { ApiError, api, errorKey } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
+import { rememberOrder } from '../lib/myorders.js';
 import { navigate } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
 import { byId, money, shippingFor, toApiItems, unitPrice, useStore } from '../lib/store.jsx';
@@ -180,6 +181,7 @@ export default function Checkout() {
         couponCode: couponOk ? code : '',
         items: toApiItems(cart)
       });
+      rememberOrder(order); // "My orders" on this device, also without an account
       try {
         sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
         sessionStorage.removeItem(PROMO_KEY);

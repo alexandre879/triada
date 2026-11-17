@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ORDER_STATUSES } from '../data.js';
 import Icon from '../components/Icon.jsx';
+import MyOrders from '../components/MyOrders.jsx';
 import ProductVisual from '../components/ProductVisual.jsx';
 import { formatPhone } from '../components/SignInDialog.jsx';
 import { useAccount } from '../lib/account.jsx';
@@ -8,33 +8,9 @@ import { ApiError, api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { usePageMeta } from '../lib/seo.js';
-import { money } from '../lib/store.jsx';
 
 const FIELDS = [['firstName', 'co_first', 'given-name', 60], ['lastName', 'co_last', 'family-name', 60],
   ['email', 'co_email', 'email', 120], ['city', 'co_city', 'address-level2', 60], ['address', 'co_address', 'street-address', 200]];
-
-function OrderRow({ o }) {
-  const { t, L, lang } = useLang();
-  const first = o.items[0];
-  const p = first && byId(first.productId);
-  const count = o.items.reduce((n, i) => n + i.qty, 0);
-  const date = new Intl.DateTimeFormat(lang === 'ka' ? 'ka-GE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(o.createdAt));
-  const status = ORDER_STATUSES[o.status];
-  return (
-    <li>
-      <a className="acc-order" href={`/order/${o.number}`}>
-        <span className="sum-thumb">{p && <ProductVisual p={p} color={first.color} text={first.engraving} font={first.font || 'classic'} />}</span>
-        <span className="acc-order-main">
-          <b>{o.number}</b>
-          <small>{date} · {t('acc_items', count)}</small>
-        </span>
-        <span className="acc-status" style={{ '--c': status?.color }}>{status ? L(status) : o.status}</span>
-        <strong>{money(o.total)}</strong>
-        <Icon name="arrow" />
-      </a>
-    </li>
-  );
-}
 
 function Details({ customer, onSaved }) {
   const { t } = useLang();
@@ -115,11 +91,13 @@ export default function Account() {
   if (loading) return <div className="page-loading" aria-busy="true" />;
 
   if (!customer) {
+    // not signed in: the orders placed on this device, then the invitation to sign in
     return (
       <section className="wrap">
         <div className="order-done">
           <div className="order-check track"><Icon name="user" /></div>
           <h1>{t('acc_title')}</h1>
+          <MyOrders className="co-card" />
           <p className="muted">{t('acc_signed_out_text')}</p>
           <div className="order-actions">
             <button className="btn btn-primary btn-lg" onClick={() => signIn()}><Icon name="phone" /> {t('sign_in')}</button>
@@ -143,14 +121,13 @@ export default function Account() {
       <div className="acc-grid">
         <div className="co-card">
           <h2>{t('acc_orders')}</h2>
-          {orders === null ? <div className="acc-loading" aria-busy="true" />
-            : orders.length ? <ul className="acc-orders">{orders.map(o => <OrderRow key={o.number} o={o} />)}</ul>
-              : (
-                <div className="acc-empty">
-                  <p className="muted">{t('acc_no_orders')}</p>
-                  <a className="btn btn-primary" href="/shop">{t('hero_cta')} <Icon name="arrow" /></a>
-                </div>
-              )}
+          {/* the account's orders together with any placed on this device before signing in */}
+          <MyOrders accountOrders={orders} title={false} empty={(
+            <div className="acc-empty">
+              <p className="muted">{t('acc_no_orders')}</p>
+              <a className="btn btn-primary" href="/shop">{t('hero_cta')} <Icon name="arrow" /></a>
+            </div>
+          )} />
         </div>
         <div className="acc-side">
           <ToReview />

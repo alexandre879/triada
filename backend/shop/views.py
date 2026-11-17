@@ -127,6 +127,31 @@ class OrderLookupView(generics.RetrieveAPIView):
         return Response({'order': self.get_serializer(self.get_object()).data})
 
 
+SAVED_ORDERS_MAX = 30
+
+
+class SavedOrdersView(APIView):
+    """POST {orders: [{number, phone}, …]} → current state of the orders a customer's device remembers ("My orders"
+    without signing in). Only orders whose number AND phone match are returned — the same proof as order tracking."""
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = 'lookup'
+
+    def post(self, request):
+        raw = request.data.get('orders') if isinstance(request.data, dict) else None
+        if not isinstance(raw, list) or len(raw) > SAVED_ORDERS_MAX or not all(isinstance(o, dict) for o in raw):
+            return Response({'error': 'validation'}, status=status.HTTP_400_BAD_REQUEST)
+        wanted = {}
+        for o in raw:
+            number, phone = str(o.get('number') or '').strip().upper()[:20], normalize_phone(str(o.get('phone') or ''))
+            if number and phone:
+                wanted[number] = phone
+        account = current_customer(request)
+        orders = [o for o in _order_queryset().filter(number__in=list(wanted))
+                  if o.phone == wanted[o.number] or (account and o.customer_id == account.pk)]
+        orders.sort(key=lambda o: o.created_at, reverse=True)
+        return Response({'orders': OrderPublicSerializer(orders, many=True).data})
+
+
 def _customer_order(request, number, phone):
     """An order the caller has proven is theirs: their account's order, or order number + the phone used at checkout."""
     order = _order_queryset().filter(number=str(number).upper()).first()

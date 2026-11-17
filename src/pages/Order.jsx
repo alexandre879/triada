@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { COLORS, CONFIG, ORDER_STATUSES } from '../data.js';
 import Icon from '../components/Icon.jsx';
+import MyOrders from '../components/MyOrders.jsx';
 import ProductVisual from '../components/ProductVisual.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { ApiError, api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
+import { rememberOrder, savedOrders } from '../lib/myorders.js';
 import { useRoute } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
 import { money, useStore } from '../lib/store.jsx';
@@ -144,6 +146,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
       <h1>{head.title}</h1>
       <span className="order-no">{t('order_no')}: {order.number}</span>
       {fresh && (!card || paid) && <p className="muted">{t('order_next')}</p>}
+      {fresh && <p className="saved-note"><Icon name="check" /> <a href="/order">{t('my_orders_saved')}</a></p>}
       {card && order.paymentStatus === 'pending' && !checking && returning && <p className="muted">{t('pay_pending_text')}</p>}
 
       {startFailed && showPay && <p className="form-alert" role="alert">{t('err_payment')}</p>}
@@ -248,6 +251,7 @@ function Lookup({ initialNumber, onFound }) {
       <h1>{t('track_title')}</h1>
       <p className="muted">{t('track_sub')}</p>
       {customer && <p><a className="link-btn" href="/account">{t('track_signed_in')} →</a></p>}
+      <MyOrders className="co-card" />
       <form className="co-card track-form" onSubmit={submit} noValidate>
         <label className="field"><span>{t('track_number')}</span>
           <input value={number} onChange={e => setNumber(e.target.value.toUpperCase())} placeholder="TR-261115-ABCD" autoComplete="off" />
@@ -271,13 +275,17 @@ export default function OrderPage({ number }) {
   const [initial] = useState(() => (number ? readLastOrder(number) : null));
   const [order, setOrder] = useState(initial);
   const { customer, loading } = useAccount();
+  // every order opened here (placed, looked up, or the account's own) joins "My orders" on this device
+  useEffect(() => { if (order) rememberOrder(order); }, [order]);
   // signed in: open your own order straight away (no phone needed); otherwise the lookup form
   const [owned, setOwned] = useState(initial ? 'done' : 'checking');
   useEffect(() => {
     if (initial || !number || loading) return;
-    if (!customer) { setOwned('done'); return; }
+    // an order this device remembers opens with the phone saved for it; signed-in owners need no phone
+    const known = savedOrders().find(o => o.number === number);
+    if (!customer && !known) { setOwned('done'); return; }
     let alive = true;
-    api.getOrder(number).then(r => alive && setOrder(r.order)).catch(() => {}).finally(() => alive && setOwned('done'));
+    api.getOrder(number, known?.phone || '').then(r => alive && setOrder(r.order)).catch(() => {}).finally(() => alive && setOwned('done'));
     return () => { alive = false; };
   }, [number, customer?.phone, loading]); // eslint-disable-line react-hooks/exhaustive-deps
   const returning = query.payment === 'return' || query.payment === 'error';

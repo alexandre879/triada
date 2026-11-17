@@ -75,6 +75,17 @@ function SearchPanel({ onClose }) {
 
 function MenuDrawer({ open, onClose }) {
   const { lang, setLang, t, L } = useLang();
+  // while the menu is open the page behind stays still (only the menu scrolls); Esc closes it
+  useEffect(() => {
+    if (!open) return;
+    document.body.classList.add('no-scroll');
+    const onKey = e => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.classList.remove('no-scroll');
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open, onClose]);
   return (
     <>
       {open && <div className="scrim" onClick={onClose} />}
@@ -84,7 +95,7 @@ function MenuDrawer({ open, onClose }) {
           <button className="icon-btn" onClick={onClose} aria-label={t('close')}><Icon name="close" /></button>
         </div>
         <nav className="menu-nav">
-          {[...NAV, ['/wishlist', 'wishlist'], ['/account', 'acc_title'], ['/help', 'nav_help'], ['/order', 'nav_track'], ['/app', 'nav_app']].map(([href, key]) => (
+          {[...NAV, ['/wishlist', 'wishlist'], ['/account', 'acc_title'], ['/help', 'nav_help'], ['/order', 'acc_orders'], ['/app', 'nav_app']].map(([href, key]) => (
             <NavLink key={key} to={href} onClick={onClose}>{t(key)}<Icon name="arrow" /></NavLink>
           ))}
         </nav>

@@ -17,6 +17,7 @@ urlpatterns = [
     path('catalog/', views.catalog, name='catalog'),
     path('cart/quote/', views.QuoteView.as_view(), name='cart-quote'),
     path('orders/', views.OrderCreateView.as_view(), name='order-create'),
+    path('orders/saved/', views.SavedOrdersView.as_view(), name='orders-saved'),
     path('orders/<str:number>/', views.OrderLookupView.as_view(), name='order-lookup'),
     path('orders/<str:number>/pay/', views.OrderPayView.as_view(), name='order-pay'),
     path('orders/<str:number>/cancel/', views.OrderCancelView.as_view(), name='order-cancel'),

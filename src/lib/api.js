@@ -36,6 +36,8 @@ export const api = {
   // signed-in owners can open their orders without the phone number
   getOrder: (number, phone = '') => request('GET', `/api/orders/${encodeURIComponent(number)}/${phone ? `?phone=${encodeURIComponent(phone)}` : ''}`),
   cancelOrder: number => request('POST', `/api/orders/${encodeURIComponent(number)}/cancel/`, {}),
+  // the orders this device remembers ([{number, phone}]) → their current state
+  savedOrders: orders => request('POST', '/api/orders/saved/', { orders }),
   createInquiry: payload => request('POST', '/api/inquiries/', payload),
   // customer account: phone number + one-time SMS code (session in an HttpOnly cookie)
   requestCode: (phone, lang) => request('POST', '/api/auth/code/', { phone, lang }),

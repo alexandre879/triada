@@ -4,7 +4,9 @@ www.{$DOMAIN} {
 }
 
 {$DOMAIN} {
-	encode zstd gzip
+	# compress everything except the assistant's live reply stream (compression would hold it back)
+	@compress not path /api/assistant/*
+	encode @compress zstd gzip
 	# product photos straight from a phone are big; anything larger is refused before it reaches the app
 	request_body {
 		max_size 30MB

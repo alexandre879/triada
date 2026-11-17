@@ -73,6 +73,8 @@ gunzip -c ~/triada-backups/db-2026-11-20_0330.sql.gz | docker compose exec -T db
 | `PAYMENT_TEST_MODE` | Must stay `0` on the live site. |
 | `AXES_FAILURE_LIMIT` | Admin login: wrong passwords allowed before that username is locked from that IP for an hour (default 5). Locked yourself out? `docker compose exec web python backend/manage.py axes_reset` |
 | `MAP_TILES_URL` | Map tiles for the checkout map. Empty = OpenStreetMap (free). For heavy traffic use a tile service with a key (e.g. MapTiler). |
+| `ANTHROPIC_API_KEY` | Turns on the AI shopping assistant (Claude). It answers from the live catalogue, prices and help pages, shows product cards and order status, in the language selected on the site. Without a key the button doesn't appear. Set a monthly spend limit in the Anthropic console. |
+| `ASSISTANT_DAILY_LIMIT` | Most assistant replies per day for the whole shop (default 2000); each visitor can also send at most 40 messages an hour. |
 | `SENTRY_DSN` | Error reports by email (sentry.io). |
 
 ## Mobile app

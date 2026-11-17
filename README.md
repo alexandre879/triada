@@ -58,6 +58,7 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | Delivery map | Optional pin at checkout (OpenStreetMap + Leaflet, "use my location"); the street is filled in automatically. The admin and the Telegram alert link the pin to Google Maps for the courier. |
 | Reviews | Only customers whose delivered order contained the product can review it (one per product, editable). Stars on cards and product pages, and in Google results (structured data). Admin → **შეფასებები**: hide or reply. The "delivered" SMS invites a review. |
 | Wishlist | Saved on the account when signed in, so the website and the app share it. |
+| AI assistant | Glowing button bottom-right (Claude). Answers from the live catalogue, prices, fees and help pages, in the language selected on the site; shows product cards; checks order status (signed-in customers' own orders, or number + phone). Appears only once `ANTHROPIC_API_KEY` is set; per-visitor and daily limits cap the cost. Code: `backend/shop/assistant/`. After editing help texts in `src/data.js`, run `node scripts/export-assistant-knowledge.mjs`. |
 | Gifts | "This is a gift" at checkout with an optional card message; the slip says "no price in the box". |
 | Printing | Admin → Orders → select → **ბეჭდვა**: one A5 slip per order for the workshop (embroidery text large) and the courier (address, QR code to the map pin, amount to collect). |
 | Self-service | Customers can cancel an order while it's new and unpaid, and "order again" in one tap. |
@@ -92,6 +93,7 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | GET / PUT | `/api/account/wishlist/` | Saved items (shared by the website and the app) |
 | POST | `/api/orders/<number>/cancel/` | Cancel your own new, unpaid order |
 | POST | `/api/inquiries/` | Corporate request |
+| POST | `/api/assistant/chat/` | AI assistant: the conversation in, the reply streamed back (server-sent events) |
 | GET | `/api/health/` | Health check |
 
 Validation errors come back as `{"error": "validation", "fields": {"customer.phone": "invalid", "items.0.size": "required"}}`.

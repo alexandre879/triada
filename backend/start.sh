@@ -20,9 +20,12 @@ if not U.objects.filter(username=name).exists():
 "
 fi
 
+# threads: an AI-assistant reply streams for several seconds; threads keep the rest of the site responsive meanwhile
 exec gunicorn config.wsgi \
   --bind "0.0.0.0:${PORT:-8000}" \
   --workers "${WEB_CONCURRENCY:-3}" \
+  --worker-class gthread \
+  --threads "${GUNICORN_THREADS:-8}" \
   --timeout 60 \
   --forwarded-allow-ips '*' \
   --access-logfile -

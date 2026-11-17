@@ -3,6 +3,7 @@ from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 
 from . import account_views, geo, reviews, views
+from .assistant.views import AssistantChatView
 
 
 def api_not_found(request, *args, **kwargs):
@@ -32,6 +33,7 @@ urlpatterns = [
     path('geo/reverse/', geo.ReverseGeocodeView.as_view(), name='geo-reverse'),
     path('products/<slug:slug>/reviews/', reviews.ProductReviewsView.as_view(), name='product-reviews'),
     path('account/reviewable/', reviews.ReviewableView.as_view(), name='account-reviewable'),
+    path('assistant/chat/', AssistantChatView.as_view(), name='assistant-chat'),
     path('', include(router.urls)),
     re_path(r'^.*$', api_not_found),
 ]

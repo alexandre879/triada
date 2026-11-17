@@ -210,6 +210,7 @@ REST_FRAMEWORK = {
         'auth_verify': os.environ.get('THROTTLE_AUTH_VERIFY', '60/hour'),
         'geo': os.environ.get('THROTTLE_GEO', '120/hour'),
         'reviews': os.environ.get('THROTTLE_REVIEWS', '30/hour'),
+        'assistant': os.environ.get('THROTTLE_ASSISTANT', '40/hour'),  # chat messages per visitor
     },
     'NUM_PROXIES': int(os.environ['NUM_PROXIES']) if os.environ.get('NUM_PROXIES') else None,
 }
@@ -254,6 +255,16 @@ MAP = {
     'GEOCODER_EMAIL': os.environ.get('GEOCODER_EMAIL', ''),  # Nominatim asks heavy users for a contact address
     # pins must be inside Georgia (south, west, north, east)
     'BOUNDS': (41.0, 39.9, 43.7, 46.8),
+}
+
+# ---- AI shopping assistant (Claude, shop/assistant/). Shown on the site only once an API key is set. ----
+ASSISTANT = {
+    'API_KEY': os.environ.get('ANTHROPIC_API_KEY', ''),
+    'ENABLED': bool(os.environ.get('ANTHROPIC_API_KEY')) and env_bool('ASSISTANT_ENABLED', True),
+    'MODEL': os.environ.get('ASSISTANT_MODEL') or 'claude-opus-5-5',
+    'EFFORT': os.environ.get('ASSISTANT_EFFORT') or 'low',   # short shop answers: fast and cheap
+    'MAX_TOKENS': 8000,
+    'DAILY_LIMIT': int(os.environ.get('ASSISTANT_DAILY_LIMIT') or 2000),  # chat turns per day, whole shop: caps the bill
 }
 
 # ---- Online card payments (BOG / TBC). A bank is used only once its credentials are set. ----

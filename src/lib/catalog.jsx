@@ -23,6 +23,7 @@ function applyServerConfig(c) {
   if (c.whatsapp) CONFIG.whatsapp = c.whatsapp;
   CONFIG.paymentProviders = c.paymentProviders || [];
   if (typeof c.requireLogin === 'boolean') CONFIG.requireLogin = c.requireLogin;
+  CONFIG.assistant = c.assistant === true;
   if (c.map) CONFIG.map = c.map;
 }
 

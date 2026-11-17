@@ -27,6 +27,7 @@ const TRIADA = (() => {
     // store links for the native apps, shown on /app once they exist (apk = file hosted on our site, e.g. '/download/triada.apk')
     app: { android: '', ios: '', apk: '' },
     requireLogin: true,        // filled from the server: placing an order needs a phone sign-in
+    assistant: false,          // filled from the server: the AI assistant is on (ANTHROPIC_API_KEY set)
     // checkout map (the server can switch the tile service); bounds = Georgia (south, west, north, east)
     map: { tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', bounds: [41.0, 39.9, 43.7, 46.8] },
     stats: { followers: '10.4K', likes: '162.7K', videos: '125' } // from TikTok, Nov 2026
@@ -557,7 +558,20 @@ const TRIADA = (() => {
       map_hint: 'გადაადგილე რუკა, რომ ნიშანი შენს კართან აღმოჩნდეს', map_pinned: 'მდებარეობა მონიშნულია', map_locate: 'ჩემი მდებარეობა',
       map_locating: 'ვეძებთ…', map_denied: 'მდებარეობაზე წვდომა არ არის — გადაადგილე რუკა ხელით.', map_outside: 'მიწოდება მხოლოდ საქართველოში.',
       map_clear: 'მონიშვნის მოხსნა', map_invalid: 'მონიშნეთ წერტილი საქართველოში', map_view: 'რუკაზე ნახვა', map_label: 'რუკა მისამართის მოსანიშნად',
-      write_us: 'მოგვწერეთ'
+      write_us: 'მოგვწერეთ',
+      ai_open: 'ჰკითხეთ AI ასისტენტს', ai_title: 'ტრიადას ასისტენტი', ai_sub: 'AI · პასუხობს წამებში',
+      ai_hint: 'გაქვთ კითხვა? ჰკითხეთ AI-ს',
+      ai_hello: 'გამარჯობა! მე ტრიადას AI ასისტენტი ვარ. დაგეხმარებით ნივთის, ზომის ან საჩუქრის შერჩევაში, გეტყვით მიწოდებისა და გადახდის შესახებ ან შეკვეთის სტატუსს შეგიმოწმებთ.',
+      ai_chips: ['როგორ შევარჩიო ქამრის ზომა?', 'რა ვაჩუქო მამაკაცს?', 'რა ღირს მიწოდება?', 'სად არის ჩემი შეკვეთა?'],
+      ai_chip_product: 'მომიყევით ამ ნივთზე',
+      ai_placeholder: 'დაწერეთ შეკითხვა…', ai_send: 'გაგზავნა', ai_stop: 'შეჩერება', ai_new: 'ახალი საუბარი',
+      ai_thinking: 'ვფიქრობ…', ai_view: 'ნახვა', ai_retry: 'ხელახლა ცდა',
+      ai_note: 'AI შეიძლება შეცდეს — ფასები და შეკვეთის დეტალები გადაამოწმეთ საიტზე.',
+      ai_err_busy: 'ახლა ბევრი შეკითხვაა — სცადეთ ცოტა ხანში.',
+      ai_err_limit: 'ძალიან ბევრი შეტყობინება — სცადეთ ცოტა ხანში.',
+      ai_err_unavailable: 'ასისტენტი დროებით მიუწვდომელია. მოგვწერეთ და გიპასუხებთ.',
+      ai_err_refused: 'ამაზე ვერ გიპასუხებთ. სხვა რამით შემიძლია დაგეხმაროთ?',
+      ai_err_network: 'კავშირი ვერ დამყარდა. შეამოწმეთ ინტერნეტი და სცადეთ ხელახლა.'
     },
 
     en: {
@@ -791,7 +805,20 @@ const TRIADA = (() => {
       map_hint: 'Move the map so the pin sits on your door', map_pinned: 'Location pinned', map_locate: 'Use my location',
       map_locating: 'Locating…', map_denied: 'Location access is off — move the map by hand.', map_outside: 'We deliver within Georgia only.',
       map_clear: 'Remove pin', map_invalid: 'Choose a point in Georgia', map_view: 'View on map', map_label: 'Map for pinning your address',
-      write_us: 'Message us'
+      write_us: 'Message us',
+      ai_open: 'Ask the AI assistant', ai_title: 'Triada assistant', ai_sub: 'AI · answers in seconds',
+      ai_hint: 'Questions? Ask our AI',
+      ai_hello: 'Hi! I’m Triada’s AI assistant. I can help you choose an item, a size or a gift, explain delivery and payment, or check on your order.',
+      ai_chips: ['How do I pick my belt size?', 'Gift ideas for him?', 'How much is delivery?', 'Where is my order?'],
+      ai_chip_product: 'Tell me about this item',
+      ai_placeholder: 'Ask a question…', ai_send: 'Send', ai_stop: 'Stop', ai_new: 'New chat',
+      ai_thinking: 'Thinking…', ai_view: 'View', ai_retry: 'Try again',
+      ai_note: 'AI can make mistakes — check prices and order details on the site.',
+      ai_err_busy: 'Lots of questions right now — please try again shortly.',
+      ai_err_limit: 'Too many messages — please try again in a little while.',
+      ai_err_unavailable: 'The assistant is unavailable right now. Message us and we’ll answer.',
+      ai_err_refused: 'I can’t help with that one. Anything else I can do for you?',
+      ai_err_network: 'Couldn’t connect. Check your internet and try again.'
     }
   };
 

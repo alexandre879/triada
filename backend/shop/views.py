@@ -42,6 +42,7 @@ def public_config():
         'paymentProviders': payments.public_providers(),
         'whatsapp': SHOP['WHATSAPP'],
         'requireLogin': settings.ACCOUNTS['REQUIRE_FOR_ORDERS'],
+        'assistant': settings.ASSISTANT['ENABLED'],
         'map': {'tiles': settings.MAP['TILES'], 'attribution': settings.MAP['ATTRIBUTION'], 'bounds': settings.MAP['BOUNDS']},
         # vocabularies for clients that don't ship the website's data.js (the mobile app)
         'colors': C.COLOR_NAMES,

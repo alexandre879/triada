@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, useEffect } from 'react';
 import AppBanner from './components/AppBanner.jsx';
+import Assistant from './components/Assistant.jsx';
 import CartDrawer from './components/CartDrawer.jsx';
 import Footer from './components/Footer.jsx';
 import Header from './components/Header.jsx';
@@ -143,6 +144,7 @@ function Storefront() {
       <Footer minimal={path.startsWith('/checkout')} />
       <CartDrawer />
       <WhatsAppButton />
+      <Assistant />
       <AppBanner />
       <WishlistSync />
     </>

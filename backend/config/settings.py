@@ -52,6 +52,8 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1')
 ALLOWED_HOSTS += [h for h in ('localhost', '127.0.0.1') if h not in ALLOWED_HOSTS]  # container health checks
 CSRF_TRUSTED_ORIGINS = env_list('DJANGO_CSRF_TRUSTED_ORIGINS', 'http://localhost:5173,http://127.0.0.1:5173')
+# a refused admin form (sent twice, or from an old tab) leads back into the admin instead of a bare 403 page
+CSRF_FAILURE_VIEW = 'shop.csrf.csrf_failure'
 
 INSTALLED_APPS = [
     'unfold',                                 # modern admin theme — must precede django.contrib.admin
@@ -129,7 +131,7 @@ LANGUAGES = [('ka', 'ქართული'), ('en', 'English')]
 TIME_ZONE = 'Asia/Tbilisi'
 USE_I18N = True
 USE_TZ = True
-
+    
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Serve the built React app (dist/) at the site root: /assets/…, /img/…

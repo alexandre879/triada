@@ -270,3 +270,48 @@ class AdminLoginProtectionTests(TestCase):
         locked = self.login('right-pass-12345!')                     # even the right password is refused now
         self.assertIn(locked.status_code, (403, 429))
         self.assertContains(locked, 'შესვლა დროებით შეზღუდულია', status_code=locked.status_code)
+
+
+class AdminRefusedFormTests(TestCase):
+    """A login sent twice (Enter + click): the first signs in and replaces the CSRF token, the second is refused —
+    that must land in the admin, not on a bare 403 page."""
+
+    def setUp(self):
+        from django.test import Client
+        get_user_model().objects.create_superuser('owner', 'o@example.com', 'right-pass-12345!')
+        self.browser = Client(enforce_csrf_checks=True)
+        self.url = f'/{settings.ADMIN_URL}login/'
+
+    def post_login(self, token, next_url=None):
+        next_url = next_url or f'/{settings.ADMIN_URL}'
+        return self.browser.post(f'{self.url}?next={next_url}', {'username': 'owner', 'password': 'right-pass-12345!',
+                                                                'next': next_url, 'csrfmiddlewaretoken': token})
+
+    def test_double_submitted_login_ends_in_the_admin(self):
+        self.browser.get(self.url)
+        old_token = self.browser.cookies['csrftoken'].value
+        first = self.post_login(old_token)
+        self.assertEqual(first.status_code, 302)                      # signed in (token rotated)
+        second = self.post_login(old_token)                           # the duplicate
+        self.assertEqual(second.status_code, 302)
+        self.assertEqual(second['Location'], f'/{settings.ADMIN_URL}')
+        self.assertEqual(self.browser.get(second['Location']).status_code, 200)
+
+    def test_goes_on_to_the_admin_page_they_asked_for_but_never_off_site(self):
+        self.browser.get(self.url)
+        old = self.browser.cookies['csrftoken'].value
+        self.post_login(old)
+        orders = f'/{settings.ADMIN_URL}shop/order/'
+        self.assertEqual(self.post_login(old, orders)['Location'], orders)
+        self.assertEqual(self.post_login(old, 'https://evil.example/')['Location'], f'/{settings.ADMIN_URL}')
+
+    def test_not_signed_in_gets_a_fresh_login_form(self):
+        res = self.browser.post(self.url, {'username': 'owner', 'password': 'x'})   # no token at all
+        self.assertEqual(res.status_code, 302)
+        self.assertEqual(res['Location'], self.url)
+        self.assertEqual(self.browser.get(self.url).status_code, 200)
+
+    def test_outside_the_admin_the_normal_403_stays(self):
+        from django.test import RequestFactory
+        from .csrf import csrf_failure
+        self.assertEqual(csrf_failure(RequestFactory().post('/api/orders/'), 'x').status_code, 403)

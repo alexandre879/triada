@@ -92,8 +92,17 @@ triadasell.shop {
 }
 ```
 
-After editing it: `docker exec beauty-salon-caddy-1 caddy reload --config /etc/caddy/Caddyfile` (no downtime; an
-invalid file is refused and the old configuration keeps running).
+After editing it, load it without downtime (an invalid file is refused and the old configuration keeps running):
+
+```bash
+docker cp /root/salon/deploy/Caddyfile beauty-salon-caddy-1:/tmp/Caddyfile.current
+docker exec beauty-salon-caddy-1 caddy reload --config /tmp/Caddyfile.current --adapter caddyfile
+```
+
+Why the copy: the salon container mounts that one file, and Docker keeps showing the container the file as it was
+when the container started if the file was later replaced (editors and uploads usually replace it). Reloading
+`/etc/caddy/Caddyfile` inside the container would then silently load the old version ("config is unchanged").
+A container restart also picks up the current file, but takes all salon sites offline for a few seconds.
 
 **Updating the shop there** (from your computer, after committing):
 

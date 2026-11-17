@@ -5,7 +5,6 @@ import CartDrawer from './components/CartDrawer.jsx';
 import Footer from './components/Footer.jsx';
 import Header from './components/Header.jsx';
 import Icon from './components/Icon.jsx';
-import WhatsAppButton from './components/WhatsAppButton.jsx';
 import { AccountProvider, WishlistSync } from './lib/account.jsx';
 import { CatalogProvider } from './lib/catalog.jsx';
 import { LangProvider, useLang } from './lib/i18n.jsx';
@@ -143,7 +142,6 @@ function Storefront() {
       </main>
       <Footer minimal={path.startsWith('/checkout')} />
       <CartDrawer />
-      <WhatsAppButton />
       <Assistant />
       <AppBanner />
       <WishlistSync />

@@ -317,7 +317,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 .card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); transition: transform .6s var(--ease), border-color .5s, box-shadow .6s; }
 .card:hover { transform: translateY(-6px); border-color: rgba(214, 179, 123, .3); box-shadow: 0 34px 70px -34px rgba(0, 0, 0, .95), 0 0 50px -30px rgba(214, 179, 123, .35); }
-.card-media { position: relative; display: block; width: 100%; aspect-ratio: 1; padding: 0; background: var(--spot); cursor: pointer; }
+/* overflow: hidden also stops a tall photo from stretching the square (and with it the whole row of cards) */
+.card-media { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; padding: 0; background: var(--spot); cursor: pointer; }
 .card-media .art-wrap { transition: transform .9s var(--ease); }
 .card:hover .card-media .art-wrap { transform: scale(1.06); }
 .badge { position: absolute; top: 14px; left: 14px; z-index: 1; padding: 5px 11px; border-radius: 99px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--ink); background: rgba(11, 9, 8, .65); border: 1px solid var(--line-2); backdrop-filter: blur(8px); }
@@ -953,9 +954,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .footer-legal { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .footer-legal a { color: var(--ink-2); }
 .footer-legal a:hover { color: var(--ink); }
-.wa-float { position: fixed; right: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 35; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 99px; background: #1f9d55; color: #fff; box-shadow: 0 14px 34px -10px rgba(31, 157, 85, .7); transition: transform .3s var(--ease); }
-.wa-float:hover { transform: scale(1.08); }
-.wa-float .ic { width: 26px; height: 26px; }
 
 /* shop filters collapse behind a button on phones */
 .filters-body { display: contents; }
@@ -1000,6 +998,13 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .photo-wrap { overflow: hidden; }
 .photo-wrap img { width: 100%; height: 100%; object-fit: cover; }
 .card-media .photo-wrap img { transition: transform .9s var(--ease); }
+/* in the grid a photo fills the same square as the drawings, toned to the dark page: a soft shade at the top
+   keeps the badge and heart readable, and the bottom melts into the card */
+.card-media .photo-wrap { position: absolute; inset: 0; }
+.card-media .photo-wrap img { filter: saturate(.9) contrast(1.05) brightness(.94); }
+.card-media .photo-wrap::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(11, 9, 8, .5) 0%, rgba(11, 9, 8, 0) 28%, rgba(11, 9, 8, 0) 66%, rgba(20, 16, 13, .7) 100%),
+    radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(11, 9, 8, .35) 100%); }
 .stage-img { width: 100%; height: 100%; object-fit: cover; animation: fadeIn .45s var(--ease); }
 .thumb.is-preview { position: relative; }
 .thumb.is-preview::after { content: '✎'; position: absolute; right: 6px; bottom: 4px; font-size: 12px; color: var(--gold); }
@@ -1137,7 +1142,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .app-banner-get { flex: none; height: 40px; padding: 0 18px; font-size: 13px; }
 .app-banner-close { flex: none; width: 36px; height: 36px; }
 .app-banner-close .ic { width: 18px; height: 18px; }
-body.has-app-banner .wa-float { bottom: calc(96px + env(safe-area-inset-bottom)); }
 
 /* ---------- Header on tablets and small laptops ----------
    The logo sits in the middle; the full menu needs ~1280px next to it (Georgian capitals are wide).
@@ -1324,11 +1328,10 @@ body.has-app-banner .wa-float { bottom: calc(96px + env(safe-area-inset-bottom))
 @media (prefers-reduced-motion: reduce) { .page-loading::after { animation: loader-in .2s .45s forwards; } }
 
 /* ---------- AI assistant: glowing button (bottom right) + chat panel ----------
-   --ai-y is the button's distance from the bottom; banners and sticky bars push it up, the WhatsApp button sits above it. */
+   --ai-y is the button's distance from the bottom; banners and sticky bars push it up. */
 body { --ai-y: 20px; }
 body.has-app-banner { --ai-y: 96px; }
 @media (max-width: 899px) { body:has(.sticky-buy:not(.is-hidden)) { --ai-y: 84px; } }
-body.has-assistant .wa-float { bottom: calc(var(--ai-y) + 72px + env(safe-area-inset-bottom)); }
 
 .ai-fab { position: fixed; right: 20px; bottom: calc(var(--ai-y) + env(safe-area-inset-bottom)); z-index: 36; width: 60px; height: 60px; border-radius: 50%;
   isolation: isolate; transition: transform .35s var(--ease), bottom .35s var(--ease); animation: ai-in .6s .3s var(--ease) both; }
@@ -1435,7 +1438,6 @@ body.has-assistant .wa-float { bottom: calc(var(--ai-y) + 72px + env(safe-area-i
 /* phones: the chat takes the whole screen, like a messaging app */
 @media (max-width: 599px) {
   .ai-fab { right: 16px; width: 56px; height: 56px; }
-  body.has-assistant .wa-float { right: 16px; bottom: calc(var(--ai-y) + 68px + env(safe-area-inset-bottom)); }
   .ai-panel { inset: 0; width: auto; height: auto; border: 0; border-radius: 0; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
     background: var(--bg-2); animation: ai-up .35s var(--ease); }
   .ai-panel::before { top: env(safe-area-inset-top); }

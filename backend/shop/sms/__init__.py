@@ -32,6 +32,7 @@ SMSOFFICE_ERRORS = {
     80: 'API გასაღები არასწორია (SMSOFFICE_KEY)', 110: 'გამგზავნის სახელი არასწორია (SMS_SENDER)',
     120: 'API წვდომა გამორთულია — ჩართეთ smsoffice.ge-ს პროფილის გვერდზე',
     150: 'გამგზავნის სახელი ვერ მოიძებნა — დაარეგისტრირეთ smsoffice.ge-ზე (SMS_SENDER)',
+    165: 'გამგზავნის სახელი ჯერ არ არის აქტიური — ელოდება smsoffice.ge-ს დადასტურებას',
     500: 'API გასაღები არ არის', 600: 'ნომერი არ არის', 700: 'გამგზავნი არ არის', 800: 'ტექსტი არ არის',
     -100: 'smsoffice.ge დროებით მიუწვდომელია',
 }
@@ -196,7 +197,7 @@ def _deliver(message_id: int):
             problem = str(exc)[:200]
             SmsMessage.objects.filter(pk=msg.pk).update(status=SmsMessage.Status.FAILED, error=problem)
             log.warning('sms %s failed for order %s: %s', msg.event, msg.order_id, problem)
-            if isinstance(exc, SmsError) and any(f'smsoffice {c}:' in problem for c in (20, 80, 110, 120, 150)):
+            if isinstance(exc, SmsError) and any(f'smsoffice {c}:' in problem for c in (20, 80, 110, 120, 150, 165)):
                 _alert_owner(problem)
     finally:
         if not settings.SMS.get('SYNC'):
@@ -220,7 +221,7 @@ def send_code(phone: str, code: str, lang: str = 'ka') -> None:
     try:
         PROVIDERS[settings.SMS['PROVIDER']](phone, f'{text}\n\n@{host} #{code}')
     except SmsError as exc:
-        if any(f'smsoffice {c}:' in str(exc) for c in (20, 80, 110, 120, 150)):
+        if any(f'smsoffice {c}:' in str(exc) for c in (20, 80, 110, 120, 150, 165)):
             _alert_owner(str(exc))
         raise
 

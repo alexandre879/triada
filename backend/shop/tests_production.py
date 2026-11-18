@@ -172,16 +172,18 @@ class SmsTests(TestCase):
 
     def test_new_order_sends_one_short_latin_sms(self):
         order = self.place()
-        self.assertEqual(self.get.call_count, 1)
-        params = self.get.call_args.kwargs['params']
-        self.assertEqual(self.get.call_args.args[0], 'https://smsoffice.ge/api/v2/send/')
-        self.assertEqual((params['destination'], params['sender'], params['key']), ('995555123456', 'TRIADA', 'k'))
+        self.assertEqual(self.post.call_count, 1)
+        params = self.post.call_args.kwargs['data']             # POST, form-encoded (smsoffice.ge API v2)
+        self.assertEqual(self.post.call_args.args[0], 'https://smsoffice.ge/api/v2/send/')
+        self.assertEqual((params['destination'], params['sender'], params['key'], params['urgent']), ('995555123456', 'TRIADA', 'k', 'true'))
+        sms_row = Order.objects.get(number=order['number']).sms.get()
+        self.assertEqual((params['reference'], sms_row.status, sms_row.event), (sms_row.reference, 'sent', 'created'))
         self.assertEqual(params['content'], f"triada: shekveta {order['number']} mighebulia (18 GEL). statuss nakhavt ak: triada.ge/order/{order['number']}")
         self.assertLessEqual(len(params['content']), 160)
 
     def test_every_step_sends_an_sms_and_the_courier_one_says_who_and_how_to_call(self):
         order = Order.objects.get(number=self.place()['number'])
-        self.get.reset_mock()
+        self.post.reset_mock()
         sent = []
         courier = {'NAME': 'კურიერი.ჯი', 'PHONE': '032 2 00 00 00', 'TRACKING_URL': 'https://courier.example/t?c={code}'}
         with mock.patch.dict(settings.SHOP, {'COURIER': courier}):
@@ -191,14 +193,14 @@ class SmsTests(TestCase):
                 with self.captureOnCommitCallbacks(execute=True):
                     order.status = status
                     order.save()
-                sent.append(self.get.call_args.kwargs['params']['content'])
+                sent.append(self.post.call_args.kwargs['data']['content'])
         self.assertEqual(len(sent), 4)
         self.assertIn('mzaddeba', sent[1])
         shipped = sent[2]
         self.assertIn('gadaetsa kuriers (kurieri.ji)', shipped)
         self.assertIn('CG123456', shipped)
         self.assertIn('kurieris tskheli khazi: 032 2 00 00 00', shipped)
-        self.assertLessEqual(len(shipped), 2 * 153)          # at most two SMS parts
+        self.assertLessEqual(len(shipped), 160)              # one SMS
         with mock.patch.dict(settings.SHOP, {'COURIER': courier}):
             public = self.api.get(f'/api/orders/{order.number}/', {'phone': '555123456'}).json()['order']['courier']
         self.assertEqual(public, {'name': 'კურიერი.ჯი', 'phone': '032 2 00 00 00', 'trackingCode': 'CG123456',
@@ -206,11 +208,11 @@ class SmsTests(TestCase):
 
     def test_card_orders_get_the_sms_once_paid(self):
         order = self.place('card', 'test')
-        self.assertEqual(self.get.call_count, 0)
+        self.assertEqual(self.post.call_count, 0)
         redirect = self.api.post(f"/api/orders/{order['number']}/pay/", {'phone': '555123456'}, format='json').json()['redirectUrl']
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(redirect.replace('https://triada.ge', ''), {'result': 'paid'})
-        self.assertEqual(self.get.call_count, 1)
+        self.assertEqual(self.post.call_count, 1)
 
     @override_settings(SMS={**SMS_ON, 'PROVIDER': 'twilio'})
     def test_twilio_request(self):
@@ -232,5 +234,6 @@ class SmsTests(TestCase):
         self.assertEqual(self.get.call_count + self.post.call_count, 0)
 
     def test_provider_failure_never_breaks_the_order(self):
-        self.get.return_value = FakeResponse(500)
-        self.place()  # still 201
+        self.post.return_value = FakeResponse(500)
+        order = self.place()  # still 201
+        self.assertEqual(Order.objects.get(number=order['number']).sms.get().status, 'failed')

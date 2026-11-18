@@ -15,7 +15,7 @@ from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationFo
 from .dashboard import STATUS_LABEL
 from . import payments
 from .models import (Coupon, Customer, CustomerToken, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product,
-                     ProductImage, Review)
+                     ProductImage, Review, SmsMessage)
 
 PAYMENT_LABEL = {'unpaid': 'default', 'pending': 'warning', 'paid': 'success', 'failed': 'danger',
                  'refunded': 'info', 'partially_refunded': 'info'}
@@ -118,6 +118,27 @@ class OnlinePaymentInline(TabularInline):
         return False
 
 
+SMS_STATE = {'queued': '⏳', 'sent': '📤', 'delivered': '✅', 'undelivered': '❌', 'expired': '⌛', 'failed': '⚠️'}
+
+
+class SmsInline(TabularInline):
+    """The customer's SMS for this order and whether each one arrived (delivery reports from smsoffice.ge)."""
+    model = SmsMessage
+    extra = 0
+    can_delete = False
+    tab = True
+    verbose_name_plural = 'SMS'
+    fields = ['created_at', 'event', 'state', 'text', 'error']
+    readonly_fields = fields
+
+    @display(description='სტატუსი')
+    def state(self, obj):
+        return f'{SMS_STATE.get(obj.status, "")} {obj.get_status_display()}'
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 class OrderEventInline(TabularInline):
     model = OrderEvent
     extra = 0
@@ -157,7 +178,7 @@ class OrderAdmin(ModelAdmin):
     list_filter_submit = True
     search_fields = ['number', 'phone', 'first_name', 'last_name', 'email']
     list_per_page = 50
-    inlines = [OrderItemInline, OnlinePaymentInline, OrderEventInline]
+    inlines = [OrderItemInline, OnlinePaymentInline, OrderEventInline, SmsInline]
     actions = [_status_action(s, i) for s, i in [
         ('confirmed', 'task_alt'), ('in_production', 'construction'), ('shipped', 'local_shipping'),
         ('delivered', 'inventory'), ('cancelled', 'cancel'),
@@ -492,3 +513,24 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
 @admin.register(Group)
 class GroupAdmin(BaseGroupAdmin, ModelAdmin):
     pass
+
+
+@admin.register(SmsMessage)
+class SmsMessageAdmin(ModelAdmin):
+    """Every order SMS: what was sent, when, and whether it reached the phone. Failures say why (e.g. no balance)."""
+    list_display = ['created_at', 'state', 'phone', 'event', 'order', 'error']
+    list_filter = ['status', 'event', 'created_at']
+    list_filter_submit = True
+    search_fields = ['phone', 'order__number', 'text']
+    readonly_fields = ['order', 'phone', 'event', 'text', 'reference', 'status', 'error', 'created_at', 'updated_at']
+    list_per_page = 50
+
+    @display(description='სტატუსი', ordering='status')
+    def state(self, obj):
+        return f'{SMS_STATE.get(obj.status, "")} {obj.get_status_display()}'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

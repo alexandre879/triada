@@ -331,6 +331,12 @@ SMS = {
     # which moments send the customer an SMS (every step of the order by default)
     'EVENTS': env_list('SMS_EVENTS', 'created,confirmed,in_production,shipped,delivered,cancelled'),
     'LATIN': env_bool('SMS_LATIN', True),                       # Latin letters: 160 chars per SMS instead of 70
+    # smsoffice.ge "urgent": delivered even to numbers that block promotional SMS — the sender name must be
+    # registered and active in smsoffice.ge, otherwise every SMS is refused
+    'URGENT': env_bool('SMS_URGENT', True),
+    # delivery reports: smsoffice.ge calls https://<site>/api/sms/smsoffice/<SMS_CALLBACK_TOKEN>/ (set it in their profile)
+    'CALLBACK_TOKEN': os.environ.get('SMS_CALLBACK_TOKEN', ''),
+    'LOW_BALANCE': int(os.environ.get('SMS_LOW_BALANCE') or 100),  # dashboard turns red below this many SMS
     'SMSOFFICE_KEY': os.environ.get('SMSOFFICE_KEY', ''),
     'GOSMS_KEY': os.environ.get('GOSMS_KEY', ''),
     'TWILIO_ACCOUNT_SID': os.environ.get('TWILIO_ACCOUNT_SID', ''),
@@ -404,6 +410,8 @@ UNFOLD = {
                     {'title': 'პრომო კოდები', 'icon': 'sell', 'link': reverse_lazy('admin:shop_coupon_changelist')},
                     {'title': 'კორპორატიული მოთხოვნები', 'icon': 'apartment', 'link': reverse_lazy('admin:shop_inquiry_changelist'),
                      'badge': 'shop.dashboard.new_inquiries_badge'},
+                    {'title': 'SMS შეტყობინებები', 'icon': 'sms', 'link': reverse_lazy('admin:shop_smsmessage_changelist'),
+                     'badge': 'shop.dashboard.failed_sms_badge'},
                 ],
             },
             {

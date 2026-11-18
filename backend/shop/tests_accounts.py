@@ -81,10 +81,11 @@ class PhoneSignInTests(TestCase):
 
     @override_settings(SMS=SMS_ON)
     def test_code_is_texted_with_autofill_line(self):
-        with mock.patch('shop.sms.requests.get', return_value=FakeSms()) as get:
+        with mock.patch('shop.sms.requests.post', return_value=FakeSms()) as post:
             body = self.request_code().json()
         self.assertNotIn('devCode', body)
-        params = get.call_args.kwargs['params']
+        self.assertEqual(post.call_args.args[0], 'https://smsoffice.ge/api/v2/send/')   # POST: the key stays out of URLs
+        params = post.call_args.kwargs['data']
         self.assertEqual(params['destination'], '995555123456')
         code = PhoneCode.objects.get()
         text = params['content']
@@ -95,7 +96,7 @@ class PhoneSignInTests(TestCase):
 
     @override_settings(SMS=SMS_ON)
     def test_provider_failure_is_reported(self):
-        with mock.patch('shop.sms.requests.get', side_effect=RuntimeError('down')):
+        with mock.patch('shop.sms.requests.post', side_effect=RuntimeError('down')):
             res = self.request_code()
         self.assertEqual((res.status_code, res.json()), (502, {'error': 'sms_failed'}))
 

@@ -461,3 +461,17 @@ def spa(request, *args, **kwargs):
         '<a href="http://localhost:5173">http://localhost:5173</a>, or run <code>npm run build</code>.</p>',
         status=404,
     )
+
+
+# ---------------------------------------------------------------- SMS delivery reports (smsoffice.ge)
+
+def sms_report(request, token):
+    """smsoffice.ge calls this for every status of a sent SMS (?reference=…&status=Delivered|Undelivered|…).
+    The secret token in the address keeps strangers from faking reports. smsoffice.ge expects the answer "OK"."""
+    from django.utils.crypto import constant_time_compare
+    expected = settings.SMS.get('CALLBACK_TOKEN', '')
+    if not expected or not constant_time_compare(token, expected):
+        raise Http404
+    params = request.GET if request.method == 'GET' else request.POST
+    sms.record_report(params.get('reference', ''), params.get('status', ''), params.get('reason', ''))
+    return HttpResponse('OK', content_type='text/plain')

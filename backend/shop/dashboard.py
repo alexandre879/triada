@@ -31,6 +31,14 @@ def reviews_badge(request):
     return n or None
 
 
+def failed_sms_badge(request):
+    """SMS that didn't go out or didn't arrive in the last 7 days."""
+    from .models import SmsMessage
+    since = timezone.now() - timedelta(days=7)
+    n = SmsMessage.objects.filter(created_at__gte=since, status__in=['failed', 'undelivered']).count()
+    return n or None
+
+
 def new_inquiries_badge(request):
     n = Inquiry.objects.filter(status=Inquiry.Status.NEW).count()
     return n or None
@@ -63,6 +71,22 @@ def _reviews_kpi():
     return {'icon': 'star', 'label': 'შეფასებები', 'value': f"{agg['avg']:.1f} ★",
             'note': f"{agg['waiting']} დაბალი, უპასუხო" if agg['waiting'] else f"{agg['n']} შეფასება",
             'tone': 'hot' if agg['waiting'] else '', 'href': url + ('?rating__lte=3' if agg['waiting'] else '')}
+
+
+def _sms_kpi(now):
+    """SMS: balance on smsoffice.ge (red when low) and failed SMS in the last 7 days. Hidden until SMS is set up."""
+    from django.conf import settings
+    from . import sms
+    from .models import SmsMessage
+    if not sms.enabled():
+        return None
+    url = reverse('admin:shop_smsmessage_changelist')
+    failed = SmsMessage.objects.filter(created_at__gte=now - timedelta(days=7), status__in=['failed', 'undelivered']).count()
+    left = sms.balance()
+    low = left is not None and left < settings.SMS['LOW_BALANCE']
+    return {'icon': 'sms', 'label': 'SMS ბალანსი', 'value': '—' if left is None else left,
+            'note': f'{failed} ვერ გაიგზავნა (7 დღე)' if failed else ('შეავსეთ ბალანსი' if low else 'ყველა SMS გაიგზავნა'),
+            'tone': 'hot' if failed or low else '', 'href': url + ('?status__exact=failed' if failed else '')}
 
 
 def _customers_kpi(now):
@@ -101,6 +125,7 @@ def dashboard_callback(request, context):
         {'icon': 'shopping_cart', 'label': 'საშუალო შეკვეთა', 'value': _money(aov), 'note': 'ბოლო 30 დღე', 'href': orders_url},
         _reviews_kpi(),
         _customers_kpi(now),
+        _sms_kpi(now),
         {'icon': 'apartment', 'label': 'კორპორატიული მოთხოვნა', 'value': new_inquiries,
          'note': 'ახალი' if new_inquiries else 'ახალი არ არის', 'tone': 'hot' if new_inquiries else '',
          'href': reverse('admin:shop_inquiry_changelist') + '?status__exact=new'},
@@ -148,7 +173,7 @@ def dashboard_callback(request, context):
         'dash': {
             'today_label': f'{WEEKDAYS_KA[today.weekday()]}, {today.day} {MONTHS_KA[today.month - 1]}',
             'new_orders': new_orders,
-            'kpis': kpis,
+            'kpis': [k for k in kpis if k],
             'chart': json.dumps(chart, ensure_ascii=False),
             'has_revenue': any(chart['datasets'][0]['data']),
             'statuses': statuses,

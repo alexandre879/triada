@@ -1,4 +1,5 @@
 from django.http import JsonResponse
+from django.views.decorators.csrf import csrf_exempt
 from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 
@@ -24,6 +25,7 @@ urlpatterns = [
     path('orders/<str:number>/payment/', views.OrderPaymentStatusView.as_view(), name='order-payment-status'),
     path('payments/<str:provider>/callback/', views.PaymentCallbackView.as_view(), name='payment-callback'),
     path('payments/test/<uuid:payment_uuid>/', views.test_bank, name='test-bank'),
+    path('sms/smsoffice/<str:token>/', csrf_exempt(views.sms_report), name='sms-report'),
     path('inquiries/', views.InquiryCreateView.as_view(), name='inquiry-create'),
     path('auth/code/', account_views.RequestCodeView.as_view(), name='auth-code'),
     path('auth/verify/', account_views.VerifyCodeView.as_view(), name='auth-verify'),

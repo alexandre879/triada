@@ -112,6 +112,23 @@ SSH_OPTS="-i ~/.ssh/digitalocean_ed25519" bash deploy/ship.sh root@104.248.240.1
 
 DNS for `triadasell.shop` is in DigitalOcean (Networking → Domains): A records `@` and `www` → 104.248.240.165.
 
+## SMS (smsoffice.ge)
+
+1. In smsoffice.ge: register the sender name **TRIADA** (up to 11 Latin letters/digits) and wait until it's active,
+   turn on **API access** on the profile page, top up the balance, and copy the **API key**.
+2. On the server, in the project folder (the key is typed hidden, never shown or saved in the shell history):
+   ```bash
+   bash deploy/set-env.sh SMS_PROVIDER smsoffice
+   bash deploy/set-env.sh SMSOFFICE_KEY
+   ```
+3. Delivery reports: in smsoffice.ge set the callback URL to
+   `https://triadasell.shop/api/sms/smsoffice/<SMS_CALLBACK_TOKEN>/` (the token is in `.env.production`).
+   Each order's SMS then shows ✅ received / ❌ not received in the admin (order page → SMS, and **SMS შეტყობინებები**).
+
+The dashboard shows the SMS balance (red below `SMS_LOW_BALANCE`) and failed SMS; if the balance runs out or the key
+or sender name is wrong, a Telegram alert is sent (when Telegram is set up). Every order SMS is fitted into one
+160-character message.
+
 ## Settings worth knowing
 
 | Setting | What it does |

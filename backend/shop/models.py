@@ -342,6 +342,36 @@ class OrderItem(models.Model):
         return C.COLOR_NAMES.get(self.color, {}).get('ka', self.color)
 
 
+class SmsMessage(models.Model):
+    """Every order SMS sent to a customer, with the provider's answer and (smsoffice.ge) the delivery report.
+    Sign-in codes are not stored here."""
+    class Status(models.TextChoices):
+        QUEUED = 'queued', 'იგზავნება'
+        SENT = 'sent', 'გაიგზავნა'
+        DELIVERED = 'delivered', 'მიიღო'
+        UNDELIVERED = 'undelivered', 'ვერ მიიღო'
+        EXPIRED = 'expired', 'ვადა გაუვიდა'
+        FAILED = 'failed', 'ვერ გაიგზავნა'
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, null=True, blank=True, related_name='sms', verbose_name='შეკვეთა')
+    phone = models.CharField('ტელეფონი', max_length=20)
+    event = models.CharField('ეტაპი', max_length=20)
+    text = models.TextField('ტექსტი')
+    reference = models.CharField('იდენტიფიკატორი', max_length=20, unique=True)
+    status = models.CharField('სტატუსი', max_length=12, choices=Status.choices, default=Status.QUEUED, db_index=True)
+    error = models.CharField('მიზეზი', max_length=200, blank=True)
+    created_at = models.DateTimeField('გაიგზავნა', auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField('განახლდა', auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'SMS'
+        verbose_name_plural = 'SMS შეტყობინებები'
+
+    def __str__(self):
+        return f'{self.phone} · {self.event}'
+
+
 class OrderEvent(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='events')
     status = models.CharField('სტატუსი', max_length=20, choices=Order.Status.choices)

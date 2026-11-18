@@ -65,7 +65,7 @@ def clean_messages(raw) -> list[dict] | None:
 def _context_note(lang: str, page: str, customer) -> str:
     """Per-request facts, sent as a system message after the customer's newest message (keeps the big
     system prompt cached). Stated as context; the instructions say what to do with it."""
-    language = 'English' if lang == 'en' else 'Georgian (ქართული)'
+    language = {'en': 'English', 'ru': 'Russian (русский)'}.get(lang, 'Georgian (ქართული)')
     parts = [f'The website language selected right now is {language}, so this reply is written in {language}.']
     if page:
         parts.append(f'The customer is on the page {page}.')
@@ -188,7 +188,7 @@ class AssistantChatView(APIView):
         messages = clean_messages(data.get('messages'))
         if messages is None:
             return JsonResponse({'error': 'validation'}, status=400)
-        lang = 'en' if data.get('lang') == 'en' else 'ka'
+        lang = data.get('lang') if data.get('lang') in ('en', 'ru') else 'ka'
         page = data.get('page')
         page = page if isinstance(page, str) and page.startswith('/') and len(page) <= 200 else ''
         if _over_daily_limit():

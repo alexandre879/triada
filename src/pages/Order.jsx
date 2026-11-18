@@ -6,7 +6,7 @@ import ProductVisual from '../components/ProductVisual.jsx';
 import { useAccount } from '../lib/account.jsx';
 import { ApiError, api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
-import { useLang } from '../lib/i18n.jsx';
+import { localeOf, useLang } from '../lib/i18n.jsx';
 import { rememberOrder, savedOrders } from '../lib/myorders.js';
 import { useRoute } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
@@ -37,7 +37,7 @@ function readLastOrder(number) {
 
 function formatDate(iso, lang) {
   try {
-    return new Intl.DateTimeFormat(lang === 'ka' ? 'ka-GE' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+    return new Intl.DateTimeFormat(localeOf(lang), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
   } catch {
     return iso;
   }
@@ -195,7 +195,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
                 </span>
                 <span>
                   <b>{L(i.name)}</b>
-                  <small>{[i.productCode, L(COLORS[i.color]), i.size && `${i.size} სმ`, i.engraving && `„${i.engraving}“`].filter(Boolean).join(' · ')}</small>
+                  <small>{[i.productCode, L(COLORS[i.color]), i.size && `${i.size} ${t('cm')}`, i.engraving && `„${i.engraving}“`].filter(Boolean).join(' · ')}</small>
                 </span>
                 <span>{money(i.lineTotal)}</span>
               </li>

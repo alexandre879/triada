@@ -24,7 +24,7 @@ function CartLine({ line, onNavigate }) {
         <a className="cart-name" href={href} onClick={onNavigate}>{L(p.name)}</a>
         <p className="cart-meta">
           {L(COLORS[line.color])}
-          {line.size && <> · <b>{line.size} სმ</b></>}
+          {line.size && <> · <b>{line.size} {t('cm')}</b></>}
         </p>
         {line.text && <p className="cart-meta">✎ „{line.text}“</p>}
         <div className="cart-row">

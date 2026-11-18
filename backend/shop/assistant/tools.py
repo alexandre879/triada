@@ -35,12 +35,14 @@ TOOLS = [
 def _order_summary(o: Order, lang: str) -> dict:
     """Codes (status, payment) are English words; the Georgian labels come along for Georgian replies.
     Item names and colours are in the site's language."""
-    en = lang == 'en'
+    en = lang != 'ka'
 
     def item(i):
-        colour = C.COLOR_NAMES.get(i.color, {}).get(lang, i.color)
+        colour = C.COLOR_NAMES.get(i.color, {}).get(lang) or C.COLOR_NAMES.get(i.color, {}).get('en', i.color)
         size = f', {i.size} cm' if i.size else ''
-        return f'{i.name_en if en else i.name_ka} ({colour}{size}) × {i.qty}'
+        name = (i.product.name_ru if lang == 'ru' and i.product and i.product.name_ru else
+                i.name_en if en else i.name_ka)
+        return f'{name} ({colour}{size}) × {i.qty}'
 
     summary = {
         'number': o.number, 'date': o.created_at.date().isoformat(), 'status': o.status,

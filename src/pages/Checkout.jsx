@@ -58,7 +58,7 @@ export default function Checkout() {
   const { t, L, lang } = useLang();
   const { cart, subtotal, clear } = useStore();
   const { customer, signIn, setCustomer } = useAccount();
-  const defaultCity = lang === 'ka' ? 'თბილისი' : 'Tbilisi';
+  const defaultCity = { ka: 'თბილისი', ru: 'Тбилиси' }[lang] || 'Tbilisi';
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '', email: '', city: defaultCity, address: '', note: '' });
   const [pin, setPin] = useState(null);   // optional delivery pin {lat, lng}
   const [gift, setGift] = useState(false);
@@ -255,7 +255,7 @@ export default function Checkout() {
             </span>
             <span>
               <b>{L(p.name)}</b>
-              <small>{[L(COLORS[l.color]), l.size && `${l.size} სმ`, l.text && `„${l.text}“`].filter(Boolean).join(' · ')}</small>
+              <small>{[L(COLORS[l.color]), l.size && `${l.size} ${t('cm')}`, l.text && `„${l.text}“`].filter(Boolean).join(' · ')}</small>
             </span>
             <span>{money(unitPrice(l) * l.qty)}</span>
           </li>

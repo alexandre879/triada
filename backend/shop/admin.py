@@ -53,7 +53,7 @@ class ProductAdmin(ModelAdmin):
     list_editable = ['price', 'is_active', 'popularity']
     list_filter = ['category', 'is_active', 'has_sizes', 'personalizable']
     list_filter_submit = True
-    search_fields = ['code', 'name_ka', 'name_en', 'slug']
+    search_fields = ['code', 'name_ka', 'name_en', 'name_ru', 'slug']
     prepopulated_fields = {'slug': ['name_en']}
     readonly_fields = ['code', 'updated_at']
     warn_unsaved_form = True
@@ -63,6 +63,7 @@ class ProductAdmin(ModelAdmin):
         ('ძირითადი', {'classes': ['tab'], 'fields': ['code', 'name_ka', 'name_en', 'slug', 'category', 'price', 'is_active']}),
         ('ვარიანტები', {'classes': ['tab'], 'fields': ['colors', 'has_sizes', 'personalizable', 'personalization_included']}),
         ('აღწერა', {'classes': ['tab'], 'fields': ['short_ka', 'short_en', 'details_ka', 'details_en', 'care_ka', 'care_en']}),
+        ('რუსულად', {'classes': ['tab'], 'fields': ['name_ru', 'short_ru', 'details_ru', 'care_ru']}),
         ('საიტზე ჩვენება', {'classes': ['tab'], 'fields': ['art', 'workshop_photo', 'badges', 'popularity', 'sort_order', 'created_at', 'updated_at']}),
     ]
 

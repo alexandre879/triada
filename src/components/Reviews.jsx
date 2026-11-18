@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { COLORS, CONFIG } from '../data.js';
 import { useAccount } from '../lib/account.jsx';
 import { ApiError, api } from '../lib/api.js';
-import { useLang } from '../lib/i18n.jsx';
+import { localeOf, useLang } from '../lib/i18n.jsx';
 import Icon from './Icon.jsx';
 import { STAR, Stars } from './Stars.jsx';
 
@@ -158,7 +158,7 @@ export default function Reviews({ p }) {
     const reviews = d.reviews.filter(r => r.id !== d.mine?.review?.id);
     return { ...d, summary: res.summary, mine: { eligible: true, review: res.review }, reviews: res.review ? [res.review, ...reviews] : reviews };
   });
-  const date = iso => new Intl.DateTimeFormat(lang === 'ka' ? 'ka-GE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
+  const date = iso => new Intl.DateTimeFormat(localeOf(lang), { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso));
 
   return (
     <section className="section reviews" id="reviews">

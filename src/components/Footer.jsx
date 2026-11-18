@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LangSwitch from './LangSwitch.jsx';
 import { CATEGORIES, CONFIG } from '../data.js';
 import { useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
@@ -40,7 +41,7 @@ function CheckoutFooter() {
 }
 
 export default function Footer({ minimal = false }) {
-  const { lang, setLang, t, L } = useLang();
+  const { t, L } = useLang();
   useCatalog(); // payment methods come from the server
   const cardOnline = (CONFIG.paymentProviders || []).some(b => !b.test);
   if (minimal) return <CheckoutFooter />;
@@ -89,7 +90,7 @@ export default function Footer({ minimal = false }) {
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} ტრიადა • Triad. {t('footer_rights')}</span>
         <nav className="footer-legal"><a href="/terms">{t('footer_terms')}</a><a href="/privacy">{t('footer_privacy')}</a><span>{t('footer_pay')}{cardOnline ? ` • ${t('pay_card')}` : ''}</span></nav>
-        <button className="lang-btn" onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')}>{t('lang_switch')}</button>
+        <LangSwitch />
       </div>
     </footer>
   );

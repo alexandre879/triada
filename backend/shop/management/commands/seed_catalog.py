@@ -30,6 +30,8 @@ class Command(BaseCommand):
                 'short_ka': p['short']['ka'], 'short_en': p['short']['en'],
                 'details_ka': p['details']['ka'], 'details_en': p['details']['en'],
                 'care_ka': p['care']['ka'], 'care_en': p['care']['en'],
+                'name_ru': p['name'].get('ru', ''), 'short_ru': p['short'].get('ru', ''),
+                'details_ru': p['details'].get('ru', []), 'care_ru': p['care'].get('ru', ''),
                 'colors': p['colors'], 'has_sizes': bool(p.get('sizes')),
                 'personalizable': bool(p.get('personal')),
                 'personalization_included': bool(p.get('personalIncluded')),
@@ -47,5 +49,11 @@ class Command(BaseCommand):
                     setattr(product, k, v)
                 product.save()
                 updated += 1
+            else:
+                # existing products keep your edits; only Russian texts that are still empty are filled in
+                blank = {k: v for k, v in fields.items() if k.endswith('_ru') and v and not getattr(product, k)}
+                if blank:
+                    Product.objects.filter(pk=product.pk).update(**blank)
+                    updated += 1
         if opts['verbosity']:
             self.stdout.write(self.style.SUCCESS(f'Catalogue: {created} created, {updated} updated.'))

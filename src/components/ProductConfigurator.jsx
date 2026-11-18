@@ -201,7 +201,7 @@ export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, b
 
       {p.sizes && (
         <div className="opt">
-          <div className="opt-head"><span>{t('size')}:</span><strong>{cfg.size ? `${cfg.size} სმ` : '—'}</strong></div>
+          <div className="opt-head"><span>{t('size')}:</span><strong>{cfg.size ? `${cfg.size} ${t('cm')}` : '—'}</strong></div>
           <div className={`sizes ${cfg.shake ? 'shake' : ''}`} onAnimationEnd={() => cfg.setShake(false)} role="radiogroup" aria-label={t('size')}>
             {CONFIG.beltSizes.map(s => (
               <button key={s} role="radio" aria-checked={s === cfg.size} className={`size ${s === cfg.size ? 'is-active' : ''}`} onClick={() => cfg.setSize(s)}>{s}</button>

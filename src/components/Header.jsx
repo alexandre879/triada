@@ -6,6 +6,7 @@ import { NavLink, navigate, useRoute } from '../lib/router.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import { money, useStore } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
+import LangSwitch from './LangSwitch.jsx';
 import { Logo } from './ProductArt.jsx';
 import ProductVisual from './ProductVisual.jsx';
 import { useAccount } from '../lib/account.jsx';
@@ -74,7 +75,7 @@ function SearchPanel({ onClose }) {
 }
 
 function MenuDrawer({ open, onClose }) {
-  const { lang, setLang, t, L } = useLang();
+  const { t, L } = useLang();
   // while the menu is open the page behind stays still (only the menu scrolls); Esc closes it
   useEffect(() => {
     if (!open) return;
@@ -107,7 +108,7 @@ function MenuDrawer({ open, onClose }) {
         </div>
         <div className="menu-foot">
           <a className="btn btn-tt" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer"><Icon name="tiktok" /> {CONFIG.tiktokHandle}</a>
-          <button className="lang-btn" onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')}>{t('lang_switch')}</button>
+          <LangSwitch />
         </div>
       </aside>
     </>
@@ -125,7 +126,7 @@ function AccountButton() {
 }
 
 export default function Header() {
-  const { lang, setLang, t } = useLang();
+  const { t } = useLang();
   const { path } = useRoute();
   const { count, wish, setCartOpen } = useStore();
   const [scrolled, setScrolled] = useState(false);
@@ -156,7 +157,7 @@ export default function Header() {
           </a>
           <div className="header-actions">
             <button className="icon-btn" onClick={() => setSearchOpen(v => !v)} aria-label={t('search')} aria-expanded={searchOpen}><Icon name="search" /></button>
-            <button className="lang-btn hide-mobile" onClick={() => setLang(lang === 'ka' ? 'en' : 'ka')} aria-label={t('lang_switch')}>{lang === 'ka' ? 'EN' : 'ქა'}</button>
+            <LangSwitch className="hide-mobile" />
             <a className="icon-btn hide-mobile" href="/wishlist" aria-label={t('wishlist')}><Icon name="heart" /><span className="count">{wish.length || ''}</span></a>
             <AccountButton />
             <button className="icon-btn" onClick={() => setCartOpen(true)} aria-label={t('cart')}>

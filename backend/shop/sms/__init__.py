@@ -41,7 +41,13 @@ TRANSLIT = dict(zip(
     ['a', 'b', 'g', 'd', 'e', 'v', 'z', 't', 'i', 'k', 'l', 'm', 'n', 'o', 'p', 'zh', 'r', 's', 't', 'u', 'p', 'k',
      'gh', 'q', 'sh', 'ch', 'ts', 'dz', 'ts', 'ch', 'kh', 'j', 'h'],
 ))
-SYMBOLS = {'₾': 'GEL', '„': '"', '“': '"', '”': '"', '—': '-', '–': '-'}
+# Russian → Latin (SMS in Latin letters: 160 characters per message instead of 70)
+RU_TRANSLIT = dict(zip(
+    'абвгдеёжзийклмнопрстуфхцчшщъыьэюя',
+    ['a', 'b', 'v', 'g', 'd', 'e', 'yo', 'zh', 'z', 'i', 'y', 'k', 'l', 'm', 'n', 'o', 'p', 'r', 's', 't', 'u', 'f', 'kh',
+     'ts', 'ch', 'sh', 'shch', '', 'y', '', 'e', 'yu', 'ya'],
+))
+SYMBOLS = {'₾': 'GEL', '„': '"', '“': '"', '”': '"', '«': '"', '»': '"', '—': '-', '–': '-'}
 
 # one message per step of the order (settings.SMS['EVENTS'] chooses which are sent); {link} = live status page
 TEMPLATES = {
@@ -63,6 +69,15 @@ TEMPLATES = {
         '_courier': ' with {name}', '_tracking': ' Tracking code: {code}.', '_hotline': ' Courier hotline: {phone}.',
         '_hotline_short': ' Courier: {phone}.',
     },
+    'ru': {
+        'created': 'Триада: заказ {number} получен ({total} ₾). Статус: {link}',
+        'confirmed': 'Триада: заказ {number} подтверждён. {link}',
+        'shipped': 'Триада: заказ {number} отправлен{courier}.{tracking}{hotline} {link}',
+        'shipped_pickup': 'Триада: заказ {number} готов — его можно забрать в мастерской. {link}',
+        'cancelled': 'Триада: заказ {number} отменён. {link}',
+        '_courier': ' курьером {name}', '_tracking': ' Код отправления: {code}.', '_hotline': ' Горячая линия курьера: {phone}.',
+        '_hotline_short': ' Курьер: {phone}.',
+    },
 }
 
 
@@ -70,8 +85,18 @@ class SmsError(Exception):
     pass
 
 
+def _latin(ch: str) -> str:
+    if ch in TRANSLIT:
+        return TRANSLIT[ch]
+    low = ch.lower()
+    if low in RU_TRANSLIT:
+        out = RU_TRANSLIT[low]
+        return out.capitalize() if ch != low else out
+    return SYMBOLS.get(ch, ch)
+
+
 def transliterate(text: str) -> str:
-    return ''.join(TRANSLIT.get(ch, SYMBOLS.get(ch, ch)) for ch in text)
+    return ''.join(_latin(ch) for ch in text)
 
 
 def _finish(text: str) -> str:
@@ -82,7 +107,7 @@ def render(order, event: str) -> str:
     """The SMS text for this step, fitted into one 160-character message: the least important parts go first
     (courier name → the "Triada:" prefix, which the sender name already shows → long hotline label → tracking code;
     the hotline and the status link always stay)."""
-    lang = 'en' if order.lang == 'en' else 'ka'
+    lang = order.lang if order.lang in TEMPLATES else 'ka'
     t = TEMPLATES[lang]
     total = f'{order.total:.0f}' if order.total == int(order.total) else f'{order.total}'
     site = settings.PAYMENTS['SITE_URL'].replace('https://', '').replace('http://', '')
@@ -97,7 +122,7 @@ def render(order, event: str) -> str:
             tracking=t['_tracking'].format(code=order.tracking_code) if tracking and order.tracking_code else '',
             hotline=(t['_hotline'] if long_hotline else t['_hotline_short']).format(phone=order.courier_phone) if order.courier_phone else '')
         if not prefix:
-            text = re.sub(r'^(ტრიადა|Triada): ', '', text)
+            text = re.sub(r'^(ტრიადა|Triada|Триада): ', '', text)
         return _finish(text)
 
     variants = [build(), build(courier=False), build(courier=False, prefix=False),
@@ -181,13 +206,14 @@ def _deliver(message_id: int):
 CODE_TEMPLATES = {
     'ka': 'ტრიადა: შესვლის კოდი {code}. არავის გაუზიაროთ.',
     'en': 'Triada: your sign-in code is {code}. Do not share it.',
+    'ru': 'Триада: код для входа {code}. Никому его не сообщайте.',
 }
 
 
 def send_code(phone: str, code: str, lang: str = 'ka') -> None:
     """Sign-in code SMS. Sent synchronously: the customer is waiting for it, and a failure must be reported.
     The last line is the standard one-time-code format, so phones offer to fill the code in automatically."""
-    text = CODE_TEMPLATES['en' if lang == 'en' else 'ka'].format(code=code)
+    text = CODE_TEMPLATES.get(lang, CODE_TEMPLATES['ka']).format(code=code)
     if settings.SMS['LATIN']:
         text = transliterate(text)
     host = settings.PAYMENTS['SITE_URL'].split('://')[-1].split('/')[0]

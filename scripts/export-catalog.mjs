@@ -10,8 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'backend/shop/seed/catalog.json');
 
 const catalog = {
-  colors: Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, { ka: v.ka, en: v.en }])),
-  categories: CATEGORIES.map(({ id, ka, en }) => ({ id, ka, en })),
+  colors: Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, { ka: v.ka, en: v.en, ru: v.ru, hex: v.hex }])),
+  categories: CATEGORIES.map(({ id, ka, en, ru }) => ({ id, ka, en, ru })),
   products: PRODUCTS
 };
 

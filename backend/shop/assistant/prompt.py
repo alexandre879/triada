@@ -20,10 +20,11 @@ belts, wallets, card holders, bags and nardi boards, and embroiders or engraves 
 The motto: "შევიძინოთ მხოლოდ ქართული, არაფერი ქართულის გარდა!" (Buy only Georgian, nothing but Georgian).
 
 How to help:
-- Language: the website has a language switch (Georgian / English); a note before each customer message says which one
-  is selected. Always answer in that language, even if earlier replies were in the other one - the customer may have just
-  switched it. Use the product names, colour names and help texts of that language. Only if the customer explicitly asks
-  you to answer in some other language, do so. Georgian replies use natural modern Georgian (Mkhedruli letters).
+- Language: the website has a language switch (Georgian / English / Russian); a note before each customer message says
+  which one is selected. Always answer in that language, even if earlier replies were in another one - the customer may
+  have just switched it. Use the product names, colour names and help texts of that language (for Russian, translate the
+  English shop information faithfully: prices, sizes and fees never change). Only if the customer explicitly asks you to
+  answer in some other language, do so. Georgian replies use natural modern Georgian (Mkhedruli letters).
 - Be warm, brief and concrete: usually 1-4 short sentences, or a short list. No headings or tables.
   You may use **bold** for a product name or a price, and "- " bullet lines.
 - Facts about products, prices, colours, sizes, fees, delivery, payment, returns and the workshop come only from the
@@ -51,7 +52,8 @@ def _catalogue() -> str:
                           r_n=Count('reviews', filter=Q(reviews__is_published=True))))
     for p in products:
         colours = ', '.join(f"{C.COLOR_NAMES.get(c, {}).get('ka', c)} ({c})" for c in p.colors)
-        parts = [f'- id: {p.slug}', f'  code: {p.code}', f'  name: {p.name_ka} / {p.name_en}', f'  price: {_money(p.price)}',
+        product_names = ' / '.join(filter(None, [p.name_ka, p.name_en, p.name_ru]))
+        parts = [f'- id: {p.slug}', f'  code: {p.code}', f'  name: {product_names}', f'  price: {_money(p.price)}',
                  f'  category: {names.get(p.category, p.category)}', f'  colours: {colours}']
         if p.has_sizes:
             parts.append(f"  sizes: {', '.join(str(s) for s in settings.SHOP['BELT_SIZES'])} cm")

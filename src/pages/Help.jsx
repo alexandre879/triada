@@ -81,7 +81,7 @@ export default function Help() {
                 <thead><tr><th>{t('sg_table_belt')}</th><th>{t('sg_table_waist')}</th></tr></thead>
                 <tbody>
                   {CONFIG.beltSizes.map((s, i) => (
-                    <tr key={s}><td>{s} სმ</td><td>{i === 0 ? `≤ ${s - 15}` : `${s - 19}–${s - 15}`} სმ</td></tr>
+                    <tr key={s}><td>{s} {t('cm')}</td><td>{i === 0 ? `≤ ${s - 15}` : `${s - 19}–${s - 15}`} {t('cm')}</td></tr>
                   ))}
                 </tbody>
               </table>

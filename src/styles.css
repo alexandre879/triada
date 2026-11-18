@@ -1523,3 +1523,14 @@ body.has-app-banner { --ai-y: 96px; }
 .rev-pending { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gold-2); }
 .rev-pending .ic { width: 15px; height: 15px; }
 .rev-video { margin: 10px 0 6px; }
+
+/* ---------- language switcher: ქა · EN · RU ---------- */
+.lang-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; margin: 0 4px; border-radius: 999px; border: 1px solid var(--line-2); }
+.lang-seg button { min-width: 32px; height: 26px; padding: 0 8px; border-radius: 999px; font-family: var(--sans); font-size: 11.5px; font-weight: 600;
+  letter-spacing: .06em; color: var(--muted); transition: color .2s, background .2s; }
+.lang-seg button:hover { color: var(--ink); }
+.lang-seg button.is-active { background: var(--gold); color: #0b0908; }
+.lang-seg button[lang="ka"] { font-family: var(--caps); letter-spacing: .02em; }
+.menu-foot .lang-seg button { min-width: 40px; height: 32px; font-size: 12.5px; }
+/* Russian: headings set in the Georgian serif use the brand's Cormorant instead (it has Cyrillic; Noto Georgian doesn't) */
+:root:lang(ru) { --ka-serif: 'Cormorant Garamond', 'Noto Serif Georgian', Georgia, serif; }

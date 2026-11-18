@@ -3,6 +3,8 @@
    Edit this file to change contacts, prices, products and texts.
    Everything marked  // TODO  is a placeholder that needs your real info.
    ========================================================================== */
+import { RU } from './i18n-ru.js';
+
 const TRIADA = (() => {
 
   const CONFIG = {
@@ -13,8 +15,8 @@ const TRIADA = (() => {
     whatsapp: '',              // TODO e.g. '995555123456' (no +, no spaces). Empty = WhatsApp share sheet
     phone: '',                 // TODO e.g. '+995 555 12 34 56'
     email: '',                 // TODO e.g. 'info@triadasell.shop'
-    address: { ka: 'თბილისი, საქართველო', en: 'Tbilisi, Georgia' }, // TODO exact workshop address
-    hours: { ka: 'ორშ–შაბ 10:00–19:00', en: 'Mon–Sat 10:00–19:00' },   // TODO
+    address: { ka: 'თბილისი, საქართველო', en: 'Tbilisi, Georgia', ru: 'Тбилиси, Грузия' }, // TODO exact workshop address
+    hours: { ka: 'ორშ–შაბ 10:00–19:00', en: 'Mon–Sat 10:00–19:00', ru: 'Пн–Сб 10:00–19:00' },   // TODO
     legalName: '',             // TODO registered business name, shown on the Terms page
     legalId: '',               // TODO identification code (საიდენტიფიკაციო კოდი)
     currency: '₾',
@@ -36,36 +38,36 @@ const TRIADA = (() => {
   };
 
   const COLORS = {
-    black:    { hex: '#1f1b19', ka: 'შავი',             en: 'Black' },
-    espresso: { hex: '#3d2519', ka: 'მუქი ყავისფერი',   en: 'Espresso' },
-    cognac:   { hex: '#8c4b22', ka: 'კონიაკისფერი',      en: 'Cognac' },
-    tan:      { hex: '#b87a40', ka: 'ღია ყავისფერი',     en: 'Tan' },
-    forest:   { hex: '#2f4c37', ka: 'მწვანე',            en: 'Forest green' },
-    burgundy: { hex: '#6b1f2c', ka: 'ბორდო',             en: 'Burgundy' },
-    red:      { hex: '#a12428', ka: 'წითელი',            en: 'Red' },
-    navy:     { hex: '#1f2b47', ka: 'მუქი ლურჯი',        en: 'Navy' },
-    lavender: { hex: '#9a8cc0', ka: 'იასამნისფერი',      en: 'Lavender' },
-    walnut:   { hex: '#6a4428', ka: 'კაკალი',            en: 'Walnut', wood: true },
-    oak:      { hex: '#a8763f', ka: 'მუხა',              en: 'Oak', wood: true },
-    wenge:    { hex: '#3b2a20', ka: 'ვენგე',             en: 'Wenge', wood: true }
+    black:    { hex: '#1f1b19', ka: 'შავი',             en: 'Black', ru: 'Чёрный' },
+    espresso: { hex: '#3d2519', ka: 'მუქი ყავისფერი',   en: 'Espresso', ru: 'Эспрессо' },
+    cognac:   { hex: '#8c4b22', ka: 'კონიაკისფერი',      en: 'Cognac', ru: 'Коньячный' },
+    tan:      { hex: '#b87a40', ka: 'ღია ყავისფერი',     en: 'Tan', ru: 'Светло-коричневый' },
+    forest:   { hex: '#2f4c37', ka: 'მწვანე',            en: 'Forest green', ru: 'Зелёный' },
+    burgundy: { hex: '#6b1f2c', ka: 'ბორდო',             en: 'Burgundy', ru: 'Бордовый' },
+    red:      { hex: '#a12428', ka: 'წითელი',            en: 'Red', ru: 'Красный' },
+    navy:     { hex: '#1f2b47', ka: 'მუქი ლურჯი',        en: 'Navy', ru: 'Тёмно-синий' },
+    lavender: { hex: '#9a8cc0', ka: 'იასამნისფერი',      en: 'Lavender', ru: 'Лавандовый' },
+    walnut:   { hex: '#6a4428', ka: 'კაკალი',            en: 'Walnut', ru: 'Орех', wood: true },
+    oak:      { hex: '#a8763f', ka: 'მუხა',              en: 'Oak', ru: 'Дуб', wood: true },
+    wenge:    { hex: '#3b2a20', ka: 'ვენგე',             en: 'Wenge', ru: 'Венге', wood: true }
   };
 
   const CATEGORIES = [
-    { id: 'belts',       art: 'belt',       color: 'cognac',   ka: 'ქამრები',         en: 'Belts' },
-    { id: 'wallets',     art: 'wallet',     color: 'forest',   ka: 'საფულეები',       en: 'Wallets' },
-    { id: 'accessories', art: 'cardholder', color: 'burgundy', ka: 'აქსესუარები',     en: 'Accessories' },
-    { id: 'nardi',       art: 'nardi',      color: 'walnut',   ka: 'ნარდი',           en: 'Nardi' },
-    { id: 'bags',        art: 'bag',        color: 'black',    ka: 'ჩანთები',         en: 'Bags' },
-    { id: 'sets',        art: 'giftset',    color: 'espresso', ka: 'სასაჩუქრე ნაკრები', en: 'Gift sets' }
+    { id: 'belts',       art: 'belt',       color: 'cognac',   ka: 'ქამრები',         en: 'Belts', ru: 'Ремни' },
+    { id: 'wallets',     art: 'wallet',     color: 'forest',   ka: 'საფულეები',       en: 'Wallets', ru: 'Кошельки' },
+    { id: 'accessories', art: 'cardholder', color: 'burgundy', ka: 'აქსესუარები',     en: 'Accessories', ru: 'Аксессуары' },
+    { id: 'nardi',       art: 'nardi',      color: 'walnut',   ka: 'ნარდი',           en: 'Nardi', ru: 'Нарды' },
+    { id: 'bags',        art: 'bag',        color: 'black',    ka: 'ჩანთები',         en: 'Bags', ru: 'Сумки' },
+    { id: 'sets',        art: 'giftset',    color: 'espresso', ka: 'სასაჩუქრე ნაკრები', en: 'Gift sets', ru: 'Подарочные наборы' }
   ];
 
   const leatherCare = {
     ka: 'შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.',
-    en: 'Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.'
+    en: 'Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.', ru: 'Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину.'
   };
   const woodCare = {
     ka: 'მოერიდეთ პირდაპირ მზეს და ტენიან გარემოს. გაწმინდეთ მშრალი ქსოვილით.',
-    en: 'Avoid direct sun and humidity. Wipe with a dry cloth.'
+    en: 'Avoid direct sun and humidity. Wipe with a dry cloth.', ru: 'Берегите от прямого солнца и влаги. Протирайте сухой тканью.'
   };
 
   // price: ₾. Only the belts' 25₾ comes from TikTok — the rest are TODO placeholders.
@@ -74,14 +76,14 @@ const TRIADA = (() => {
       id: 'belt-classic', cat: 'belts', art: 'belt', price: 25, sizes: true, personal: true,
       colors: ['black', 'espresso', 'cognac', 'tan', 'forest', 'burgundy', 'navy'],
       badges: ['promo', 'bestseller'], pop: 96, added: 3, photo: 'tt-green-belts.jpg',
-      name: { ka: 'კლასიკური ტყავის ქამარი', en: 'Classic Leather Belt' },
+      name: { ka: 'კლასიკური ტყავის ქამარი', en: 'Classic Leather Belt', ru: 'Классический кожаный ремень' },
       short: {
         ka: 'ნატურალური ტყავი, მყარი ბალთა და ხელით დამუშავებული კიდეები. ყოველდღიური ქამარი, რომელიც წლობით გაგიძლებს.',
-        en: 'Genuine leather, a solid buckle and hand-finished edges. An everyday belt built to last for years.'
+        en: 'Genuine leather, a solid buckle and hand-finished edges. An everyday belt built to last for years.', ru: 'Натуральная кожа, прочная пряжка и края, обработанные вручную. Ремень на каждый день, который прослужит годами.'
       },
       details: {
         ka: ['100% ნატურალური ტყავი', 'სიგანე: 3.5 სმ', 'ზომები: 110–150 სმ', 'მეტალის ბალთა', 'დამზადებულია საქართველოში'],
-        en: ['100% genuine leather', 'Width: 3.5 cm', 'Sizes: 110–150 cm', 'Metal buckle', 'Made in Georgia']
+        en: ['100% genuine leather', 'Width: 3.5 cm', 'Sizes: 110–150 cm', 'Metal buckle', 'Made in Georgia'], ru: ['100% натуральная кожа', 'Ширина: 3,5 см', 'Размеры: 110–150 см', 'Металлическая пряжка', 'Сделано в Грузии']
       },
       care: leatherCare
     },
@@ -89,14 +91,14 @@ const TRIADA = (() => {
       id: 'belt-croc', cat: 'belts', art: 'beltCroc', price: 25, sizes: true, personal: true,
       colors: ['espresso', 'cognac', 'black', 'burgundy'],
       badges: ['promo'], pop: 82, added: 4, photo: 'tt-croc-belts.jpg',
-      name: { ka: 'ქამარი კროკოდილის ტექსტურით', en: 'Croc-Embossed Belt' },
+      name: { ka: 'ქამარი კროკოდილის ტექსტურით', en: 'Croc-Embossed Belt', ru: 'Ремень с тиснением под крокодила' },
       short: {
         ka: 'ტყავი კროკოდილის ტექსტურის რელიეფით — გამორჩეული დეტალი კლასიკური სტილისთვის.',
-        en: 'Leather with a crocodile-texture emboss — a standout detail for a classic look.'
+        en: 'Leather with a crocodile-texture emboss — a standout detail for a classic look.', ru: 'Кожа с рельефом под крокодила — яркая деталь классического образа.'
       },
       details: {
         ka: ['ნატურალური ტყავი რელიეფური დამუშავებით', 'სიგანე: 3.5 სმ', 'ზომები: 110–150 სმ', 'მეტალის ბალთა'],
-        en: ['Genuine embossed leather', 'Width: 3.5 cm', 'Sizes: 110–150 cm', 'Metal buckle']
+        en: ['Genuine embossed leather', 'Width: 3.5 cm', 'Sizes: 110–150 cm', 'Metal buckle'], ru: ['Натуральная кожа с тиснением', 'Ширина: 3,5 см', 'Размеры: 110–150 см', 'Металлическая пряжка']
       },
       care: leatherCare
     },
@@ -104,14 +106,14 @@ const TRIADA = (() => {
       id: 'belt-buffalo', cat: 'belts', art: 'beltBuffalo', price: 45, sizes: true, personal: true,
       colors: ['black', 'espresso', 'cognac'],
       badges: ['new'], pop: 90, added: 6, photo: 'tt-buffalo.jpg',
-      name: { ka: 'კამეჩის ტყავის ქამარი', en: 'Buffalo Leather Belt' },
+      name: { ka: 'კამეჩის ტყავის ქამარი', en: 'Buffalo Leather Belt', ru: 'Ремень из буйволиной кожи' },
       short: {
         ka: 'სქელი და მკვრივი კამეჩის ტყავი — ძლიერი ხასიათის ქამარი, რომელიც დროთა განმავლობაში სულ უფრო ლამაზდება.',
-        en: 'Thick, dense buffalo leather — a belt with real character that only gets better with age.'
+        en: 'Thick, dense buffalo leather — a belt with real character that only gets better with age.', ru: 'Толстая плотная буйволиная кожа — ремень с характером, который с годами становится только лучше.'
       },
       details: {
         ka: ['კამეჩის (ბუფალოს) ნატურალური ტყავი', 'სიგანე: 4 სმ', 'ზომები: 110–150 სმ', 'ანტიკური ბალთა'],
-        en: ['Genuine buffalo leather', 'Width: 4 cm', 'Sizes: 110–150 cm', 'Antique-finish buckle']
+        en: ['Genuine buffalo leather', 'Width: 4 cm', 'Sizes: 110–150 cm', 'Antique-finish buckle'], ru: ['Натуральная буйволиная кожа', 'Ширина: 4 см', 'Размеры: 110–150 см', 'Пряжка под старину']
       },
       care: leatherCare
     },
@@ -119,14 +121,14 @@ const TRIADA = (() => {
       id: 'wallet-bifold', cat: 'wallets', art: 'wallet', price: 45, personal: true,
       colors: ['black', 'espresso', 'cognac', 'forest', 'burgundy', 'lavender', 'navy'],
       badges: ['bestseller'], pop: 100, added: 5, photo: 'tt-wallets.jpg',
-      name: { ka: 'კლასიკური საფულე', en: 'Classic Bifold Wallet' },
+      name: { ka: 'კლასიკური საფულე', en: 'Classic Bifold Wallet', ru: 'Классический кошелёк' },
       short: {
         ka: 'კომპაქტური, ორად მოკეცილი საფულე ბარათების ოთხი უჯრით და კუპიურების განყოფილებით.',
-        en: 'A compact bifold with four card slots and a full-length note pocket.'
+        en: 'A compact bifold with four card slots and a full-length note pocket.', ru: 'Компактный кошелёк-книжка с четырьмя отделениями для карт и отделением для купюр.'
       },
       details: {
         ka: ['ნატურალური ტყავი', '4 ბარათის უჯრა + კუპიურების განყოფილება', 'ზომა: 11 × 9 სმ', 'ხელით ნაკერი'],
-        en: ['Genuine leather', '4 card slots + note pocket', 'Size: 11 × 9 cm', 'Hand-stitched']
+        en: ['Genuine leather', '4 card slots + note pocket', 'Size: 11 × 9 cm', 'Hand-stitched'], ru: ['Натуральная кожа', '4 отделения для карт + отделение для купюр', 'Размер: 11 × 9 см', 'Ручная прошивка']
       },
       care: leatherCare
     },
@@ -134,14 +136,14 @@ const TRIADA = (() => {
       id: 'wallet-croc', cat: 'wallets', art: 'walletCroc', price: 55, personal: true,
       colors: ['espresso', 'cognac', 'black'],
       badges: ['new'], pop: 92, added: 7, photo: 'tt-wallets.jpg',
-      name: { ka: 'საფულე კროკოს ტექსტურით', en: 'Croc-Textured Wallet' },
+      name: { ka: 'საფულე კროკოს ტექსტურით', en: 'Croc-Textured Wallet', ru: 'Кошелёк с текстурой крокодила' },
       short: {
         ka: 'ჩვენი ყველაზე ნანახი TikTok-ის სიახლე — კლასიკური საფულე კროკოდილის ტექსტურის ტყავისგან.',
-        en: 'Our most-watched TikTok drop — the classic bifold in crocodile-textured leather.'
+        en: 'Our most-watched TikTok drop — the classic bifold in crocodile-textured leather.', ru: 'Самая популярная новинка нашего TikTok — классический кошелёк из кожи с текстурой крокодила.'
       },
       details: {
         ka: ['რელიეფური ნატურალური ტყავი', '4 ბარათის უჯრა + კუპიურების განყოფილება', 'ზომა: 11 × 9 სმ'],
-        en: ['Genuine embossed leather', '4 card slots + note pocket', 'Size: 11 × 9 cm']
+        en: ['Genuine embossed leather', '4 card slots + note pocket', 'Size: 11 × 9 cm'], ru: ['Натуральная кожа с тиснением', '4 отделения для карт + отделение для купюр', 'Размер: 11 × 9 см']
       },
       care: leatherCare
     },
@@ -149,14 +151,14 @@ const TRIADA = (() => {
       id: 'wallet-long', cat: 'wallets', art: 'walletLong', price: 65, personal: true,
       colors: ['black', 'burgundy', 'espresso', 'forest', 'red'],
       badges: [], pop: 70, added: 2, photo: 'tt-colors.jpg',
-      name: { ka: 'გრძელი საფულე ღილით', en: 'Long Snap Wallet' },
+      name: { ka: 'გრძელი საფულე ღილით', en: 'Long Snap Wallet', ru: 'Длинный кошелёк на кнопке' },
       short: {
         ka: 'ფართო საფულე ღილიანი ჩამკეტით — ადგილი ბარათებისთვის, კუპიურებისთვის და ხურდისთვის.',
-        en: 'A roomy long wallet with a snap closure — space for cards, notes and coins.'
+        en: 'A roomy long wallet with a snap closure — space for cards, notes and coins.', ru: 'Вместительный длинный кошелёк на кнопке — место для карт, купюр и мелочи.'
       },
       details: {
         ka: ['ნატურალური ტყავი', '8 ბარათის უჯრა, ხურდის ჯიბე', 'ზომა: 19 × 10 სმ', 'მეტალის ღილი'],
-        en: ['Genuine leather', '8 card slots, coin pocket', 'Size: 19 × 10 cm', 'Metal snap']
+        en: ['Genuine leather', '8 card slots, coin pocket', 'Size: 19 × 10 cm', 'Metal snap'], ru: ['Натуральная кожа', '8 отделений для карт, карман для мелочи', 'Размер: 19 × 10 см', 'Металлическая кнопка']
       },
       care: leatherCare
     },
@@ -164,14 +166,14 @@ const TRIADA = (() => {
       id: 'cardholder', cat: 'accessories', art: 'cardholder', price: 20, personal: true,
       colors: ['black', 'cognac', 'forest', 'lavender', 'burgundy', 'navy', 'tan'],
       badges: [], pop: 86, added: 4, photo: 'tt-colors.jpg',
-      name: { ka: 'ბარათის ქეისი', en: 'Card Holder' },
+      name: { ka: 'ბარათის ქეისი', en: 'Card Holder', ru: 'Картхолдер' },
       short: {
         ka: 'მსუბუქი და თხელი — 4–6 ბარათი და მოკეცილი კუპიურა ჯიბეში თითქმის შეუმჩნევლად.',
-        en: 'Slim and light — 4–6 cards and a folded note, barely noticeable in your pocket.'
+        en: 'Slim and light — 4–6 cards and a folded note, barely noticeable in your pocket.', ru: 'Тонкий и лёгкий — 4–6 карт и сложенная купюра, почти незаметный в кармане.'
       },
       details: {
         ka: ['ნატურალური ტყავი', '3 ჯიბე', 'ზომა: 10 × 7 სმ'],
-        en: ['Genuine leather', '3 pockets', 'Size: 10 × 7 cm']
+        en: ['Genuine leather', '3 pockets', 'Size: 10 × 7 cm'], ru: ['Натуральная кожа', '3 кармана', 'Размер: 10 × 7 см']
       },
       care: leatherCare
     },
@@ -179,14 +181,14 @@ const TRIADA = (() => {
       id: 'passport', cat: 'accessories', art: 'passport', price: 35, personal: true,
       colors: ['black', 'espresso', 'cognac', 'burgundy', 'navy', 'forest'],
       badges: [], pop: 60, added: 1, photo: 'tt-colors.jpg',
-      name: { ka: 'პასპორტის ყდა', en: 'Passport Cover' },
+      name: { ka: 'პასპორტის ყდა', en: 'Passport Cover', ru: 'Обложка для паспорта' },
       short: {
         ka: 'დაიცავით პასპორტი სტილით — იდეალური საჩუქარი მოგზაურისთვის, სახელის ქარგვით.',
-        en: 'Protect your passport in style — the perfect traveller’s gift, with your name on it.'
+        en: 'Protect your passport in style — the perfect traveller’s gift, with your name on it.', ru: 'Защитите паспорт со вкусом — идеальный подарок путешественнику, с вашим именем.'
       },
       details: {
         ka: ['ნატურალური ტყავი', '2 ბარათის უჯრა შიგნით', 'ზომა: 14 × 10 სმ'],
-        en: ['Genuine leather', '2 inner card slots', 'Size: 14 × 10 cm']
+        en: ['Genuine leather', '2 inner card slots', 'Size: 14 × 10 cm'], ru: ['Натуральная кожа', '2 отделения для карт внутри', 'Размер: 14 × 10 см']
       },
       care: leatherCare
     },
@@ -194,14 +196,14 @@ const TRIADA = (() => {
       id: 'keychain', cat: 'accessories', art: 'keychain', price: 12, personal: true,
       colors: ['black', 'cognac', 'tan', 'forest', 'burgundy', 'navy', 'lavender', 'red'],
       badges: [], pop: 66, added: 2, photo: 'tt-croc-hide.jpg',
-      name: { ka: 'ტყავის ბრელოკი', en: 'Leather Key Fob' },
+      name: { ka: 'ტყავის ბრელოკი', en: 'Leather Key Fob', ru: 'Кожаный брелок' },
       short: {
         ka: 'პატარა საჩუქარი დიდი ყურადღებით — ტყავის ბრელოკი ინიციალებით.',
-        en: 'A small gift with big thought — a leather key fob with your initials.'
+        en: 'A small gift with big thought — a leather key fob with your initials.', ru: 'Маленький подарок с большим вниманием — кожаный брелок с вашими инициалами.'
       },
       details: {
         ka: ['ნატურალური ტყავი', 'მეტალის რგოლი', 'სიგრძე: 10 სმ'],
-        en: ['Genuine leather', 'Metal key ring', 'Length: 10 cm']
+        en: ['Genuine leather', 'Metal key ring', 'Length: 10 cm'], ru: ['Натуральная кожа', 'Металлическое кольцо', 'Длина: 10 см']
       },
       care: leatherCare
     },
@@ -209,14 +211,14 @@ const TRIADA = (() => {
       id: 'bag-cross', cat: 'bags', art: 'bag', price: 120, personal: true,
       colors: ['forest', 'black', 'cognac', 'burgundy'],
       badges: [], pop: 74, added: 3, photo: 'tt-wallets.jpg',
-      name: { ka: 'მხარზე გადასაკიდი ჩანთა', en: 'Leather Crossbody Bag' },
+      name: { ka: 'მხარზე გადასაკიდი ჩანთა', en: 'Leather Crossbody Bag', ru: 'Кожаная сумка через плечо' },
       short: {
         ka: 'კომპაქტური ჩანთა რეგულირებადი სახელურით — ტელეფონი, საფულე და გასაღებები ერთ ადგილას.',
-        en: 'A compact bag with an adjustable strap — phone, wallet and keys in one place.'
+        en: 'A compact bag with an adjustable strap — phone, wallet and keys in one place.', ru: 'Компактная сумка с регулируемым ремнём — телефон, кошелёк и ключи в одном месте.'
       },
       details: {
         ka: ['ნატურალური ტყავი', 'რეგულირებადი სახელური', 'ზომა: 22 × 16 × 6 სმ', 'მაგნიტური ჩამკეტი'],
-        en: ['Genuine leather', 'Adjustable strap', 'Size: 22 × 16 × 6 cm', 'Magnetic closure']
+        en: ['Genuine leather', 'Adjustable strap', 'Size: 22 × 16 × 6 cm', 'Magnetic closure'], ru: ['Натуральная кожа', 'Регулируемый ремень', 'Размер: 22 × 16 × 6 см', 'Магнитная застёжка']
       },
       care: leatherCare
     },
@@ -224,14 +226,14 @@ const TRIADA = (() => {
       id: 'nardi-borjgali', cat: 'nardi', art: 'nardi', price: 180, personal: true,
       colors: ['walnut', 'oak', 'wenge'],
       badges: ['gift'], pop: 78, added: 5, photo: 'tt-nardi.jpg',
-      name: { ka: 'ნარდი „ბორჯღალი“', en: 'Borjgali Nardi Set' },
+      name: { ka: 'ნარდი „ბორჯღალი“', en: 'Borjgali Nardi Set', ru: 'Нарды «Борджгали»' },
       short: {
         ka: 'ხის ნარდი ბორჯღალის ორნამენტით და ტყავის ჩანთით. საჩუქარი, რომელიც თაობიდან თაობას გადაეცემა.',
-        en: 'A wooden backgammon set with a Borjgali ornament and a leather carry case. A gift passed down through generations.'
+        en: 'A wooden backgammon set with a Borjgali ornament and a leather carry case. A gift passed down through generations.', ru: 'Деревянные нарды с орнаментом борджгали и кожаным чехлом. Подарок, который передают из поколения в поколение.'
       },
       details: {
         ka: ['ნატურალური ხე, ორნამენტის გრავირება', 'კომპლექტში: ქვები და კამათლები', 'ტყავის ჩასადები ჩანთა', 'ზომა: 50 × 25 სმ (დაკეცილი)'],
-        en: ['Solid wood, engraved ornament', 'Includes checkers and dice', 'Leather carry case', 'Size: 50 × 25 cm (closed)']
+        en: ['Solid wood, engraved ornament', 'Includes checkers and dice', 'Leather carry case', 'Size: 50 × 25 cm (closed)'], ru: ['Натуральное дерево, гравировка орнамента', 'В комплекте шашки и кости', 'Кожаный чехол', 'Размер: 50 × 25 см (в сложенном виде)']
       },
       care: woodCare
     },
@@ -239,14 +241,14 @@ const TRIADA = (() => {
       id: 'nardi-custom', cat: 'nardi', art: 'nardiCustom', price: 250, personal: true, personalIncluded: true,
       colors: ['wenge', 'walnut', 'oak'],
       badges: ['gift'], pop: 72, added: 6, photo: 'tt-nardi.jpg',
-      name: { ka: 'ნარდი პერსონალური გრავირებით', en: 'Custom-Engraved Nardi' },
+      name: { ka: 'ნარდი პერსონალური გრავირებით', en: 'Custom-Engraved Nardi', ru: 'Нарды с персональной гравировкой' },
       short: {
         ka: 'თქვენი სახელი, გვარი ან ლოგო ნარდის ზედაპირზე — გრავირება ფასში შედის.',
-        en: 'Your name, family name or logo engraved on the lid — engraving is included in the price.'
+        en: 'Your name, family name or logo engraved on the lid — engraving is included in the price.', ru: 'Ваше имя, фамилия или логотип на крышке нард — гравировка входит в цену.'
       },
       details: {
         ka: ['ნატურალური ხე', 'პერსონალური გრავირება ფასში შედის', 'ტყავის ჩასადები ჩანთა', 'მზადდება 3–5 დღეში'],
-        en: ['Solid wood', 'Personal engraving included', 'Leather carry case', 'Made to order in 3–5 days']
+        en: ['Solid wood', 'Personal engraving included', 'Leather carry case', 'Made to order in 3–5 days'], ru: ['Натуральное дерево', 'Персональная гравировка входит в цену', 'Кожаный чехол', 'Изготовление за 3–5 дней']
       },
       care: woodCare
     },
@@ -254,14 +256,14 @@ const TRIADA = (() => {
       id: 'gift-set', cat: 'sets', art: 'giftset', price: 69, personal: true,
       colors: ['black', 'espresso', 'cognac', 'forest'],
       badges: ['gift'], pop: 68, added: 4, photo: 'tt-colors.jpg',
-      name: { ka: 'სასაჩუქრე ნაკრები', en: 'Gift Set' },
+      name: { ka: 'სასაჩუქრე ნაკრები', en: 'Gift Set', ru: 'Подарочный набор' },
       short: {
         ka: 'საფულე + ბარათის ქეისი + ბრელოკი ერთ ფერში, სასაჩუქრე შეფუთვით. ცალ-ცალკე ყიდვაზე იაფია.',
-        en: 'Wallet + card holder + key fob in one colour, gift-boxed. Cheaper than buying them separately.'
+        en: 'Wallet + card holder + key fob in one colour, gift-boxed. Cheaper than buying them separately.', ru: 'Кошелёк + картхолдер + брелок в одном цвете, в подарочной коробке. Дешевле, чем по отдельности.'
       },
       details: {
         ka: ['კლასიკური საფულე', 'ბარათის ქეისი', 'ტყავის ბრელოკი', 'სასაჩუქრე ყუთი'],
-        en: ['Classic bifold wallet', 'Card holder', 'Leather key fob', 'Gift box']
+        en: ['Classic bifold wallet', 'Card holder', 'Leather key fob', 'Gift box'], ru: ['Классический кошелёк', 'Картхолдер', 'Кожаный брелок', 'Подарочная коробка']
       },
       care: leatherCare
     }
@@ -269,55 +271,56 @@ const TRIADA = (() => {
 
   // Real videos from tiktok.com/@triada25 (play counts as of Nov 2026)
   const TIKTOK = [
-    { id: '7701282693010476308', img: 'tt-wallets.jpg',     plays: '21.3K', ka: 'საფულეების ახალი პარტია ჩვენს მაღაზიაში', en: 'A fresh batch of wallets in our shop' },
-    { id: '7679486873919769863', img: 'tt-buffalo.jpg',     plays: '7.4K',  ka: 'კამეჩის, ანუ ბუფალოს ტყავის ქამრებიც გვაქვს', en: 'We make buffalo leather belts too' },
-    { id: '7695727571283102997', img: 'tt-machines.jpg',    plays: '5.6K',  ka: 'დანადგარები გვემატება — წარმოებას და ხარისხს ვზრდით', en: 'New machines — scaling up quality and production' },
-    { id: '7686069413518314772', img: 'tt-green-belts.jpg', plays: '4.0K',  ka: 'აქცია გრძელდება: ქამრები 25 ლარად', en: 'The promo continues: belts for 25₾' },
-    { id: '7687287654886509844', img: 'tt-croc-belts.jpg',  plays: '3.7K',  ka: 'ფერების არჩევანი გაიზრდება — ფასი ისევ 25 ლარია', en: 'More colours coming — still 25₾' },
-    { id: '7685821869181799700', img: 'tt-croc-hide.jpg',   plays: '3.7K',  ka: 'სიახლეები ყოველთვის გვაქვს', en: 'There’s always something new' },
-    { id: '7678701377735888135', img: 'tt-colors.jpg',      plays: '2.3K',  ka: 'რა დროს გაჩერებაა — ახალი ფერები', en: 'No time to stop — new colours' },
-    { id: '7681170978835025160', img: 'tt-nardi.jpg',       plays: '1.8K',  ka: 'ნარდების მარაგი შეივსო', en: 'Nardi sets back in stock' }
+    { id: '7701282693010476308', img: 'tt-wallets.jpg',     plays: '21.3K', ka: 'საფულეების ახალი პარტია ჩვენს მაღაზიაში', en: 'A fresh batch of wallets in our shop', ru: 'Новая партия кошельков в нашем магазине' },
+    { id: '7679486873919769863', img: 'tt-buffalo.jpg',     plays: '7.4K',  ka: 'კამეჩის, ანუ ბუფალოს ტყავის ქამრებიც გვაქვს', en: 'We make buffalo leather belts too', ru: 'У нас есть и ремни из буйволиной кожи' },
+    { id: '7695727571283102997', img: 'tt-machines.jpg',    plays: '5.6K',  ka: 'დანადგარები გვემატება — წარმოებას და ხარისხს ვზრდით', en: 'New machines — scaling up quality and production', ru: 'Новые станки — растут качество и объём производства' },
+    { id: '7686069413518314772', img: 'tt-green-belts.jpg', plays: '4.0K',  ka: 'აქცია გრძელდება: ქამრები 25 ლარად', en: 'The promo continues: belts for 25₾', ru: 'Акция продолжается: ремни за 25 ₾' },
+    { id: '7687287654886509844', img: 'tt-croc-belts.jpg',  plays: '3.7K',  ka: 'ფერების არჩევანი გაიზრდება — ფასი ისევ 25 ლარია', en: 'More colours coming — still 25₾', ru: 'Цветов станет больше — цена всё та же, 25 ₾' },
+    { id: '7685821869181799700', img: 'tt-croc-hide.jpg',   plays: '3.7K',  ka: 'სიახლეები ყოველთვის გვაქვს', en: 'There’s always something new', ru: 'У нас всегда есть новинки' },
+    { id: '7678701377735888135', img: 'tt-colors.jpg',      plays: '2.3K',  ka: 'რა დროს გაჩერებაა — ახალი ფერები', en: 'No time to stop — new colours', ru: 'Не время останавливаться — новые цвета' },
+    { id: '7681170978835025160', img: 'tt-nardi.jpg',       plays: '1.8K',  ka: 'ნარდების მარაგი შეივსო', en: 'Nardi sets back in stock', ru: 'Нарды снова в наличии' }
   ];
 
   const FAQ = [
     {
-      q: { ka: 'როგორ შევარჩიო ქამრის ზომა?', en: 'How do I choose my belt size?' },
+      q: { ka: 'როგორ შევარჩიო ქამრის ზომა?', en: 'How do I choose my belt size?', ru: 'Как выбрать размер ремня?' },
       a: {
         ka: 'გაზომეთ თქვენი ამჟამინდელი ქამარი ბალთიდან იმ ნახვრეტამდე, რომელსაც ყველაზე ხშირად იყენებთ, ან შარვლის წელის ზომას დაუმატეთ 15 სმ. პროდუქტის გვერდზე ზომის კალკულატორიც გვაქვს.',
-        en: 'Measure your current belt from the buckle to the hole you use most, or add 15 cm to your trouser waist size. There is a size calculator on every belt page.'
+        en: 'Measure your current belt from the buckle to the hole you use most, or add 15 cm to your trouser waist size. There is a size calculator on every belt page.', ru: 'Измерьте ваш нынешний ремень от пряжки до отверстия, которым пользуетесь чаще всего, или прибавьте 15 см к обхвату талии по брюкам. На странице каждого ремня есть калькулятор размера.'
       }
     },
     {
-      q: { ka: 'რამდენ ხანში მივიღებ შეკვეთას?', en: 'How fast is delivery?' },
+      q: { ka: 'რამდენ ხანში მივიღებ შეკვეთას?', en: 'How fast is delivery?', ru: 'Как быстро доставка?' },
       a: {
         ka: 'თბილისში — მეორე დღეს (10 ₾) ან კვირის განმავლობაში (6 ₾). რეგიონებში — კვირის განმავლობაში: ქალაქი 8 ₾, სოფელი და დაბა 13 ₾. პერსონალიზებულ ნივთს დამატებით 1–2 დღე სჭირდება. ყოველ ეტაპზე SMS-ით გაცნობებთ.',
-        en: 'Tbilisi: next day (10 ₾) or within a week (6 ₾). Regions, within a week: city 8 ₾, village or township 13 ₾. Personalised items need 1–2 extra days. You get an SMS at every step.'
+        en: 'Tbilisi: next day (10 ₾) or within a week (6 ₾). Regions, within a week: city 8 ₾, village or township 13 ₾. Personalised items need 1–2 extra days. You get an SMS at every step.', ru: 'Тбилиси: на следующий день (10 ₾) или в течение недели (6 ₾). Регионы, в течение недели: город 8 ₾, село или посёлок 13 ₾. Персонализированным изделиям нужно на 1–2 дня больше. На каждом этапе вы получите SMS.'
       }
     },
     {
-      q: { ka: 'შესაძლებელია სახელის ან ლოგოს ქარგვა?', en: 'Can you add a name or logo?' },
+      q: { ka: 'შესაძლებელია სახელის ან ლოგოს ქარგვა?', en: 'Can you add a name or logo?', ru: 'Можно ли вышить имя или логотип?' },
       a: {
         ka: 'დიახ! ნებისმიერ ნივთზე შეგვიძლია ინიციალების, სახელის, თარიღის ან კომპანიის ლოგოს ქარგვა/გრავირება. სცადეთ ჩვენი პერსონალიზაციის სტუდია.',
-        en: 'Yes! We can add initials, a name, a date or your company logo to any item. Try our personalisation studio.'
+        en: 'Yes! We can add initials, a name, a date or your company logo to any item. Try our personalisation studio.', ru: 'Да! На любом изделии можем вышить или выгравировать инициалы, имя, дату или логотип компании. Попробуйте нашу студию персонализации.'
       }
     },
     {
-      q: { ka: 'აგზავნით საზღვარგარეთ?', en: 'Do you ship abroad?' },
+      q: { ka: 'აგზავნით საზღვარგარეთ?', en: 'Do you ship abroad?', ru: 'Доставляете ли вы за границу?' },
       a: {
         ka: 'ჩვენი ნაწარმი უკვე საზღვრებს გასცდა. საერთაშორისო მიწოდებისთვის მოგვწერეთ და ინდივიდუალურად შევათანხმებთ.',
-        en: 'Our products have already travelled beyond Georgia. Message us and we’ll arrange international shipping individually.'
+        en: 'Our products have already travelled beyond Georgia. Message us and we’ll arrange international shipping individually.', ru: 'Наши изделия уже путешествуют за пределы Грузии. Напишите нам — договоримся о международной доставке индивидуально.'
       }
     },
     {
-      q: { ka: 'შემიძლია ნივთის დაბრუნება?', en: 'Can I return an item?' },
+      q: { ka: 'შემიძლია ნივთის დაბრუნება?', en: 'Can I return an item?', ru: 'Можно ли вернуть изделие?' },
       a: {
         ka: 'გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა შესაძლებელია მიღებიდან 14 დღის განმავლობაში.',
-        en: 'Unused, non-personalised items can be returned or exchanged within 14 days of delivery.'
+        en: 'Unused, non-personalised items can be returned or exchanged within 14 days of delivery.', ru: 'Неиспользованные изделия без персонализации можно вернуть или обменять в течение 14 дней с момента получения.'
       }
     }
   ];
 
   const I18N = {
+    ru: RU,
     ka: {
       nav_home: 'მთავარი', nav_shop: 'მაღაზია', nav_personalize: 'პერსონალიზაცია', nav_corporate: 'კომპანიებისთვის', nav_about: 'ჩვენ შესახებ',
       announce: ['ქამრები 25 ₾ — აქცია გრძელდება', 'ზომები 110–150 სმ', 'სახელის ქარგვა ნებისმიერ ნივთზე', 'თბილისში მიწოდება მეორე დღეს', 'მხოლოდ ქართული წარმოება 🇬🇪'],
@@ -576,6 +579,7 @@ const TRIADA = (() => {
       my_orders_device: 'შენახულია ამ მოწყობილობაზე', my_orders_forget: 'სიის წაშლა',
       my_orders_forget_confirm: 'წავშალოთ შეკვეთების სია ამ მოწყობილობიდან? თავად შეკვეთები არ გაუქმდება.',
       my_orders_saved: 'შეკვეთა შეინახა „ჩემ შეკვეთებში“ — სტატუსს ნებისმიერ დროს ნახავთ.',
+      cm: 'სმ',
       ai_open: 'ჰკითხეთ AI ასისტენტს', ai_title: 'ტრიადას ასისტენტი', ai_sub: 'AI · პასუხობს წამებში',
       ai_hint: 'გაქვთ კითხვა? ჰკითხეთ AI-ს',
       ai_hello: 'გამარჯობა! მე ტრიადას AI ასისტენტი ვარ. დაგეხმარებით ნივთის, ზომის ან საჩუქრის შერჩევაში, გეტყვით მიწოდებისა და გადახდის შესახებ ან შეკვეთის სტატუსს შეგიმოწმებთ.',
@@ -838,6 +842,7 @@ const TRIADA = (() => {
       my_orders_device: 'Saved on this device', my_orders_forget: 'Remove list',
       my_orders_forget_confirm: 'Remove the order list from this device? The orders themselves stay as they are.',
       my_orders_saved: 'Saved under “My orders” — check its status any time.',
+      cm: 'cm',
       ai_open: 'Ask the AI assistant', ai_title: 'Triada assistant', ai_sub: 'AI · answers in seconds',
       ai_hint: 'Questions? Ask our AI',
       ai_hello: 'Hi! I’m Triada’s AI assistant. I can help you choose an item, a size or a gift, explain delivery and payment, or check on your order.',

@@ -144,7 +144,12 @@ class ProductSerializer(serializers.ModelSerializer):
 
     @staticmethod
     def _pair(obj, field):
-        return {'ka': getattr(obj, f'{field}_ka'), 'en': getattr(obj, f'{field}_en')}
+        """{ka, en, ru}; Russian only when it's filled in (the site shows English otherwise)."""
+        out = {'ka': getattr(obj, f'{field}_ka'), 'en': getattr(obj, f'{field}_en')}
+        ru = getattr(obj, f'{field}_ru', None)
+        if ru:
+            out['ru'] = ru
+        return out
 
     def get_name(self, obj):
         return self._pair(obj, 'name')
@@ -223,7 +228,7 @@ class OrderCreateSerializer(serializers.Serializer):
     paymentMethod = serializers.ChoiceField(choices=Order.Payment.choices)
     paymentProvider = serializers.CharField(max_length=10, required=False, allow_blank=True, default='')
     couponCode = serializers.CharField(max_length=30, required=False, allow_blank=True, default='')
-    lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
+    lang = serializers.ChoiceField(choices=['ka', 'en', 'ru'], required=False, default='ka')
     gift = serializers.BooleanField(required=False, default=False)
     giftMessage = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
     # the customer ticked "I accept the Terms and Conditions" — no order without it
@@ -326,7 +331,10 @@ class OrderItemPublicSerializer(serializers.ModelSerializer):
         fields = ['productId', 'productCode', 'name', 'color', 'size', 'engraving', 'font', 'qty', 'unitPrice', 'lineTotal']
 
     def get_name(self, obj):
-        return {'ka': obj.name_ka, 'en': obj.name_en}
+        name = {'ka': obj.name_ka, 'en': obj.name_en}
+        if obj.product_id and obj.product and obj.product.name_ru:
+            name['ru'] = obj.product.name_ru
+        return name
 
 
 class OrderPublicSerializer(serializers.ModelSerializer):
@@ -418,7 +426,7 @@ def looks_like_video(head: bytes) -> bool:
 class ReviewInputSerializer(serializers.Serializer):
     rating = serializers.IntegerField(min_value=1, max_value=5)
     text = serializers.CharField(max_length=1000, required=False, allow_blank=True, default='')
-    lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
+    lang = serializers.ChoiceField(choices=['ka', 'en', 'ru'], required=False, default='ka')
     # optional video of the product (phone video: MP4 / MOV / WebM); shown after the shop approves it
     video = serializers.FileField(required=False, allow_null=True, allow_empty_file=False)
     removeVideo = serializers.BooleanField(required=False, default=False)

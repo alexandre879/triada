@@ -1,4 +1,4 @@
-/* Self-hosted fonts (Latin + Georgian subsets only). Generated from Google Fonts — SIL Open Font License. */
+/* Self-hosted fonts (Latin + Georgian + Cyrillic for Russian). Generated from Google Fonts — SIL Open Font License. */
 /* latin-ext */
 @font-face {
   font-family: 'Cormorant Garamond';
@@ -131,4 +131,31 @@
   font-display: swap;
   src: url(/fonts/triada-mtavruli-serif.woff2) format('woff2');
   unicode-range: U+0589, U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+205A, U+2D00-2D2F, U+2E31;
+}
+/* cyrillic (Russian) */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: italic;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(/fonts/cormorant-garamond-italic-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* cyrillic (Russian) */
+@font-face {
+  font-family: 'Cormorant Garamond';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url(/fonts/cormorant-garamond-normal-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* cyrillic (Russian) */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url(/fonts/inter-normal-cyrillic.woff2) format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
 }

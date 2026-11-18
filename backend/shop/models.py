@@ -29,6 +29,11 @@ class Product(models.Model):
     details_en = models.JSONField('დეტალები (ინგლ.)', default=list, blank=True)
     care_ka = models.TextField('მოვლა (ქართ.)', blank=True)
     care_en = models.TextField('მოვლა (ინგლ.)', blank=True)
+    # Russian (the site's third language); empty fields show the English text instead
+    name_ru = models.CharField('სახელი (რუს.)', max_length=120, blank=True)
+    short_ru = models.TextField('მოკლე აღწერა (რუს.)', blank=True)
+    details_ru = models.JSONField('დეტალები (რუს.)', default=list, blank=True)
+    care_ru = models.TextField('მოვლა (რუს.)', blank=True)
     price = models.DecimalField('ფასი (₾)', max_digits=9, decimal_places=2, validators=[MinValueValidator(0)])
     colors = models.JSONField('ფერები', default=list, help_text='ხელმისაწვდომი: ' + ', '.join(C.COLOR_KEYS))
     has_sizes = models.BooleanField('აქვს ზომები (ქამარი)', default=False)
@@ -78,7 +83,7 @@ class Product(models.Model):
             errors['colors'] = 'მიუთითეთ სია ამ ფერებიდან: ' + ', '.join(C.COLOR_KEYS)
         if not isinstance(self.badges, list) or any(b not in C.BADGES for b in self.badges):
             errors['badges'] = 'დასაშვებია: ' + ', '.join(C.BADGES)
-        for field in ('details_ka', 'details_en'):
+        for field in ('details_ka', 'details_en', 'details_ru'):
             value = getattr(self, field)
             if not isinstance(value, list) or any(not isinstance(v, str) for v in value):
                 errors[field] = 'უნდა იყოს ტექსტების სია, მაგ. ["…", "…"]'

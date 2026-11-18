@@ -94,8 +94,8 @@ class MapPinTests(TestCase):
 
     def test_catalog_carries_colours_and_categories_for_the_app(self):
         config = self.api.get('/api/catalog/').json()['config']
-        self.assertEqual(config['colors']['cognac'], {'ka': 'კონიაკისფერი', 'en': 'Cognac', 'hex': '#8c4b22'})
-        self.assertEqual(config['categories'][0], {'id': 'belts', 'ka': 'ქამრები', 'en': 'Belts'})
+        self.assertEqual(config['colors']['cognac'], {'ka': 'კონიაკისფერი', 'en': 'Cognac', 'ru': 'Коньячный', 'hex': '#8c4b22'})
+        self.assertEqual(config['categories'][0], {'id': 'belts', 'ka': 'ქამრები', 'en': 'Belts', 'ru': 'Ремни'})
 
     def test_map_settings_reach_the_storefront(self):
         config = self.api.get('/api/catalog/').json()['config']['map']

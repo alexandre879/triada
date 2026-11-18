@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ORDER_STATUSES } from '../data.js';
 import { api } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
-import { useLang } from '../lib/i18n.jsx';
+import { localeOf, useLang } from '../lib/i18n.jsx';
 import { forgetSaved, mergeOrders, refreshSaved, savedOrders } from '../lib/myorders.js';
 import { money } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
@@ -14,7 +14,7 @@ export function OrderRow({ o }) {
   const p = first && byId(first.productId);
   const count = (o.items || []).reduce((n, i) => n + i.qty, 0);
   let date = '';
-  try { date = new Intl.DateTimeFormat(lang === 'ka' ? 'ka-GE' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(o.createdAt)); } catch { /* keep empty */ }
+  try { date = new Intl.DateTimeFormat(localeOf(lang), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(o.createdAt)); } catch { /* keep empty */ }
   const status = ORDER_STATUSES[o.status];
   return (
     <li>

@@ -3,61 +3,73 @@
     "black": {
       "ka": "შავი",
       "en": "Black",
+      "ru": "Чёрный",
       "hex": "#1f1b19"
     },
     "espresso": {
       "ka": "მუქი ყავისფერი",
       "en": "Espresso",
+      "ru": "Эспрессо",
       "hex": "#3d2519"
     },
     "cognac": {
       "ka": "კონიაკისფერი",
       "en": "Cognac",
+      "ru": "Коньячный",
       "hex": "#8c4b22"
     },
     "tan": {
       "ka": "ღია ყავისფერი",
       "en": "Tan",
+      "ru": "Светло-коричневый",
       "hex": "#b87a40"
     },
     "forest": {
       "ka": "მწვანე",
       "en": "Forest green",
+      "ru": "Зелёный",
       "hex": "#2f4c37"
     },
     "burgundy": {
       "ka": "ბორდო",
       "en": "Burgundy",
+      "ru": "Бордовый",
       "hex": "#6b1f2c"
     },
     "red": {
       "ka": "წითელი",
       "en": "Red",
+      "ru": "Красный",
       "hex": "#a12428"
     },
     "navy": {
       "ka": "მუქი ლურჯი",
       "en": "Navy",
+      "ru": "Тёмно-синий",
       "hex": "#1f2b47"
     },
     "lavender": {
       "ka": "იასამნისფერი",
       "en": "Lavender",
+      "ru": "Лавандовый",
       "hex": "#9a8cc0"
     },
     "walnut": {
       "ka": "კაკალი",
       "en": "Walnut",
+      "ru": "Орех",
       "hex": "#6a4428"
     },
     "oak": {
       "ka": "მუხა",
       "en": "Oak",
+      "ru": "Дуб",
       "hex": "#a8763f"
     },
     "wenge": {
       "ka": "ვენგე",
       "en": "Wenge",
+      "ru": "Венге",
       "hex": "#3b2a20"
     }
   },
@@ -65,32 +77,38 @@
     {
       "id": "belts",
       "ka": "ქამრები",
-      "en": "Belts"
+      "en": "Belts",
+      "ru": "Ремни"
     },
     {
       "id": "wallets",
       "ka": "საფულეები",
-      "en": "Wallets"
+      "en": "Wallets",
+      "ru": "Кошельки"
     },
     {
       "id": "accessories",
       "ka": "აქსესუარები",
-      "en": "Accessories"
+      "en": "Accessories",
+      "ru": "Аксессуары"
     },
     {
       "id": "nardi",
       "ka": "ნარდი",
-      "en": "Nardi"
+      "en": "Nardi",
+      "ru": "Нарды"
     },
     {
       "id": "bags",
       "ka": "ჩანთები",
-      "en": "Bags"
+      "en": "Bags",
+      "ru": "Сумки"
     },
     {
       "id": "sets",
       "ka": "სასაჩუქრე ნაკრები",
-      "en": "Gift sets"
+      "en": "Gift sets",
+      "ru": "Подарочные наборы"
     }
   ],
   "products": [
@@ -119,11 +137,13 @@
       "photo": "tt-green-belts.jpg",
       "name": {
         "ka": "კლასიკური ტყავის ქამარი",
-        "en": "Classic Leather Belt"
+        "en": "Classic Leather Belt",
+        "ru": "Классический кожаный ремень"
       },
       "short": {
         "ka": "ნატურალური ტყავი, მყარი ბალთა და ხელით დამუშავებული კიდეები. ყოველდღიური ქამარი, რომელიც წლობით გაგიძლებს.",
-        "en": "Genuine leather, a solid buckle and hand-finished edges. An everyday belt built to last for years."
+        "en": "Genuine leather, a solid buckle and hand-finished edges. An everyday belt built to last for years.",
+        "ru": "Натуральная кожа, прочная пряжка и края, обработанные вручную. Ремень на каждый день, который прослужит годами."
       },
       "details": {
         "ka": [
@@ -139,11 +159,19 @@
           "Sizes: 110–150 cm",
           "Metal buckle",
           "Made in Georgia"
+        ],
+        "ru": [
+          "100% натуральная кожа",
+          "Ширина: 3,5 см",
+          "Размеры: 110–150 см",
+          "Металлическая пряжка",
+          "Сделано в Грузии"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -167,11 +195,13 @@
       "photo": "tt-croc-belts.jpg",
       "name": {
         "ka": "ქამარი კროკოდილის ტექსტურით",
-        "en": "Croc-Embossed Belt"
+        "en": "Croc-Embossed Belt",
+        "ru": "Ремень с тиснением под крокодила"
       },
       "short": {
         "ka": "ტყავი კროკოდილის ტექსტურის რელიეფით — გამორჩეული დეტალი კლასიკური სტილისთვის.",
-        "en": "Leather with a crocodile-texture emboss — a standout detail for a classic look."
+        "en": "Leather with a crocodile-texture emboss — a standout detail for a classic look.",
+        "ru": "Кожа с рельефом под крокодила — яркая деталь классического образа."
       },
       "details": {
         "ka": [
@@ -185,11 +215,18 @@
           "Width: 3.5 cm",
           "Sizes: 110–150 cm",
           "Metal buckle"
+        ],
+        "ru": [
+          "Натуральная кожа с тиснением",
+          "Ширина: 3,5 см",
+          "Размеры: 110–150 см",
+          "Металлическая пряжка"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -212,11 +249,13 @@
       "photo": "tt-buffalo.jpg",
       "name": {
         "ka": "კამეჩის ტყავის ქამარი",
-        "en": "Buffalo Leather Belt"
+        "en": "Buffalo Leather Belt",
+        "ru": "Ремень из буйволиной кожи"
       },
       "short": {
         "ka": "სქელი და მკვრივი კამეჩის ტყავი — ძლიერი ხასიათის ქამარი, რომელიც დროთა განმავლობაში სულ უფრო ლამაზდება.",
-        "en": "Thick, dense buffalo leather — a belt with real character that only gets better with age."
+        "en": "Thick, dense buffalo leather — a belt with real character that only gets better with age.",
+        "ru": "Толстая плотная буйволиная кожа — ремень с характером, который с годами становится только лучше."
       },
       "details": {
         "ka": [
@@ -230,11 +269,18 @@
           "Width: 4 cm",
           "Sizes: 110–150 cm",
           "Antique-finish buckle"
+        ],
+        "ru": [
+          "Натуральная буйволиная кожа",
+          "Ширина: 4 см",
+          "Размеры: 110–150 см",
+          "Пряжка под старину"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -260,11 +306,13 @@
       "photo": "tt-wallets.jpg",
       "name": {
         "ka": "კლასიკური საფულე",
-        "en": "Classic Bifold Wallet"
+        "en": "Classic Bifold Wallet",
+        "ru": "Классический кошелёк"
       },
       "short": {
         "ka": "კომპაქტური, ორად მოკეცილი საფულე ბარათების ოთხი უჯრით და კუპიურების განყოფილებით.",
-        "en": "A compact bifold with four card slots and a full-length note pocket."
+        "en": "A compact bifold with four card slots and a full-length note pocket.",
+        "ru": "Компактный кошелёк-книжка с четырьмя отделениями для карт и отделением для купюр."
       },
       "details": {
         "ka": [
@@ -278,11 +326,18 @@
           "4 card slots + note pocket",
           "Size: 11 × 9 cm",
           "Hand-stitched"
+        ],
+        "ru": [
+          "Натуральная кожа",
+          "4 отделения для карт + отделение для купюр",
+          "Размер: 11 × 9 см",
+          "Ручная прошивка"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -304,11 +359,13 @@
       "photo": "tt-wallets.jpg",
       "name": {
         "ka": "საფულე კროკოს ტექსტურით",
-        "en": "Croc-Textured Wallet"
+        "en": "Croc-Textured Wallet",
+        "ru": "Кошелёк с текстурой крокодила"
       },
       "short": {
         "ka": "ჩვენი ყველაზე ნანახი TikTok-ის სიახლე — კლასიკური საფულე კროკოდილის ტექსტურის ტყავისგან.",
-        "en": "Our most-watched TikTok drop — the classic bifold in crocodile-textured leather."
+        "en": "Our most-watched TikTok drop — the classic bifold in crocodile-textured leather.",
+        "ru": "Самая популярная новинка нашего TikTok — классический кошелёк из кожи с текстурой крокодила."
       },
       "details": {
         "ka": [
@@ -320,11 +377,17 @@
           "Genuine embossed leather",
           "4 card slots + note pocket",
           "Size: 11 × 9 cm"
+        ],
+        "ru": [
+          "Натуральная кожа с тиснением",
+          "4 отделения для карт + отделение для купюр",
+          "Размер: 11 × 9 см"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -346,11 +409,13 @@
       "photo": "tt-colors.jpg",
       "name": {
         "ka": "გრძელი საფულე ღილით",
-        "en": "Long Snap Wallet"
+        "en": "Long Snap Wallet",
+        "ru": "Длинный кошелёк на кнопке"
       },
       "short": {
         "ka": "ფართო საფულე ღილიანი ჩამკეტით — ადგილი ბარათებისთვის, კუპიურებისთვის და ხურდისთვის.",
-        "en": "A roomy long wallet with a snap closure — space for cards, notes and coins."
+        "en": "A roomy long wallet with a snap closure — space for cards, notes and coins.",
+        "ru": "Вместительный длинный кошелёк на кнопке — место для карт, купюр и мелочи."
       },
       "details": {
         "ka": [
@@ -364,11 +429,18 @@
           "8 card slots, coin pocket",
           "Size: 19 × 10 cm",
           "Metal snap"
+        ],
+        "ru": [
+          "Натуральная кожа",
+          "8 отделений для карт, карман для мелочи",
+          "Размер: 19 × 10 см",
+          "Металлическая кнопка"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -392,11 +464,13 @@
       "photo": "tt-colors.jpg",
       "name": {
         "ka": "ბარათის ქეისი",
-        "en": "Card Holder"
+        "en": "Card Holder",
+        "ru": "Картхолдер"
       },
       "short": {
         "ka": "მსუბუქი და თხელი — 4–6 ბარათი და მოკეცილი კუპიურა ჯიბეში თითქმის შეუმჩნევლად.",
-        "en": "Slim and light — 4–6 cards and a folded note, barely noticeable in your pocket."
+        "en": "Slim and light — 4–6 cards and a folded note, barely noticeable in your pocket.",
+        "ru": "Тонкий и лёгкий — 4–6 карт и сложенная купюра, почти незаметный в кармане."
       },
       "details": {
         "ka": [
@@ -408,11 +482,17 @@
           "Genuine leather",
           "3 pockets",
           "Size: 10 × 7 cm"
+        ],
+        "ru": [
+          "Натуральная кожа",
+          "3 кармана",
+          "Размер: 10 × 7 см"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -435,11 +515,13 @@
       "photo": "tt-colors.jpg",
       "name": {
         "ka": "პასპორტის ყდა",
-        "en": "Passport Cover"
+        "en": "Passport Cover",
+        "ru": "Обложка для паспорта"
       },
       "short": {
         "ka": "დაიცავით პასპორტი სტილით — იდეალური საჩუქარი მოგზაურისთვის, სახელის ქარგვით.",
-        "en": "Protect your passport in style — the perfect traveller’s gift, with your name on it."
+        "en": "Protect your passport in style — the perfect traveller’s gift, with your name on it.",
+        "ru": "Защитите паспорт со вкусом — идеальный подарок путешественнику, с вашим именем."
       },
       "details": {
         "ka": [
@@ -451,11 +533,17 @@
           "Genuine leather",
           "2 inner card slots",
           "Size: 14 × 10 cm"
+        ],
+        "ru": [
+          "Натуральная кожа",
+          "2 отделения для карт внутри",
+          "Размер: 14 × 10 см"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -480,11 +568,13 @@
       "photo": "tt-croc-hide.jpg",
       "name": {
         "ka": "ტყავის ბრელოკი",
-        "en": "Leather Key Fob"
+        "en": "Leather Key Fob",
+        "ru": "Кожаный брелок"
       },
       "short": {
         "ka": "პატარა საჩუქარი დიდი ყურადღებით — ტყავის ბრელოკი ინიციალებით.",
-        "en": "A small gift with big thought — a leather key fob with your initials."
+        "en": "A small gift with big thought — a leather key fob with your initials.",
+        "ru": "Маленький подарок с большим вниманием — кожаный брелок с вашими инициалами."
       },
       "details": {
         "ka": [
@@ -496,11 +586,17 @@
           "Genuine leather",
           "Metal key ring",
           "Length: 10 cm"
+        ],
+        "ru": [
+          "Натуральная кожа",
+          "Металлическое кольцо",
+          "Длина: 10 см"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -521,11 +617,13 @@
       "photo": "tt-wallets.jpg",
       "name": {
         "ka": "მხარზე გადასაკიდი ჩანთა",
-        "en": "Leather Crossbody Bag"
+        "en": "Leather Crossbody Bag",
+        "ru": "Кожаная сумка через плечо"
       },
       "short": {
         "ka": "კომპაქტური ჩანთა რეგულირებადი სახელურით — ტელეფონი, საფულე და გასაღებები ერთ ადგილას.",
-        "en": "A compact bag with an adjustable strap — phone, wallet and keys in one place."
+        "en": "A compact bag with an adjustable strap — phone, wallet and keys in one place.",
+        "ru": "Компактная сумка с регулируемым ремнём — телефон, кошелёк и ключи в одном месте."
       },
       "details": {
         "ka": [
@@ -539,11 +637,18 @@
           "Adjustable strap",
           "Size: 22 × 16 × 6 cm",
           "Magnetic closure"
+        ],
+        "ru": [
+          "Натуральная кожа",
+          "Регулируемый ремень",
+          "Размер: 22 × 16 × 6 см",
+          "Магнитная застёжка"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     },
     {
@@ -565,11 +670,13 @@
       "photo": "tt-nardi.jpg",
       "name": {
         "ka": "ნარდი „ბორჯღალი“",
-        "en": "Borjgali Nardi Set"
+        "en": "Borjgali Nardi Set",
+        "ru": "Нарды «Борджгали»"
       },
       "short": {
         "ka": "ხის ნარდი ბორჯღალის ორნამენტით და ტყავის ჩანთით. საჩუქარი, რომელიც თაობიდან თაობას გადაეცემა.",
-        "en": "A wooden backgammon set with a Borjgali ornament and a leather carry case. A gift passed down through generations."
+        "en": "A wooden backgammon set with a Borjgali ornament and a leather carry case. A gift passed down through generations.",
+        "ru": "Деревянные нарды с орнаментом борджгали и кожаным чехлом. Подарок, который передают из поколения в поколение."
       },
       "details": {
         "ka": [
@@ -583,11 +690,18 @@
           "Includes checkers and dice",
           "Leather carry case",
           "Size: 50 × 25 cm (closed)"
+        ],
+        "ru": [
+          "Натуральное дерево, гравировка орнамента",
+          "В комплекте шашки и кости",
+          "Кожаный чехол",
+          "Размер: 50 × 25 см (в сложенном виде)"
         ]
       },
       "care": {
         "ka": "მოერიდეთ პირდაპირ მზეს და ტენიან გარემოს. გაწმინდეთ მშრალი ქსოვილით.",
-        "en": "Avoid direct sun and humidity. Wipe with a dry cloth."
+        "en": "Avoid direct sun and humidity. Wipe with a dry cloth.",
+        "ru": "Берегите от прямого солнца и влаги. Протирайте сухой тканью."
       }
     },
     {
@@ -610,11 +724,13 @@
       "photo": "tt-nardi.jpg",
       "name": {
         "ka": "ნარდი პერსონალური გრავირებით",
-        "en": "Custom-Engraved Nardi"
+        "en": "Custom-Engraved Nardi",
+        "ru": "Нарды с персональной гравировкой"
       },
       "short": {
         "ka": "თქვენი სახელი, გვარი ან ლოგო ნარდის ზედაპირზე — გრავირება ფასში შედის.",
-        "en": "Your name, family name or logo engraved on the lid — engraving is included in the price."
+        "en": "Your name, family name or logo engraved on the lid — engraving is included in the price.",
+        "ru": "Ваше имя, фамилия или логотип на крышке нард — гравировка входит в цену."
       },
       "details": {
         "ka": [
@@ -628,11 +744,18 @@
           "Personal engraving included",
           "Leather carry case",
           "Made to order in 3–5 days"
+        ],
+        "ru": [
+          "Натуральное дерево",
+          "Персональная гравировка входит в цену",
+          "Кожаный чехол",
+          "Изготовление за 3–5 дней"
         ]
       },
       "care": {
         "ka": "მოერიდეთ პირდაპირ მზეს და ტენიან გარემოს. გაწმინდეთ მშრალი ქსოვილით.",
-        "en": "Avoid direct sun and humidity. Wipe with a dry cloth."
+        "en": "Avoid direct sun and humidity. Wipe with a dry cloth.",
+        "ru": "Берегите от прямого солнца и влаги. Протирайте сухой тканью."
       }
     },
     {
@@ -655,11 +778,13 @@
       "photo": "tt-colors.jpg",
       "name": {
         "ka": "სასაჩუქრე ნაკრები",
-        "en": "Gift Set"
+        "en": "Gift Set",
+        "ru": "Подарочный набор"
       },
       "short": {
         "ka": "საფულე + ბარათის ქეისი + ბრელოკი ერთ ფერში, სასაჩუქრე შეფუთვით. ცალ-ცალკე ყიდვაზე იაფია.",
-        "en": "Wallet + card holder + key fob in one colour, gift-boxed. Cheaper than buying them separately."
+        "en": "Wallet + card holder + key fob in one colour, gift-boxed. Cheaper than buying them separately.",
+        "ru": "Кошелёк + картхолдер + брелок в одном цвете, в подарочной коробке. Дешевле, чем по отдельности."
       },
       "details": {
         "ka": [
@@ -673,11 +798,18 @@
           "Card holder",
           "Leather key fob",
           "Gift box"
+        ],
+        "ru": [
+          "Классический кошелёк",
+          "Картхолдер",
+          "Кожаный брелок",
+          "Подарочная коробка"
         ]
       },
       "care": {
         "ka": "შეინახეთ მშრალ ადგილას. დაბინძურების შემთხვევაში გაწმინდეთ მშრალი რბილი ქსოვილით. 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი — ტყავი დროთა განმავლობაში უფრო ლამაზ ელფერს იძენს.",
-        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time."
+        "en": "Keep dry. Wipe with a soft dry cloth. Condition with leather cream every 2–3 months — the leather develops a richer patina over time.",
+        "ru": "Храните в сухом месте. Протирайте мягкой сухой тканью. Раз в 2–3 месяца обрабатывайте кремом для кожи — со временем кожа приобретает благородную патину."
       }
     }
   ]

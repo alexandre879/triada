@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { I18N } from '../data.js';
 
 const LangContext = createContext(null);
@@ -25,13 +25,43 @@ function readLang() {
   }
 }
 
+const OUT_MS = 170;   // the old language fades out…
+const IN_MS = 520;    // …then the new one fades in (styles.css: .lang-out / .lang-in)
+
 export function LangProvider({ children }) {
-  const [lang, setLang] = useState(readLang);
+  const [lang, setLangNow] = useState(readLang);
+  const [targetLang, setTargetLang] = useState(lang); // the switcher moves at once; the page follows after the fade-out
+  const timers = useRef([]);
 
   useEffect(() => {
     document.documentElement.lang = lang;
     try { localStorage.setItem('triada_lang', lang); } catch { /* storage unavailable */ }
   }, [lang]);
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+
+  /** Change language with a short cross-fade (instant when the visitor prefers reduced motion). */
+  const setLang = useCallback(next => {
+    if (!I18N[next]) return;
+    const root = document.documentElement;
+    timers.current.forEach(clearTimeout);
+    timers.current = [];
+    setTargetLang(next);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      root.classList.remove('lang-out', 'lang-in');
+      setLangNow(next);
+      return;
+    }
+    root.classList.remove('lang-in');
+    root.classList.add('lang-out');
+    timers.current.push(setTimeout(() => {
+      setLangNow(next);
+      root.classList.remove('lang-out');
+      void root.offsetWidth; // restart the fade-in animation
+      root.classList.add('lang-in');
+      timers.current.push(setTimeout(() => root.classList.remove('lang-in'), IN_MS));
+    }, OUT_MS));
+  }, []);
 
   // t('key', ...args) — strings or functions from data.js (Russian: i18n-ru.js)
   const t = useCallback((key, ...args) => {
@@ -54,7 +84,7 @@ export function LangProvider({ children }) {
     return o.ka ?? '';
   }, [lang]);
 
-  const value = useMemo(() => ({ lang, setLang, t, L, locale: localeOf(lang) }), [lang, t, L]);
+  const value = useMemo(() => ({ lang, targetLang, setLang, t, L, locale: localeOf(lang) }), [lang, targetLang, setLang, t, L]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

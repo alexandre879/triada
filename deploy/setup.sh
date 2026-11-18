@@ -29,9 +29,9 @@ write_env() {
   say "Shop settings"
   local domain
   while :; do
-    domain=$(ask "Domain (without https://)" "triadasell.shop")
+    domain=$(ask "Domain (without https://)" "triadasell.com")
     [[ $domain =~ ^[a-z0-9.-]+\.[a-z]{2,}$ ]] && break
-    echo "  That doesn't look like a domain, e.g. triadasell.shop"
+    echo "  That doesn't look like a domain, e.g. triadasell.com"
   done
   local sms_provider sms_key="" whatsapp email
   sms_provider=$(ask "SMS provider for sign-in codes: smsoffice / gosms / twilio (empty = set later)" "")

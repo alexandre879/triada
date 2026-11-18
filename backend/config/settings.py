@@ -171,7 +171,7 @@ if S3_BUCKET:
             'region_name': os.environ.get('S3_REGION') or None,
             'access_key': os.environ.get('S3_ACCESS_KEY_ID', ''),
             'secret_key': os.environ.get('S3_SECRET_ACCESS_KEY', ''),
-            'custom_domain': os.environ.get('S3_PUBLIC_DOMAIN') or None,     # e.g. media.triadasell.shop
+            'custom_domain': os.environ.get('S3_PUBLIC_DOMAIN') or None,     # e.g. media.triadasell.com
             'querystring_auth': False,
             'file_overwrite': False,
             'object_parameters': {'CacheControl': 'public, max-age=31536000, immutable'},

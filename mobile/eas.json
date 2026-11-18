@@ -3,11 +3,11 @@
   "build": {
     "apk": {
       "android": { "buildType": "apk" },
-      "env": { "EXPO_PUBLIC_API_URL": "https://triadasell.shop" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://triadasell.com" }
     },
     "production": {
       "autoIncrement": true,
-      "env": { "EXPO_PUBLIC_API_URL": "https://triadasell.shop" }
+      "env": { "EXPO_PUBLIC_API_URL": "https://triadasell.com" }
     }
   },
   "submit": { "production": {} }

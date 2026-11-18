@@ -14,7 +14,7 @@ const TRIADA = (() => {
     tiktokHandle: '@triada25',
     whatsapp: '',              // TODO e.g. '995555123456' (no +, no spaces). Empty = WhatsApp share sheet
     phone: '',                 // TODO e.g. '+995 555 12 34 56'
-    email: '',                 // TODO e.g. 'info@triadasell.shop'
+    email: '',                 // TODO e.g. 'info@triadasell.com'
     address: { ka: 'თბილისი, საქართველო', en: 'Tbilisi, Georgia', ru: 'Тбилиси, Грузия' }, // TODO exact workshop address
     hours: { ka: 'ორშ–შაბ 10:00–19:00', en: 'Mon–Sat 10:00–19:00', ru: 'Пн–Сб 10:00–19:00' },   // TODO
     legalName: '',             // TODO registered business name, shown on the Terms page

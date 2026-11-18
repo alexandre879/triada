@@ -9,7 +9,7 @@ backup → restore) before release.
 | You need | Notes |
 |---|---|
 | A server | Any Ubuntu 22.04 / 24.04 VPS with 2 GB RAM (Hetzner, DigitalOcean, a Georgian host…). You get an IP address and SSH access. |
-| A domain | e.g. `triadasell.shop`. At your domain registrar create two **A records** pointing to the server's IP: `@` (the domain itself) and `www`. |
+| A domain | e.g. `triadasell.com`. At your domain registrar create two **A records** pointing to the server's IP: `@` (the domain itself) and `www`. |
 | SMS provider | For the sign-in codes. smsoffice.ge or gosms.ge are cheapest for Georgian numbers; Twilio also works. Register the sender name `TRIADA`. Without it the setup turns on guest checkout until you add SMS. |
 | Telegram bot (optional) | A message for every new order: create a bot with @BotFather, put its token and your chat ID in `.env.production`. |
 | Bank credentials (later) | Card payments switch on by themselves once `BOG_*` / `TBC_*` are filled in (README → card payments). |
@@ -76,12 +76,12 @@ The salon's Caddy forwards the shop's domain. This block is in `/root/salon/depl
 **also add it to the salon project's own copy of that file**, or the next salon redeploy removes it:
 
 ```caddyfile
-# ---- Triada shop (triadasell.shop): runs in /root/triada, see its DEPLOY.md ----
-www.triadasell.shop {
-	redir https://triadasell.shop{uri} permanent
+# ---- Triada shop: triadasell.com (main address) — runs in /root/triada, see its DEPLOY.md ----
+www.triadasell.com {
+	redir https://triadasell.com{uri} permanent
 }
 
-triadasell.shop {
+triadasell.com {
 	@compress not path /api/assistant/*
 	encode @compress zstd gzip
 	request_body {
@@ -89,6 +89,17 @@ triadasell.shop {
 	}
 	header -Server
 	reverse_proxy 172.17.0.1:8100
+}
+
+# the shop's first address: forwards every page to triadasell.com
+# (only smsoffice.ge delivery reports are still answered here — their callback URL was set with .shop)
+triadasell.shop, www.triadasell.shop {
+	handle /api/sms/* {
+		reverse_proxy 172.17.0.1:8100
+	}
+	handle {
+		redir https://triadasell.com{uri} permanent
+	}
 }
 ```
 
@@ -110,7 +121,8 @@ A container restart also picks up the current file, but takes all salon sites of
 SSH_OPTS="-i ~/.ssh/digitalocean_ed25519" bash deploy/ship.sh root@104.248.240.165
 ```
 
-DNS for `triadasell.shop` is in DigitalOcean (Networking → Domains): A records `@` and `www` → 104.248.240.165.
+DNS for `triadasell.com` (main) and `triadasell.shop` (forwards to .com) is in DigitalOcean (Networking → Domains):
+A records `@` and `www` → 104.248.240.165 for both. `.env.production` lists both in `DJANGO_ALLOWED_HOSTS`.
 
 ## SMS (smsoffice.ge)
 
@@ -122,7 +134,8 @@ DNS for `triadasell.shop` is in DigitalOcean (Networking → Domains): A records
    bash deploy/set-env.sh SMSOFFICE_KEY
    ```
 3. Delivery reports: in smsoffice.ge set the callback URL to
-   `https://triadasell.shop/api/sms/smsoffice/<SMS_CALLBACK_TOKEN>/` (the token is in `.env.production`).
+   `https://triadasell.com/api/sms/smsoffice/<SMS_CALLBACK_TOKEN>/` (the token is in `.env.production`; the older
+   `https://triadasell.shop/…` address keeps working too).
    Each order's SMS then shows ✅ received / ❌ not received in the admin (order page → SMS, and **SMS შეტყობინებები**).
 
 The dashboard shows the SMS balance (red below `SMS_LOW_BALANCE`) and failed SMS; if the balance runs out or the key

@@ -43,7 +43,7 @@ jobs:
       - name: Production settings check
         working-directory: backend
         env:
-          DJANGO_ALLOWED_HOSTS: triadasell.shop
+          DJANGO_ALLOWED_HOSTS: triadasell.com
           DJANGO_HSTS_SECONDS: "31536000"
           DJANGO_SECURE_SSL_REDIRECT: "1"
         # a real-length random key, as production must have (the check rejects short ones)
@@ -82,7 +82,7 @@ jobs:
       - name: Android + iOS bundles compile
         run: npx expo export --platform android --platform ios --output-dir /tmp/expo-export
         env:
-          EXPO_PUBLIC_API_URL: https://triadasell.shop
+          EXPO_PUBLIC_API_URL: https://triadasell.com
 
   docker:
     runs-on: ubuntu-latest

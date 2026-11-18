@@ -206,7 +206,6 @@ REST_FRAMEWORK = {
     'EXCEPTION_HANDLER': 'shop.exceptions.api_exception_handler',
     'DEFAULT_THROTTLE_RATES': {
         'orders': os.environ.get('THROTTLE_ORDERS', '20/hour'),
-        'inquiries': os.environ.get('THROTTLE_INQUIRIES', '10/hour'),
         'lookup': os.environ.get('THROTTLE_LOOKUP', '120/hour'),
         'quote': os.environ.get('THROTTLE_QUOTE', '600/hour'),
         # per IP; generous because many Georgian mobile users share carrier IPs — per-number limits are in ACCOUNTS
@@ -408,8 +407,6 @@ UNFOLD = {
                      'badge': 'shop.dashboard.reviews_badge'},
                     {'title': 'პროდუქტები', 'icon': 'inventory_2', 'link': reverse_lazy('admin:shop_product_changelist')},
                     {'title': 'პრომო კოდები', 'icon': 'sell', 'link': reverse_lazy('admin:shop_coupon_changelist')},
-                    {'title': 'კორპორატიული მოთხოვნები', 'icon': 'apartment', 'link': reverse_lazy('admin:shop_inquiry_changelist'),
-                     'badge': 'shop.dashboard.new_inquiries_badge'},
                     {'title': 'SMS შეტყობინებები', 'icon': 'sms', 'link': reverse_lazy('admin:shop_smsmessage_changelist'),
                      'badge': 'shop.dashboard.failed_sms_badge'},
                 ],

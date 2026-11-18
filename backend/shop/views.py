@@ -23,7 +23,7 @@ from . import notify, payments, sms
 from .auth import IsCustomer, current_customer
 from .models import Coupon, OnlinePayment, Order, OrderEvent, OrderItem, Product
 from . import constants as C
-from .serializers import (InquirySerializer, OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
+from .serializers import (OrderCreateSerializer, OrderPublicSerializer, ProductSerializer,
                           QuoteSerializer, normalize_phone, with_ratings)
 
 SHOP = settings.SHOP
@@ -276,19 +276,9 @@ def test_bank(request, payment_uuid):
     return HttpResponse(TEST_BANK_PAGE.replace('{number}', escape(payment.order.number)).replace('{amount}', str(payment.amount)))
 
 
-class InquiryCreateView(generics.CreateAPIView):
-    serializer_class = InquirySerializer
-    throttle_classes = [ScopedRateThrottle]
-    throttle_scope = 'inquiries'
-
-    def perform_create(self, serializer):
-        inquiry = serializer.save()
-        transaction.on_commit(lambda: notify.send_async(notify.inquiry_message(inquiry)))
-
-
 # ---------------------------------------------------------------- SEO
 
-STATIC_PAGES = ['/', '/shop', '/personalize', '/corporate', '/about', '/help', '/app', '/terms', '/privacy']
+STATIC_PAGES = ['/', '/shop', '/personalize', '/about', '/help', '/app', '/terms', '/privacy']
 
 
 def sitemap(request):
@@ -367,7 +357,6 @@ PAGE_META = {
     '/': ('', 'ხელნაკეთი ქართული ტყავის ქამრები, საფულეები, ჩანთები და ნარდი. სახელის ქარგვა, კორპორატიული საჩუქრები.'),
     '/shop': ('მაღაზია', 'ქართული ტყავის ნაწარმი — ქამრები 25 ₾-დან, საფულეები, ნარდი და სასაჩუქრე ნაკრებები.'),
     '/personalize': ('პერსონალიზაციის სტუდია', 'შექმენი საკუთარი ნივთი — სახელი, ინიციალები ან ლოგო ნებისმიერ ტყავის ნივთზე.'),
-    '/corporate': ('კორპორატიული საჩუქრები', 'ქამრები, საფულეები და ნარდი თქვენი კომპანიის ლოგოთი. ფასდაკლება რაოდენობის მიხედვით.'),
     '/about': ('ჩვენ შესახებ', 'ტრიადა — ქართული ტყავის სახელოსნო. შევიძინოთ მხოლოდ ქართული, არაფერი ქართულის გარდა!'),
     '/help': ('დახმარება', 'მიწოდება, გადახდა, დაბრუნება, ქამრის ზომა და ტყავის მოვლა.'),
     '/terms': ('წესები და პირობები', 'ტრიადას ონლაინ მაღაზიის წესები და პირობები.'),

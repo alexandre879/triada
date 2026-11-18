@@ -57,11 +57,3 @@ def paid_message(payment) -> str:
     order = payment.order
     return (f'✅ <b>გადახდილია {order.number}</b> — {payment.amount} ₾\n'
             f'💳 {NAMES.get(payment.provider, {}).get("ka", payment.provider)} · 👤 {escape(order.customer_name)} · 📞 {order.phone}')
-
-
-def inquiry_message(q) -> str:
-    parts = [f'🏢 <b>კორპორატიული მოთხოვნა</b>', f'{escape(q.company)} — {escape(q.contact_person)}', f'📞 {q.phone}']
-    for icon, value in (('✉️', q.email), ('🎯', q.interest), ('📦', q.quantity), ('📝', q.message)):
-        if value:
-            parts.append(f'{icon} {escape(value)}')
-    return '\n'.join(parts)

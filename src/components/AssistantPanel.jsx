@@ -11,7 +11,7 @@ const PHONE = '(max-width: 599px)';
 const isPhone = () => matchMedia(PHONE).matches;
 
 /* ---- the assistant's replies: plain text with **bold**, "- " lists and links. Built as React elements, never as HTML. ---- */
-const INLINE = /(\*\*[^*\n]+\*\*|https?:\/\/[^\s<>()]*[^\s<>().,!?;:'"»“”]|\/(?:product|shop|order|help|account|personalize|corporate|wishlist)(?:\/[\w-]+)?(?![\w/]))/g;
+const INLINE = /(\*\*[^*\n]+\*\*|https?:\/\/[^\s<>()]*[^\s<>().,!?;:'"»“”]|\/(?:product|shop|order|help|account|personalize|wishlist)(?:\/[\w-]+)?(?![\w/]))/g;
 
 function prettyUrl(url) {
   const u = url.replace(/^https?:\/\/(www\.)?/, '');

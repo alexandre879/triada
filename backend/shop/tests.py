@@ -14,7 +14,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .models import Coupon, Inquiry, Order, Product
+from .models import Coupon, Order, Product
 
 CUSTOMER = {'firstName': 'ნიკა', 'lastName': 'ბერიძე', 'phone': '555 12 34 56', 'city': 'თბილისი', 'address': 'ჭავჭავაძის 1'}
 
@@ -136,14 +136,12 @@ class ShopAPITests(TestCase):
         events = self.api.get(f'/api/orders/{number}/', {'phone': '555123456'}).json()['order']['events']
         self.assertEqual([e['status'] for e in events], ['new', 'confirmed', 'shipped'])
 
-    # ---------------------------------------------------------------- corporate
-    def test_inquiries(self):
-        ok = self.api.post('/api/inquiries/', {'company': 'შპს მაგალითი', 'contactPerson': 'გიორგი', 'phone': '577112233',
-                                               'quantity': '50', 'message': 'ლოგოიანი საფულეები'}, format='json')
-        self.assertEqual(ok.status_code, 201, ok.content)
-        self.assertEqual(Inquiry.objects.get().phone, '+995577112233')
-        bad = self.api.post('/api/inquiries/', {}, format='json').json()
-        self.assertEqual(bad['fields'], {'company': 'required', 'contactPerson': 'required', 'phone': 'required'})
+    # ---------------------------------------------------------------- corporate page (removed)
+    def test_corporate_page_and_form_are_gone(self):
+        self.assertEqual(self.api.post('/api/inquiries/', {'company': 'x'}, format='json').status_code, 404)
+        old_link = self.client.get('/corporate')
+        self.assertEqual((old_link.status_code, old_link['Location']), (301, '/'))       # old links land on the home page
+        self.assertNotIn('/corporate', self.client.get('/sitemap.xml').content.decode())
 
 
 class CouponAndQuoteTests(TestCase):

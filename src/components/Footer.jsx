@@ -67,7 +67,6 @@ export default function Footer({ minimal = false }) {
             <li><a href="/help#returns">{t('footer_returns')}</a></li>
             <li><a href="/help#size">{t('footer_size')}</a></li>
             <li><a href="/help#faq">{t('footer_faq')}</a></li>
-            <li><a href="/corporate">{t('nav_corporate')}</a></li>
             <li><a href="/about">{t('nav_about')}</a></li>
           </ul>
         </Group>

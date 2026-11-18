@@ -9,7 +9,7 @@ from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
 
 from . import constants as C
-from .models import Coupon, Customer, Inquiry, Order, OrderItem, Product, Review
+from .models import Coupon, Customer, Order, OrderItem, Product, Review
 
 SHOP = settings.SHOP
 CENT = Decimal('0.01')
@@ -469,21 +469,3 @@ class AccountSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({'location': err('invalid')})
             data['location_lat'], data['location_lng'] = point
         return data
-
-
-# ---------------------------------------------------------------- corporate
-
-class InquirySerializer(serializers.ModelSerializer):
-    contactPerson = serializers.CharField(source='contact_person', max_length=80)
-    phone = PhoneField()
-
-    class Meta:
-        model = Inquiry
-        fields = ['id', 'company', 'contactPerson', 'phone', 'email', 'interest', 'quantity', 'message']
-        read_only_fields = ['id']
-        extra_kwargs = {
-            'email': {'required': False, 'allow_blank': True},
-            'interest': {'required': False, 'allow_blank': True},
-            'quantity': {'required': False, 'allow_blank': True},
-            'message': {'required': False, 'allow_blank': True, 'max_length': 1000},
-        }

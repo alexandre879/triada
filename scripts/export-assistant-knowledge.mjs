@@ -1,11 +1,11 @@
-// Exports the shop's help texts (FAQ, delivery, returns, care, size guide, corporate, about) from src/data.js
+// Exports the shop's help texts (FAQ, delivery, returns, care, size guide, about) from src/data.js
 // to backend/shop/assistant/knowledge.md for the AI assistant. Prices, fees, products and which payment
 // methods are on come live from the database/settings at request time — not from this file.
 //   node scripts/export-assistant-knowledge.mjs      (run again after editing those texts)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { CORP_TIERS, FAQ, I18N } from '../src/data.js';
+import { FAQ, I18N } from '../src/data.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const out = path.join(root, 'backend/shop/assistant/knowledge.md');
@@ -27,8 +27,6 @@ function section(lang) {
     list([t.sg_text]),
     `## ${t.help_care}`,
     list(t.help_care_text),
-    `## ${t.corp_title.replace(/<[^>]+>/g, '')}`,
-    list([t.corp_sub, ...t.corp_steps, ...CORP_TIERS.map(x => `${x.qty}: −${x.disc}`), t.corp_wholesale]),
     `## ${t.about_title.replace(/<[^>]+>/g, '')}`,
     list([t.about_lead, ...t.about_blocks]),
     `## ${t.help_contact}`,

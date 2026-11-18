@@ -26,7 +26,6 @@ urlpatterns = [
     path('payments/<str:provider>/callback/', views.PaymentCallbackView.as_view(), name='payment-callback'),
     path('payments/test/<uuid:payment_uuid>/', views.test_bank, name='test-bank'),
     path('sms/smsoffice/<str:token>/', csrf_exempt(views.sms_report), name='sms-report'),
-    path('inquiries/', views.InquiryCreateView.as_view(), name='inquiry-create'),
     path('auth/code/', account_views.RequestCodeView.as_view(), name='auth-code'),
     path('auth/verify/', account_views.VerifyCodeView.as_view(), name='auth-verify'),
     path('auth/logout/', account_views.LogoutView.as_view(), name='auth-logout'),

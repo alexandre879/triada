@@ -44,17 +44,6 @@
 - 2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი.
 - ნატურალურ ტყავს დროთა განმავლობაში ლამაზი პატინა უჩნდება — ეს მისი ხასიათია.
 
-## კორპორატიული საჩუქრები თქვენი ლოგოთი
-
-- ქამრები, საფულეები, ბარათის ქეისები და ნარდი თქვენი კომპანიის ლოგოს ქარგვით ან გრავირებით. პარტნიორებისთვის, თანამშრომლებისთვის და ღონისძიებებისთვის.
-- გამოგვიგზავნეთ ლოგო: მოგვწერეთ რაოდენობა, ნივთები და ვადა.
-- მოვამზადებთ ნიმუშს: შეთანხმებამდე ნახავთ ნიმუშს თქვენი ლოგოთი.
-- ვაწარმოებთ და მოგაწვდით: საკუთარ სახელოსნოში, დათქმულ ვადაში.
-- 10–49: −10%
-- 50–99: −15%
-- 100+: −20%
-- საბითუმო გაყიდვები მალე! დაგვიტოვეთ კონტაქტი და პირველი შეიტყობთ.
-
 ## ტრიადა — ქართული ტყავის სახელოსნო
 
 - ჩვენ ვქმნით ტყავის ნაწარმს საქართველოში — ტყავის შერჩევიდან ბოლო ნაკერამდე. ჩვენი დევიზი მარტივია: შევიძინოთ მხოლოდ ქართული, არაფერი ქართულის გარდა!
@@ -109,17 +98,6 @@ Unused, non-personalised items can be returned or exchanged within 14 days of de
 - Wipe with a soft dry cloth when needed.
 - Condition with leather cream every 2–3 months.
 - Genuine leather develops a beautiful patina over time — that’s its character.
-
-## Corporate gifts with your logo
-
-- Belts, wallets, card holders and nardi with your company logo, embroidered or engraved. For partners, teams and events.
-- Send us your logo: Tell us the items, quantity and deadline.
-- We make a sample: You see a sample with your logo before you commit.
-- We produce & deliver: In our own workshop, on the agreed date.
-- 10–49: −10%
-- 50–99: −15%
-- 100+: −20%
-- Wholesale is coming soon! Leave your details and be the first to know.
 
 ## Triad — a Georgian leather workshop
 

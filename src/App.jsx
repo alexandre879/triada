@@ -38,7 +38,6 @@ else if (/^\/shop(\/|$)/.test(location.pathname)) pages.shop();
 const ShopPage = lazyPage(pages.shop);
 const ProductPage = lazyPage(pages.product);
 const Studio = lazyPage(() => import('./pages/Studio.jsx'));
-const CorporatePage = lazyPage(() => import('./pages/Corporate.jsx'));
 const About = lazyPage(() => import('./pages/About.jsx'));
 const Help = lazyPage(() => import('./pages/Help.jsx'));
 const Legal = lazyPage(() => import('./pages/Legal.jsx'));
@@ -107,7 +106,6 @@ const ROUTES = [
   [/^\/shop(?:\/([\w-]+))?$/, m => <ShopPage key={m[1] || 'all'} cat={m[1]} />],
   [/^\/product\/([\w-]+)$/, m => <ProductPage id={m[1]} />],
   [/^\/personalize$/, () => <Studio />],
-  [/^\/corporate$/, () => <CorporatePage />],
   [/^\/about$/, () => <About />],
   [/^\/help$/, () => <Help />],
   [/^\/terms$/, () => <Legal key="terms" doc="terms" />],

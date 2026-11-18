@@ -14,7 +14,6 @@ import { useAccount } from '../lib/account.jsx';
 const NAV = [
   ['/shop', 'nav_shop'],
   ['/personalize', 'nav_personalize'],
-  ['/corporate', 'nav_corporate'],
   ['/about', 'nav_about']
 ];
 

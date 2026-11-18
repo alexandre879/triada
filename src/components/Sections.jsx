@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { COLORS, CONFIG, CORP_TIERS, FAQ, TIKTOK } from '../data.js';
+import { COLORS, CONFIG, FAQ, TIKTOK } from '../data.js';
 import { useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
 import Icon from './Icon.jsx';
@@ -103,31 +103,6 @@ export function Pillars() {
               <p>{p.d}</p>
             </article>
           ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/** Home page teaser for the corporate page. */
-export function CorporateBand() {
-  const { t } = useLang();
-  return (
-    <section className="corp-hero" id="corporate">
-      <div className="wrap corp-hero-grid">
-        <div data-reveal>
-          <p className="eyebrow light">{t('corp_eyebrow')}</p>
-          <h2 className="corp-title">{t('corp_title')}</h2>
-          <p className="lead">{t('corp_sub')}</p>
-          <div className="tiers mini">
-            {CORP_TIERS.map(x => <div key={x.qty} className="tier"><b>−{x.disc}</b><span>{x.qty} {t('tier_pcs')}</span></div>)}
-          </div>
-          <a className="btn btn-light btn-lg" href="/corporate">{t('learn_more')} <Icon name="arrow" /></a>
-        </div>
-        <div className="corp-art" data-reveal>
-          <ProductArt className="ca-1" type="wallet" color="black" text="LOGO" font="block" />
-          <ProductArt className="ca-2" type="cardholder" color="navy" text="LOGO" font="block" />
-          <ProductArt className="ca-3" type="nardiCustom" color="wenge" text="YOUR BRAND" font="block" />
         </div>
       </div>
     </section>

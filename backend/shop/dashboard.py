@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import Customer, Inquiry, Order, OrderItem, Review
+from .models import Customer, Order, OrderItem, Review
 
 MONTHS_KA = ['იან', 'თებ', 'მარ', 'აპრ', 'მაი', 'ივნ', 'ივლ', 'აგვ', 'სექ', 'ოქტ', 'ნოე', 'დეკ']
 WEEKDAYS_KA = ['ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი', 'შაბათი', 'კვირა']
@@ -35,11 +35,6 @@ def failed_sms_badge(request):
     from .models import SmsMessage
     since = timezone.now() - timedelta(days=7)
     n = SmsMessage.objects.filter(created_at__gte=since, status__in=['failed', 'undelivered']).count()
-    return n or None
-
-
-def new_inquiries_badge(request):
-    n = Inquiry.objects.filter(status=Inquiry.Status.NEW).count()
     return n or None
 
 
@@ -109,7 +104,6 @@ def dashboard_callback(request, context):
     aov = (Decimal(rev30) / n30) if n30 else 0
     today_qs = paid.filter(created_at__date=today)
     new_orders = orders.filter(status=Order.Status.NEW).count()
-    new_inquiries = Inquiry.objects.filter(status=Inquiry.Status.NEW).count()
     orders_url = reverse('admin:shop_order_changelist')
 
     change = _change(rev30, rev_prev)
@@ -125,9 +119,6 @@ def dashboard_callback(request, context):
         _reviews_kpi(),
         _customers_kpi(now),
         _sms_kpi(now),
-        {'icon': 'apartment', 'label': 'კორპორატიული მოთხოვნა', 'value': new_inquiries,
-         'note': 'ახალი' if new_inquiries else 'ახალი არ არის', 'tone': 'hot' if new_inquiries else '',
-         'href': reverse('admin:shop_inquiry_changelist') + '?status__exact=new'},
     ]
 
     # revenue per day, last 14 days (Tbilisi time)

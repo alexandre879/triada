@@ -10,8 +10,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 TARGET=${1:?usage: bash deploy/ship.sh root@SERVER-IP [folder on the server]}
 DIR=${2:-triada}
+# keep-alive: a dropped connection ends with an error after ~2 minutes instead of hanging forever
 # shellcheck disable=SC2086
-remote() { ssh ${SSH_OPTS:-} "$TARGET" "$@"; }
+remote() { ssh -o ServerAliveInterval=15 -o ServerAliveCountMax=8 ${SSH_OPTS:-} "$TARGET" "$@"; }
 
 if [ -n "$(git status --porcelain)" ]; then
   echo "Note: uncommitted changes are not sent — only the last commit."

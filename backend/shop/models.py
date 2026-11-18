@@ -190,11 +190,10 @@ class CustomerToken(models.Model):
 
 class Order(models.Model):
     class Status(models.TextChoices):
-        NEW = 'new', 'ახალი'
-        CONFIRMED = 'confirmed', 'დადასტურებული'
-        IN_PRODUCTION = 'in_production', 'მზადდება'
-        SHIPPED = 'shipped', 'გზაშია'
-        DELIVERED = 'delivered', 'მიწოდებულია'
+        # three steps: შეკვეთა მიღებულია → დადასტურებულია → გამოგზავნილია (+ cancelled)
+        NEW = 'new', 'მიღებულია'
+        CONFIRMED = 'confirmed', 'დადასტურებულია'
+        SHIPPED = 'shipped', 'გამოგზავნილია'
         CANCELLED = 'cancelled', 'გაუქმებული'
 
     class Shipping(models.TextChoices):

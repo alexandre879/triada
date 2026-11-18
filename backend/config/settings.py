@@ -328,8 +328,8 @@ if not DEBUG:
 SMS = {
     'PROVIDER': os.environ.get('SMS_PROVIDER', ''),            # smsoffice | gosms | twilio
     'SENDER': os.environ.get('SMS_SENDER', 'TRIADA'),           # sender name shown on the phone
-    # which moments send the customer an SMS (every step of the order by default)
-    'EVENTS': env_list('SMS_EVENTS', 'created,confirmed,in_production,shipped,delivered,cancelled'),
+    # which moments send the customer an SMS: the three steps (received, confirmed, shipped) and a cancellation
+    'EVENTS': env_list('SMS_EVENTS', 'created,confirmed,shipped,cancelled'),
     'LATIN': env_bool('SMS_LATIN', True),                       # Latin letters: 160 chars per SMS instead of 70
     # smsoffice.ge "urgent": delivered even to numbers that block promotional SMS — the sender name must be
     # registered and active in smsoffice.ge, otherwise every SMS is refused

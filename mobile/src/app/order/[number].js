@@ -11,7 +11,7 @@ import { useLang } from '../../lib/i18n';
 import { productImage, useShop } from '../../lib/shop';
 import { C, money } from '../../lib/theme';
 
-const FLOW = ['new', 'confirmed', 'in_production', 'shipped', 'delivered'];
+const FLOW = ['new', 'confirmed', 'shipped'];  // received → confirmed → shipped
 const PAID = ['paid', 'refunded', 'partially_refunded'];
 
 export default function Order() {

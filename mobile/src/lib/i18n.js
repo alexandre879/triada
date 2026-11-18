@@ -46,18 +46,17 @@ const ka = {
   acc_items: n => `${n} ნივთი`, language: 'ენა', website: 'ვებგვერდი', terms: 'წესები და პირობები', privacy: 'კონფიდენციალურობა',
   order: 'შეკვეთა', order_thanks: 'გმადლობთ! შეკვეთა მიღებულია', order_next: 'მალე დაგიკავშირდებით დასადასტურებლად.',
   order_items: 'ნივთები', order_cancelled: 'შეკვეთა გაუქმებულია',
-  status_new: 'ახალი', status_confirmed: 'დადასტურებული', status_in_production: 'მზადდება', status_shipped: 'გზაშია',
-  status_delivered: 'მიწოდებულია', status_cancelled: 'გაუქმებული',
+  status_new: 'შეკვეთა მიღებულია', status_confirmed: 'შეკვეთა დადასტურებულია', status_shipped: 'შეკვეთა გამოგზავნილია', status_cancelled: 'გაუქმებული',
   pay_status_paid: 'გადახდილია', pay_status_pending: 'ელოდება გადახდას', pay_status_failed: 'გადახდა ვერ შესრულდა', pay_status_unpaid: 'გადასახდელი',
   pay_status_refunded: 'თანხა დაბრუნებულია', pay_status_partially_refunded: 'ნაწილობრივ დაბრუნებული', pay_retry: 'თავიდან გადახდა', pay_checking: 'ვამოწმებთ გადახდას…',
   map_view: 'რუკაზე ნახვა', close: 'დახურვა', retry: 'თავიდან ცდა',
   share: 'გაზიარება', saved: 'რჩეულები', gift_title: 'ეს საჩუქარია', gift_sub: 'ყუთში ფასს არ ჩავდებთ; შეგიძლიათ ბარათიც დაურთოთ', gift_message: 'ბარათის ტექსტი (არასავალდებულო)', gift_ph: 'მაგ. გილოცავ დაბადების დღეს! — ნინო', order_cancel: 'შეკვეთის გაუქმება', order_cancel_confirm: 'ნამდვილად გსურთ შეკვეთის გაუქმება?', order_again: 'ხელახლა შეკვეთა',
-  order_not_cancellable: 'შეკვეთა უკვე მზადდება — გასაუქმებლად დაგვიკავშირდით.',
+  order_not_cancellable: 'შეკვეთა უკვე დადასტურებულია — გასაუქმებლად დაგვიკავშირდით.',
   rev_title: 'შეფასებები', rev_none: 'ჯერ შეფასება არ არის — იყავით პირველი!', rev_count: n => `${n} შეფასება`,
   rev_your_rating: 'თქვენი შეფასება', rev_write: 'შეაფასეთ ნივთი', rev_edit: 'თქვენი შეფასება', rev_text_ph: 'როგორ მოგეწონათ ხარისხი, ფერი, ზომა?',
   rev_need_rating: 'აირჩიეთ ვარსკვლავები', rev_publish: 'გამოქვეყნება', rev_update: 'განახლება', rev_thanks: 'მადლობა შეფასებისთვის!',
   rev_buyer: 'მყიდველი', rev_verified: 'დადასტურებული შენაძენი', rev_bought: c => `ფერი: ${c}`, rev_reply: 'ტრიადას პასუხი',
-  rev_signin_text: 'იყიდეთ ეს ნივთი? შედით და შეაფასეთ.', rev_only_buyers: 'შეფასების დატოვება შეუძლიათ მყიდველებს, როცა ნივთი მიუვათ.'
+  rev_signin_text: 'იყიდეთ ეს ნივთი? შედით და შეაფასეთ.', rev_only_buyers: 'შეფასების დატოვება შეუძლიათ მყიდველებს, როცა შეკვეთა გამოიგზავნება.'
 };
 
 const en = {
@@ -105,18 +104,17 @@ const en = {
   acc_items: n => `${n} item${n === 1 ? '' : 's'}`, language: 'Language', website: 'Website', terms: 'Terms', privacy: 'Privacy',
   order: 'Order', order_thanks: 'Thank you! Your order is in', order_next: 'We’ll be in touch shortly to confirm it.',
   order_items: 'Items', order_cancelled: 'This order was cancelled',
-  status_new: 'New', status_confirmed: 'Confirmed', status_in_production: 'Being made', status_shipped: 'On its way',
-  status_delivered: 'Delivered', status_cancelled: 'Cancelled',
+  status_new: 'Order received', status_confirmed: 'Order confirmed', status_shipped: 'Order shipped', status_cancelled: 'Cancelled',
   pay_status_paid: 'Paid', pay_status_pending: 'Awaiting payment', pay_status_failed: 'Payment failed', pay_status_unpaid: 'Unpaid',
   pay_status_refunded: 'Refunded', pay_status_partially_refunded: 'Partly refunded', pay_retry: 'Pay again', pay_checking: 'Checking the payment…',
   map_view: 'View on map', close: 'Close', retry: 'Try again',
   share: 'Share', saved: 'Saved', gift_title: 'This is a gift', gift_sub: 'We won’t put the price in the box; you can add a card', gift_message: 'Card message (optional)', gift_ph: 'e.g. Happy birthday! — Nino', order_cancel: 'Cancel order', order_cancel_confirm: 'Do you really want to cancel this order?', order_again: 'Order again',
-  order_not_cancellable: 'This order is already being made — please contact us to cancel it.',
+  order_not_cancellable: 'This order is already confirmed — please contact us to cancel it.',
   rev_title: 'Reviews', rev_none: 'No reviews yet — be the first!', rev_count: n => `${n} review${n === 1 ? '' : 's'}`,
   rev_your_rating: 'Your rating', rev_write: 'Review this item', rev_edit: 'Your review', rev_text_ph: 'How do you like the quality, colour, size?',
   rev_need_rating: 'Choose the stars', rev_publish: 'Publish', rev_update: 'Update', rev_thanks: 'Thanks for your review!',
   rev_buyer: 'Customer', rev_verified: 'Verified purchase', rev_bought: c => `Colour: ${c}`, rev_reply: 'Reply from Triada',
-  rev_signin_text: 'Bought this? Sign in to review it.', rev_only_buyers: 'Reviews can be left by customers once their item has been delivered.'
+  rev_signin_text: 'Bought this? Sign in to review it.', rev_only_buyers: 'Reviews can be left by customers once their order has been shipped.'
 };
 
 const STRINGS = { ka, en };

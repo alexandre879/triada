@@ -47,7 +47,7 @@ def _order_summary(o: Order, lang: str) -> dict:
         'payment_method': o.payment_method, 'payment_status': o.payment_status, 'delivery': o.shipping_method,
         'total': f'{o.total} ₾', 'items': [item(i) for i in o.items.all()], 'page': f'/order/{o.number}',
     }
-    if o.status in (Order.Status.SHIPPED, Order.Status.DELIVERED) and (o.courier_name or o.courier_phone or o.tracking_code):
+    if o.status == Order.Status.SHIPPED and (o.courier_name or o.courier_phone or o.tracking_code):
         summary['courier'] = {'name': o.courier_name, 'hotline': o.courier_phone, 'tracking_code': o.tracking_code}
     if not en:
         summary['labels_ka'] = {'status': o.get_status_display(), 'payment': o.get_payment_method_display(),

@@ -14,8 +14,7 @@ from .models import Customer, Inquiry, Order, OrderItem, Review
 MONTHS_KA = ['იან', 'თებ', 'მარ', 'აპრ', 'მაი', 'ივნ', 'ივლ', 'აგვ', 'სექ', 'ოქტ', 'ნოე', 'დეკ']
 WEEKDAYS_KA = ['ორშაბათი', 'სამშაბათი', 'ოთხშაბათი', 'ხუთშაბათი', 'პარასკევი', 'შაბათი', 'კვირა']
 STATUS_LABEL = {
-    'new': 'info', 'confirmed': 'primary', 'in_production': 'warning',
-    'shipped': 'default', 'delivered': 'success', 'cancelled': 'danger',
+    'new': 'info', 'confirmed': 'primary', 'shipped': 'success', 'cancelled': 'danger',
 }
 
 

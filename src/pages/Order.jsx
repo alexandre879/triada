@@ -13,7 +13,7 @@ import { usePageMeta } from '../lib/seo.js';
 import { money, useStore } from '../lib/store.jsx';
 import { LAST_ORDER_KEY } from './Checkout.jsx';
 
-const FLOW = ['new', 'confirmed', 'in_production', 'shipped', 'delivered'];
+const FLOW = ['new', 'confirmed', 'shipped'];  // received → confirmed → shipped
 
 const PAID = ['paid', 'refunded', 'partially_refunded'];
 
@@ -154,7 +154,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
 
       <div className="co-card">
         <StatusSteps order={order} />
-        {!['delivered', 'cancelled'].includes(order.status) && <p className="order-live"><i aria-hidden="true" /> {t('order_live')}</p>}
+        {!['shipped', 'cancelled'].includes(order.status) && <p className="order-live"><i aria-hidden="true" /> {t('order_live')}</p>}
       </div>
 
       {order.courier && (
@@ -305,7 +305,7 @@ export default function OrderPage({ number }) {
   useEffect(() => { if (order) rememberOrder(order); }, [order]);
   // live tracking: while the order is on its way, its status refreshes by itself (every 30 s, only while the tab is visible)
   useEffect(() => {
-    if (!order || ['delivered', 'cancelled'].includes(order.status)) return undefined;
+    if (!order || ['shipped', 'cancelled'].includes(order.status)) return undefined;
     const { number: n, phone } = order;
     let alive = true;
     const refresh = () => {

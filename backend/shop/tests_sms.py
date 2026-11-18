@@ -14,7 +14,7 @@ from .testing import signed_in_client
 
 SMS_ON = {**settings.SMS, 'PROVIDER': 'smsoffice', 'SMSOFFICE_KEY': 'k', 'SENDER': 'TRIADA', 'LATIN': True, 'SYNC': True,
           'URGENT': True, 'CALLBACK_TOKEN': 'secret-tok', 'LOW_BALANCE': 100,
-          'EVENTS': ['created', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled']}
+          'EVENTS': ['created', 'confirmed', 'shipped', 'cancelled']}
 CUSTOMER = {'firstName': 'ნიკა', 'phone': '555123456', 'city': 'თბილისი', 'address': 'ჭავჭავაძის 1'}
 
 
@@ -94,11 +94,11 @@ class SmsOfficeTests(TestCase):
         for event in SMS_ON['EVENTS']:
             text = sms.render(order, event)
             self.assertLessEqual(len(text), 160, (event, text))
-            self.assertIn(f'/order/{order.number}', text) if event != 'delivered' else None
+            self.assertIn(f'/order/{order.number}', text)
         shipped = sms.render(order, 'shipped')
         self.assertIn('+995 32 2 24 24 24', shipped)                 # the hotline always stays
         order.courier_name, order.courier_phone, order.tracking_code = 'DHL', '032 220 00 00', 'A12'
-        self.assertIn('(DHL)', sms.render(order, 'shipped'))         # short details: everything fits
+        self.assertIn('kurieri: DHL', sms.render(order, 'shipped'))  # short details: everything fits
 
     def test_balance_is_read_and_cached(self):
         with mock.patch('shop.sms.requests.get', return_value=Answer(text='1234')) as get:

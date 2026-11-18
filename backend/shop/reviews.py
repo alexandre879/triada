@@ -1,4 +1,4 @@
-"""Product reviews — only from customers who received the product (a delivered order containing it).
+"""Product reviews — only from customers who bought the product (a shipped order containing it).
 A review may carry a video of the product; it appears on the site once the shop approves it in the admin."""
 from django.db.models import Count, Prefetch
 from django.shortcuts import get_object_or_404
@@ -17,8 +17,8 @@ PAGE = 10
 
 
 def delivered_order(customer, product):
-    """The customer's most recent delivered order containing this product (proof of purchase), or None."""
-    return (Order.objects.filter(customer=customer, status=Order.Status.DELIVERED, items__product=product)
+    """The customer's most recent shipped order containing this product (proof of purchase), or None."""
+    return (Order.objects.filter(customer=customer, status=Order.Status.SHIPPED, items__product=product)
             .order_by('-created_at').first())
 
 
@@ -108,7 +108,7 @@ class ReviewableView(APIView):
     def get(self, request):
         reviewed = set(request.user.reviews.values_list('product_id', flat=True))
         seen, items = set(), []
-        lines = (OrderItem.objects.filter(order__customer=request.user, order__status=Order.Status.DELIVERED, product__is_active=True)
+        lines = (OrderItem.objects.filter(order__customer=request.user, order__status=Order.Status.SHIPPED, product__is_active=True)
                  .select_related('order', 'product').order_by('-order__created_at'))
         for line in lines:
             if line.product_id in reviewed or line.product_id in seen:

@@ -356,7 +356,7 @@ class OrderPublicSerializer(serializers.ModelSerializer):
 
     def get_courier(self, obj):
         """Once the order is with the courier: who has it, their hotline and the parcel's tracking link."""
-        if obj.status not in (Order.Status.SHIPPED, Order.Status.DELIVERED) or not (obj.courier_name or obj.courier_phone or obj.tracking_code):
+        if obj.status != Order.Status.SHIPPED or not (obj.courier_name or obj.courier_phone or obj.tracking_code):
             return None
         template = settings.SHOP['COURIER']['TRACKING_URL']
         url = template.replace('{code}', obj.tracking_code) if template and obj.tracking_code else ''

@@ -28,7 +28,7 @@ export const FONT_FILES = {
 export const R = { sm: 12, md: 18, lg: 24, pill: 999 };
 
 export const STATUS_COLORS = {
-  new: '#8fa2ff', confirmed: '#d6b37b', in_production: '#e8a25c', shipped: '#7fc6e0', delivered: '#7cc38a', cancelled: '#f07565'
+  new: '#8fa2ff', confirmed: '#d6b37b', shipped: '#7cc38a', cancelled: '#f07565'
 };
 
 export const money = n => {

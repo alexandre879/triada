@@ -180,8 +180,7 @@ class OrderAdmin(ModelAdmin):
     list_per_page = 50
     inlines = [OrderItemInline, OnlinePaymentInline, OrderEventInline, SmsInline]
     actions = [_status_action(s, i) for s, i in [
-        ('confirmed', 'task_alt'), ('in_production', 'construction'), ('shipped', 'local_shipping'),
-        ('delivered', 'inventory'), ('cancelled', 'cancel'),
+        ('confirmed', 'task_alt'), ('shipped', 'local_shipping'), ('cancelled', 'cancel'),
     ]] + ['print_slips', 'sync_payments', 'refund_payments', 'export_csv']
     readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang',
                        'payment_provider', 'customer', 'map_link', 'terms_accepted_at', 'terms_version']
@@ -191,8 +190,8 @@ class OrderAdmin(ModelAdmin):
         ('შეკვეთა', {'fields': ['number', 'status', 'created_at', 'admin_note']}),
         ('კლიენტი', {'fields': ['customer', 'first_name', 'last_name', 'phone', 'email', 'note', 'is_gift', 'gift_message']}),
         ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'map_link', 'payment_method', 'payment_provider', 'payment_status']}),
-        # filled with the default courier (COURIER_NAME / COURIER_PHONE) when the status becomes "გზაშია"; the customer
-        # sees them on the order page and in the SMS — add the parcel's tracking code before switching to "გზაშია"
+        # filled with the default courier (COURIER_NAME / COURIER_PHONE) when the status becomes "გამოგზავნილია"; the customer
+        # sees them on the order page and in the SMS — add the parcel's tracking code before switching to "გამოგზავნილია"
         ('კურიერი', {'fields': ['courier_name', 'courier_phone', 'tracking_code']}),
         ('თანხა', {'fields': ['subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'updated_at']}),
         ('წესები და პირობები', {'fields': ['terms_accepted_at', 'terms_version']}),

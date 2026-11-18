@@ -27,7 +27,7 @@ class ReviewTests(TestCase):
         self.telegram = patcher.start()
         self.addCleanup(patcher.stop)
 
-    def buy(self, api=None, product='keychain', color='red', status=Order.Status.DELIVERED):
+    def buy(self, api=None, product='keychain', color='red', status=Order.Status.SHIPPED):
         res = (api or self.api).post('/api/orders/', {'customer': CHECKOUT, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                                       'items': [{'id': product, 'color': color}]}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
@@ -42,10 +42,10 @@ class ReviewTests(TestCase):
     def test_only_customers_who_received_the_product_can_review(self):
         self.assertEqual(APIClient().post('/api/products/keychain/reviews/', {'rating': 5}, format='json').status_code, 401)
         self.assertEqual(self.review().json(), {'error': 'not_eligible'})                 # never bought it
-        self.buy(status=Order.Status.SHIPPED)
-        self.assertEqual(self.review().status_code, 403)                                   # not delivered yet
+        self.buy(status=Order.Status.CONFIRMED)
+        self.assertEqual(self.review().status_code, 403)                                   # not shipped yet
         self.buy(product='cardholder', color='navy')
-        self.assertEqual(self.review().status_code, 403)                                   # delivered, but another product
+        self.assertEqual(self.review().status_code, 403)                                   # shipped, but another product
         self.buy()
         res = self.review()
         self.assertEqual(res.status_code, 201)
@@ -99,7 +99,7 @@ class ReviewTests(TestCase):
     def test_products_waiting_for_a_review(self):
         self.buy()
         self.buy(product='cardholder', color='navy')
-        self.buy(product='wallet-bifold', color='black', status=Order.Status.SHIPPED)
+        self.buy(product='wallet-bifold', color='black', status=Order.Status.CONFIRMED)
         waiting = self.api.get('/api/account/reviewable/').json()['items']
         self.assertEqual(sorted(i['productId'] for i in waiting), ['cardholder', 'keychain'])
         self.review()
@@ -132,9 +132,10 @@ class ReviewTests(TestCase):
         self.assertIsNone(reviews_badge(None))  # answered → no longer waiting
 
     @override_settings(PAYMENTS={**settings.PAYMENTS, 'SITE_URL': 'https://triada.ge'}, SMS={**settings.SMS, 'LATIN': True})
-    def test_delivered_sms_invites_a_review(self):
+    def test_shipped_sms_links_to_the_order(self):
         order = self.buy()
-        text = sms.render(order, 'delivered')
-        self.assertIn('triada.ge/account', text)
+        text = sms.render(order, 'shipped')
+        self.assertIn(f'triada.ge/order/{order.number}', text)
+        self.assertIn('gamogzavnilia', text)
         self.assertLessEqual(len(text), 160)
         self.assertTrue(Customer.objects.exists())

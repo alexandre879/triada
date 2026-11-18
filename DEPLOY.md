@@ -136,8 +136,8 @@ or sender name is wrong, a Telegram alert is sent (when Telegram is set up). Eve
 | `ORDERS_REQUIRE_LOGIN=1` | Orders need phone sign-in (verified numbers, no fake orders). `0` = guest checkout, e.g. while SMS isn't set up yet. |
 | `AUTH_DAILY_SMS_LIMIT` | Most sign-in codes sent per day for the whole shop (caps SMS cost if someone abuses the form). |
 | `SHOP_SHIPPING_*` | Delivery prices: Tbilisi next day (`_TBILISI_EXPRESS`, 10) / within a week (`_TBILISI`, 6); regions within a week: city (`_REGIONS`, 8), village (`_VILLAGE`, 13), township (`_TOWNSHIP`, 13). `SHOP_FREE_SHIPPING_FROM` = free delivery from that amount (0 = off). |
-| `COURIER_NAME`, `COURIER_PHONE`, `COURIER_TRACKING_URL` | The courier company. When an order is set to **გზაშია** the customer gets an SMS and sees the courier, its hotline and the parcel's tracking code/link on the order page. Enter each parcel's tracking code on the order (section **კურიერი**) before switching it to გზაშია. |
-| `SMS_EVENTS` | Which steps send the customer an SMS — by default all: `created,confirmed,in_production,shipped,delivered,cancelled`. Needs an SMS provider. |
+| `COURIER_NAME`, `COURIER_PHONE`, `COURIER_TRACKING_URL` | The courier company. When an order is set to **გამოგზავნილია** the customer gets an SMS and sees the courier, its hotline and the parcel's tracking code/link on the order page. Enter each parcel's tracking code on the order (section **კურიერი**) before switching it to გამოგზავნილია. |
+| `SMS_EVENTS` | Which steps send the customer an SMS — by default the three steps and a cancellation: `created,confirmed,shipped,cancelled`. Needs an SMS provider. |
 | `MAX_VIDEO_UPLOAD_MB` | Largest review video (default 28 MB; the web server refuses anything over 30 MB). Videos show on the site only after you approve them (Admin → შეფასებები → filter "ვიდეო"). |
 | `PAYMENT_TEST_MODE` | Must stay `0` on the live site. |
 | `AXES_FAILURE_LIMIT` | Admin login: wrong passwords allowed before that username is locked from that IP for an hour (default 5). Locked yourself out? `docker compose exec web python backend/manage.py axes_reset` |

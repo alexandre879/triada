@@ -131,7 +131,7 @@ class StorefrontHtmlTests(TestCase):
 
 
 SMS_ON = {'PROVIDER': 'smsoffice', 'SENDER': 'TRIADA', 'LATIN': True,
-          'EVENTS': ['created', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled'],
+          'EVENTS': ['created', 'confirmed', 'shipped', 'cancelled'],
           'SMSOFFICE_KEY': 'k', 'GOSMS_KEY': 'g', 'TWILIO_ACCOUNT_SID': 'AC1', 'TWILIO_AUTH_TOKEN': 't', 'SYNC': True}
 
 
@@ -187,17 +187,17 @@ class SmsTests(TestCase):
         sent = []
         courier = {'NAME': 'კურიერი.ჯი', 'PHONE': '032 2 00 00 00', 'TRACKING_URL': 'https://courier.example/t?c={code}'}
         with mock.patch.dict(settings.SHOP, {'COURIER': courier}):
-            for status in ['confirmed', 'in_production', 'shipped', 'delivered']:
+            for status in ['confirmed', 'shipped']:
                 if status == 'shipped':
                     order.tracking_code = 'CG123456'
                 with self.captureOnCommitCallbacks(execute=True):
                     order.status = status
                     order.save()
                 sent.append(self.post.call_args.kwargs['data']['content'])
-        self.assertEqual(len(sent), 4)
-        self.assertIn('mzaddeba', sent[1])
-        shipped = sent[2]
-        self.assertIn('gadaetsa kuriers (kurieri.ji)', shipped)
+        self.assertEqual(len(sent), 2)                       # with "received" at checkout: three SMS per order
+        self.assertIn('dadasturebulia', sent[0])
+        shipped = sent[1]
+        self.assertIn('gamogzavnilia', shipped)                # courier name dropped: the hotline is more useful in 160 chars
         self.assertIn('CG123456', shipped)
         self.assertIn('kurieris tskheli khazi: 032 2 00 00 00', shipped)
         self.assertLessEqual(len(shipped), 160)              # one SMS

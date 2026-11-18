@@ -554,13 +554,13 @@ const TRIADA = (() => {
       co_secure_footer: 'დაცული შეკვეთა — თქვენი მონაცემები მხოლოდ მიწოდებისთვის გამოიყენება', co_items: n => `${n} ნივთი`,
       gift_title: 'ეს საჩუქარია', gift_sub: 'ყუთში ფასს არ ჩავდებთ; შეგიძლიათ ბარათიც დაურთოთ', gift_message: 'ბარათის ტექსტი (არასავალდებულო)', gift_ph: 'მაგ. გილოცავ დაბადების დღეს! — ნინო',
       order_cancel: 'შეკვეთის გაუქმება', order_cancel_confirm: 'ნამდვილად გსურთ შეკვეთის გაუქმება?', order_again: 'ხელახლა შეკვეთა',
-      order_not_cancellable: 'შეკვეთა უკვე მზადდება — გასაუქმებლად დაგვიკავშირდით.',
+      order_not_cancellable: 'შეკვეთა უკვე დადასტურებულია — გასაუქმებლად დაგვიკავშირდით.',
       rev_title: 'შეფასებები', rev_none: 'ჯერ შეფასება არ არის — იყავით პირველი!', rev_count: n => `${n} შეფასება`, rev_stars: n => `${n} ვარსკვლავი`,
       rev_your_rating: 'თქვენი შეფასება', rev_write: 'შეაფასეთ ნივთი', rev_edit: 'თქვენი შეფასება', rev_text: 'კომენტარი (არასავალდებულო)',
       rev_text_ph: 'როგორ მოგეწონათ ხარისხი, ფერი, ზომა?', rev_need_rating: 'აირჩიეთ ვარსკვლავები', rev_publish: 'გამოქვეყნება', rev_update: 'განახლება',
       rev_delete: 'წაშლა', rev_thanks: 'მადლობა შეფასებისთვის!', rev_buyer: 'მყიდველი', rev_verified: 'დადასტურებული შენაძენი',
       rev_bought: c => `ფერი: ${c}`, rev_reply: 'ტრიადას პასუხი', rev_more: 'მეტი შეფასება',
-      rev_signin_text: 'იყიდეთ ეს ნივთი? შედით და შეაფასეთ.', rev_only_buyers: 'შეფასების დატოვება შეუძლიათ მყიდველებს, როცა ნივთი მიუვათ.',
+      rev_signin_text: 'იყიდეთ ეს ნივთი? შედით და შეაფასეთ.', rev_only_buyers: 'შეფასების დატოვება შეუძლიათ მყიდველებს, როცა შეკვეთა გამოიგზავნება.',
       acc_to_review: 'შეაფასეთ შენაძენი', acc_to_review_sub: 'თქვენი აზრი სხვა მყიდველებს დაეხმარება.', acc_review_btn: 'შეფასება',
       map_title: 'მონიშნე რუკაზე', map_sub: 'არასავალდებულოა, მაგრამ კურიერი ზუსტად მოგაგნებთ.',
       map_hint: 'გადაადგილე რუკა, რომ ნიშანი შენს კართან აღმოჩნდეს', map_pinned: 'მდებარეობა მონიშნულია', map_locate: 'ჩემი მდებარეობა',
@@ -816,13 +816,13 @@ const TRIADA = (() => {
       co_secure_footer: 'Secure checkout — your details are used only for delivery', co_items: n => `${n} item${n === 1 ? '' : 's'}`,
       gift_title: 'This is a gift', gift_sub: 'We won’t put the price in the box; you can add a card', gift_message: 'Card message (optional)', gift_ph: 'e.g. Happy birthday! — Nino',
       order_cancel: 'Cancel order', order_cancel_confirm: 'Do you really want to cancel this order?', order_again: 'Order again',
-      order_not_cancellable: 'This order is already being made — please contact us to cancel it.',
+      order_not_cancellable: 'This order is already confirmed — please contact us to cancel it.',
       rev_title: 'Reviews', rev_none: 'No reviews yet — be the first!', rev_count: n => `${n} review${n === 1 ? '' : 's'}`, rev_stars: n => `${n} star${n === 1 ? '' : 's'}`,
       rev_your_rating: 'Your rating', rev_write: 'Review this item', rev_edit: 'Your review', rev_text: 'Comment (optional)',
       rev_text_ph: 'How do you like the quality, colour, size?', rev_need_rating: 'Choose the stars', rev_publish: 'Publish', rev_update: 'Update',
       rev_delete: 'Delete', rev_thanks: 'Thanks for your review!', rev_buyer: 'Customer', rev_verified: 'Verified purchase',
       rev_bought: c => `Colour: ${c}`, rev_reply: 'Reply from Triada', rev_more: 'More reviews',
-      rev_signin_text: 'Bought this? Sign in to review it.', rev_only_buyers: 'Reviews can be left by customers once their item has been delivered.',
+      rev_signin_text: 'Bought this? Sign in to review it.', rev_only_buyers: 'Reviews can be left by customers once their order has been shipped.',
       acc_to_review: 'Rate your purchases', acc_to_review_sub: 'Your opinion helps other customers.', acc_review_btn: 'Review',
       map_title: 'Pin it on the map', map_sub: 'Optional — it helps the courier find your door.',
       map_hint: 'Move the map so the pin sits on your door', map_pinned: 'Location pinned', map_locate: 'Use my location',
@@ -856,12 +856,11 @@ const TRIADA = (() => {
 
   // Order lifecycle — the server only accepts these keys
   const ORDER_STATUSES = {
-    new:           { ka: 'ახალი',            en: 'New',            color: '#2c48dc' },
-    confirmed:     { ka: 'დადასტურებული',    en: 'Confirmed',      color: '#8c4b22' },
-    in_production: { ka: 'მზადდება',         en: 'In production',  color: '#b8862f' },
-    shipped:       { ka: 'გზაშია',           en: 'Shipped',        color: '#6b4fb3' },
-    delivered:     { ka: 'მიწოდებულია',      en: 'Delivered',      color: '#2f7a3c' },
-    cancelled:     { ka: 'გაუქმებული',       en: 'Cancelled',      color: '#b42318' }
+    // the three steps of an order (+ cancelled)
+    new:       { ka: 'შეკვეთა მიღებულია',      en: 'Order received',  ru: 'Заказ получен',     color: '#2c48dc' },
+    confirmed: { ka: 'შეკვეთა დადასტურებულია', en: 'Order confirmed', ru: 'Заказ подтверждён', color: '#8c4b22' },
+    shipped:   { ka: 'შეკვეთა გამოგზავნილია',  en: 'Order shipped',   ru: 'Заказ отправлен',   color: '#2f7a3c' },
+    cancelled: { ka: 'გაუქმებული',             en: 'Cancelled',       ru: 'Отменён',           color: '#b42318' }
   };
   const PAYMENT_METHODS = ['cod', 'transfer'];          // 'card' is added once a bank gateway is connected
   // delivery options, grouped as the customer sees them at checkout

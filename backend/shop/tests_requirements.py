@@ -114,7 +114,7 @@ class ReviewVideoTests(Base):
         override.enable()
         self.addCleanup(override.disable)
         order = Order.objects.get(number=self.order().json()['order']['number'])
-        order.status = Order.Status.DELIVERED
+        order.status = Order.Status.SHIPPED
         order.save()
 
     def post(self, video=None, **extra):

@@ -217,7 +217,7 @@ class AssistantTests(TestCase):
         for private in ('ჭავჭავაძის', 'ბერიძე', '555000001'):                 # no address/name/phone go to the model
             self.assertNotIn(private, dumped)
         ka, _ = run_tool('get_my_orders', {}, customer, 'ka')
-        self.assertEqual(ka['orders'][0]['labels_ka']['status'], 'ახალი')
+        self.assertEqual(ka['orders'][0]['labels_ka']['status'], 'მიღებულია')
         self.assertEqual(run_tool('get_my_orders', {}, None)[0]['error'], 'not_signed_in')
 
     def test_order_lookup_needs_the_matching_phone(self):

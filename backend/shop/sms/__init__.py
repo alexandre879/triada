@@ -1,6 +1,6 @@
 """
-Customer SMS: sign-in codes, and every step of an order — received, confirmed, being made, handed to the courier
-(courier name, tracking code and the courier's hotline), delivered, cancelled.
+Customer SMS: sign-in codes, and the three steps of an order — received, confirmed, shipped (with the courier's name,
+tracking code and hotline) — plus cancelled.
 
 Off until SMS_PROVIDER is set. Providers: smsoffice (smsoffice.ge), gosms (gosms.ge), twilio.
 Georgian text is sent in Latin letters by default (SMS_LATIN), and every order SMS is fitted into one 160-character
@@ -47,24 +47,20 @@ SYMBOLS = {'₾': 'GEL', '„': '"', '“': '"', '”': '"', '—': '-', '–': 
 TEMPLATES = {
     'ka': {
         'created': 'ტრიადა: შეკვეთა {number} მიღებულია ({total} ₾). სტატუსს ნახავთ აქ: {link}',
-        'confirmed': 'ტრიადა: შეკვეთა {number} დადასტურდა. {link}',
-        'in_production': 'ტრიადა: შეკვეთა {number} მზადდება სახელოსნოში. {link}',
-        'shipped': 'ტრიადა: შეკვეთა {number} გადაეცა კურიერს{courier}.{tracking}{hotline} {link}',
+        'confirmed': 'ტრიადა: შეკვეთა {number} დადასტურებულია. {link}',
+        'shipped': 'ტრიადა: შეკვეთა {number} გამოგზავნილია{courier}.{tracking}{hotline} {link}',
         'shipped_pickup': 'ტრიადა: შეკვეთა {number} მზადაა — შეგიძლიათ წაიღოთ სახელოსნოდან. {link}',
-        'delivered': 'ტრიადა: შეკვეთა {number} მიწოდებულია. გმადლობთ! შეაფასეთ: {account}',
         'cancelled': 'ტრიადა: შეკვეთა {number} გაუქმდა. {link}',
-        '_courier': ' ({name})', '_tracking': ' გზავნილის კოდი: {code}.', '_hotline': ' კურიერის ცხელი ხაზი: {phone}.',
+        '_courier': ' — კურიერი: {name}', '_tracking': ' გზავნილის კოდი: {code}.', '_hotline': ' კურიერის ცხელი ხაზი: {phone}.',
         '_hotline_short': ' კურიერი: {phone}.',
     },
     'en': {
         'created': 'Triada: order {number} received ({total} GEL). Live status: {link}',
-        'confirmed': 'Triada: order {number} is confirmed. {link}',
-        'in_production': 'Triada: order {number} is being made in our workshop. {link}',
-        'shipped': 'Triada: order {number} was handed to the courier{courier}.{tracking}{hotline} {link}',
+        'confirmed': 'Triada: order {number} confirmed. {link}',
+        'shipped': 'Triada: order {number} shipped{courier}.{tracking}{hotline} {link}',
         'shipped_pickup': 'Triada: order {number} is ready to pick up from the workshop. {link}',
-        'delivered': 'Triada: order {number} was delivered. Thank you! Rate it: {account}',
         'cancelled': 'Triada: order {number} was cancelled. {link}',
-        '_courier': ' ({name})', '_tracking': ' Tracking code: {code}.', '_hotline': ' Courier hotline: {phone}.',
+        '_courier': ' with {name}', '_tracking': ' Tracking code: {code}.', '_hotline': ' Courier hotline: {phone}.',
         '_hotline_short': ' Courier: {phone}.',
     },
 }

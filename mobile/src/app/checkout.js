@@ -7,13 +7,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Icon from '../components/Icon';
 import { Alert, Button, Caps, Card, Field, H, Price, T } from '../components/ui';
 import { ApiError, api } from '../lib/api';
+import { SITE } from '../lib/config';
 import { formatPhone, useAuth } from '../lib/auth';
 import { useLang } from '../lib/i18n';
 import { useQuote } from '../lib/quote';
 import { useShop } from '../lib/shop';
 import { C, money, R } from '../lib/theme';
 
-const SHIP = ['tbilisi', 'regions', 'pickup'];
+// delivery options as on the website: Tbilisi (next day / within a week), regions (city / village / township), pick-up
+const SHIP_GROUPS = [['tbilisi', ['tbilisi_express', 'tbilisi']], ['regions', ['regions', 'village', 'township']], ['pickup', ['pickup']]];
 
 function Option({ title, sub, right, active, onPress, disabled }) {
   return (
@@ -47,6 +49,7 @@ export default function Checkout() {
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState('');
   const [busy, setBusy] = useState(false);
+  const [terms, setTerms] = useState(false);   // Terms and Conditions accepted (required for every order)
   const [filledFor, setFilledFor] = useState(null);
   const quote = useQuote(ship);
 
@@ -89,14 +92,15 @@ export default function Checkout() {
       if (!form.city.trim()) e.city = t('required');
       if (!form.address.trim()) e.address = t('required');
     }
-    if (Object.keys(e).length) { setErrors(e); setAlert(t('fix')); return; }
+    if (!terms) e.terms = t('terms_required');
+    if (Object.keys(e).length) { setErrors(e); setAlert(Object.keys(e).length === 1 && e.terms ? t('terms_required') : t('fix')); return; }
     setBusy(true);
     setAlert('');
     try {
       const { order } = await api.createOrder({
         customer: { ...form, phone: customer.phone, ...(ship !== 'pickup' && pin ? pin : {}) },
         shippingMethod: ship, paymentMethod: pay, paymentProvider: pay === 'card' ? bank : '', lang, items: toApiItems(),
-        gift, giftMessage: gift ? giftMessage.trim() : ''
+        gift, giftMessage: gift ? giftMessage.trim() : '', acceptTerms: terms
       });
       clear();
       if (pay === 'card') {
@@ -112,7 +116,7 @@ export default function Checkout() {
       setBusy(false);
       if (err instanceof ApiError && err.code === 'validation') {
         const fe = {};
-        Object.entries(err.fields).forEach(([k]) => { if (k.startsWith('customer.')) fe[k.slice(9)] = t('required'); });
+        Object.entries(err.fields).forEach(([k]) => { if (k.startsWith('customer.')) fe[k.slice(9)] = t('required'); if (k === 'acceptTerms') fe.terms = t('terms_required'); });
         setErrors(fe);
         setAlert(Object.keys(err.fields).some(k => k.startsWith('items')) ? t('err_items') : t('fix'));
       } else if (err instanceof ApiError && err.code === 'login_required') {
@@ -124,7 +128,7 @@ export default function Checkout() {
   };
 
   const totals = quote || { subtotal: 0, discount: 0, shipping: 0, total: 0 };
-  const shipCost = m => (m === 'pickup' || totals.subtotal - totals.discount >= config.freeShipFrom ? 0 : config.shipping[m]);
+  const shipCost = m => (m === 'pickup' || (config.freeShipFrom > 0 && totals.subtotal - totals.discount >= config.freeShipFrom) ? 0 : config.shipping[m]);
   const locText = { locating: t('locating'), set: t('located'), denied: t('locate_denied'), outside: t('locate_outside') }[locStatus];
 
   return (
@@ -146,13 +150,18 @@ export default function Checkout() {
 
         <Card>
           <H size={20}>2. {t('co_delivery')}</H>
-          {SHIP.map(m => (
-            <Option key={m} title={t(`ship_${m}`)} sub={t(`ship_${m}_d`)} active={ship === m} onPress={() => setShip(m)}
-              right={shipCost(m) ? money(shipCost(m)) : t('free')} />
+          {SHIP_GROUPS.map(([group, methods]) => (
+            <View key={group} style={{ gap: 8 }}>
+              {methods.length > 1 ? <Caps size={11} color={C.gold} spacing={1.4}>{t(`ship_group_${group}`)}</Caps> : null}
+              {methods.map(m => (
+                <Option key={m} title={t(`ship_${m}`)} sub={t(`ship_${m}_d`)} active={ship === m} onPress={() => setShip(m)}
+                  right={shipCost(m) ? money(shipCost(m)) : t('free')} />
+              ))}
+            </View>
           ))}
           {ship !== 'pickup' ? (
             <>
-              <Field label={`${t('city')} *`} value={form.city} onChangeText={set('city')} error={errors.city} autoComplete="postal-address-locality" />
+              <Field label={`${['village', 'township'].includes(ship) ? t('settlement') : t('city')} *`} value={form.city} onChangeText={set('city')} error={errors.city} autoComplete="postal-address-locality" />
               <Field label={`${t('address')} *`} value={form.address} onChangeText={set('address')} error={errors.address} autoComplete="street-address" />
               <Button title={locStatus === 'locating' ? t('locating') : t('locate')} icon="locate" variant="outline" onPress={locate} disabled={locStatus === 'locating'} />
               {locText ? <T size={13} color={locStatus === 'set' ? C.ok : locStatus === 'locating' ? C.muted : '#ffb3a9'}>{locText}</T> : null}
@@ -189,6 +198,16 @@ export default function Checkout() {
           {totals.discount > 0 && <View style={st.sum}><T color={C.ok}>{t('discount')}</T><T color={C.ok}>−{money(totals.discount)}</T></View>}
           <View style={st.sum}><T muted>{t('shipping')}</T><T>{totals.shipping ? money(totals.shipping) : t('free')}</T></View>
           <View style={[st.sum, st.total]}><Caps size={14} color={C.ink}>{t('total')}</Caps><Price value={totals.total} size={30} /></View>
+          {/* Terms and Conditions: accepted explicitly before every order (full text opens in the browser) */}
+          <Pressable onPress={() => { setTerms(v => !v); setErrors(er => ({ ...er, terms: undefined })); }} accessibilityRole="checkbox"
+            accessibilityState={{ checked: terms }} style={[st.terms, errors.terms && { borderColor: C.err }]}>
+            <View style={[st.check, terms && { backgroundColor: C.gold, borderColor: C.gold }]}>{terms ? <Icon name="check" size={15} color={C.bg} /> : null}</View>
+            <T size={14} style={{ flex: 1 }}>
+              {t('terms_a')}<T size={14} color={C.gold2} style={{ textDecorationLine: 'underline' }}
+                onPress={() => WebBrowser.openBrowserAsync(`${SITE}/terms`)}>{t('terms_link')}</T> *
+            </T>
+          </Pressable>
+          {errors.terms ? <T size={13} color={C.err}>{errors.terms}</T> : null}
           {alert ? <Alert>{alert}</Alert> : null}
           <Button title={`${pay === 'card' ? t('pay_now') : t('place')} · ${money(totals.total)}`} icon={pay === 'card' ? 'card' : 'check'} onPress={place} loading={busy} disabled={!quote} />
         </Card>
@@ -198,6 +217,8 @@ export default function Checkout() {
 }
 
 const st = StyleSheet.create({
+  terms: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 12, borderRadius: R.md, borderWidth: 1, borderColor: C.line2 },
+  check: { width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: C.line3, alignItems: 'center', justifyContent: 'center' },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: C.line2 },
   dot: { width: 20, height: 20, borderRadius: 99, borderWidth: 1.5, borderColor: C.line3, alignItems: 'center', justifyContent: 'center' },
   dotIn: { width: 10, height: 10, borderRadius: 99, backgroundColor: C.gold },

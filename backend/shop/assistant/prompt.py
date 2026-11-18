@@ -51,7 +51,7 @@ def _catalogue() -> str:
                           r_n=Count('reviews', filter=Q(reviews__is_published=True))))
     for p in products:
         colours = ', '.join(f"{C.COLOR_NAMES.get(c, {}).get('ka', c)} ({c})" for c in p.colors)
-        parts = [f'- id: {p.slug}', f'  name: {p.name_ka} / {p.name_en}', f'  price: {_money(p.price)}',
+        parts = [f'- id: {p.slug}', f'  code: {p.code}', f'  name: {p.name_ka} / {p.name_en}', f'  price: {_money(p.price)}',
                  f'  category: {names.get(p.category, p.category)}', f'  colours: {colours}']
         if p.has_sizes:
             parts.append(f"  sizes: {', '.join(str(s) for s in settings.SHOP['BELT_SIZES'])} cm")
@@ -78,10 +78,17 @@ def _rules() -> str:
     pay = ['cash or card to the courier on delivery', 'bank transfer (details sent after the order is confirmed)']
     if [p for p in enabled_providers() if p != 'test']:
         pay.append('online by card on the bank\'s secure page')
+    free = (f" Free courier delivery for orders from {_money(shop['FREE_SHIPPING_FROM'])} (after discounts)."
+            if shop['FREE_SHIPPING_FROM'] > 0 else '')
     lines = [
-        f"- Delivery: courier in Tbilisi {_money(ship['tbilisi'])} (1-2 working days), regions {_money(ship['regions'])} (2-4 working days), "
-        f"pick-up at the workshop free. Free courier delivery for orders from {_money(shop['FREE_SHIPPING_FROM'])} (after discounts).",
+        f"- Delivery (choose at checkout): Tbilisi next day {_money(ship['tbilisi_express'])}; Tbilisi within a week {_money(ship['tbilisi'])}; "
+        f"regions, within a week: city {_money(ship['regions'])}, village {_money(ship['village'])}, township (დაბა) {_money(ship['township'])}; "
+        f"pick-up at the workshop free.{free} Every step of the order is sent by SMS, and the order page shows its live status; "
+        "once the parcel is with the courier, the courier's name, hotline and tracking code appear there.",
         f"- Name/initials embroidery: +{_money(shop['ENGRAVING_FEE'])} unless included; adds 1-2 working days.",
+        '- Every product has its own code (e.g. BLT-1001), shown on its page — customers can quote it.',
+        '- Checkout requires accepting the Terms and Conditions (/terms).',
+        '- Customers who received a product can review it on its page and add a short video (shown after the shop approves it).',
         f"- Payment: {'; '.join(pay)}.",
         '- Ordering: add to cart, then checkout; the phone number is confirmed with an SMS code. Gift option: no price in the box, card message.',
         '- Customers can cancel their own order on the website while it is still new and unpaid.',

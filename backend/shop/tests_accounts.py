@@ -52,7 +52,7 @@ class PhoneSignInTests(TestCase):
         return api.post('/api/auth/verify/', {'phone': phone, 'code': code, 'client': client}, format='json', HTTP_ORIGIN='http://testserver')
 
     def place_order(self, api=None, **extra):
-        return (api or self.api).post('/api/orders/', {'customer': {**CHECKOUT, **extra}, 'shippingMethod': 'tbilisi',
+        return (api or self.api).post('/api/orders/', {'customer': {**CHECKOUT, **extra}, 'acceptTerms': True, 'shippingMethod': 'tbilisi',
                                                        'paymentMethod': 'cod', 'items': ITEMS}, format='json',
                                       HTTP_ORIGIN='http://testserver')
 
@@ -295,7 +295,7 @@ class CancelOrderTests(TestCase):
         self.addCleanup(patcher.stop)
 
     def place(self, payment='cod', provider='', coupon=''):
-        res = self.api.post('/api/orders/', {'customer': CHECKOUT, 'shippingMethod': 'tbilisi', 'paymentMethod': payment,
+        res = self.api.post('/api/orders/', {'customer': CHECKOUT, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': payment,
                                              'paymentProvider': provider, 'couponCode': coupon, 'items': ITEMS}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         return res.json()['order']['number']

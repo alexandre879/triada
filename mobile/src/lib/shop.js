@@ -13,7 +13,7 @@ const WISH_KEY = 'triada_wish';
 const ShopContext = createContext(null);
 
 const DEFAULT_CONFIG = {
-  engravingFee: 5, freeShipFrom: 100, shipping: { tbilisi: 5, regions: 8, pickup: 0 }, beltSizes: [110, 115, 120, 125, 130, 135, 140, 145, 150],
+  engravingFee: 5, freeShipFrom: 0, shipping: { tbilisi_express: 10, tbilisi: 6, regions: 8, village: 13, township: 13, pickup: 0 }, beltSizes: [110, 115, 120, 125, 130, 135, 140, 145, 150],
   maxEngraving: 12, paymentProviders: [], requireLogin: true, colors: {}, categories: [], map: { bounds: [41.0, 39.9, 43.7, 46.8] }
 };
 

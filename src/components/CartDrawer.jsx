@@ -86,10 +86,12 @@ export default function CartDrawer() {
 
         {cart.length ? (
           <>
-            <div className={`ship-progress ${left <= 0 ? 'done' : ''}`}>
-              <p dangerouslySetInnerHTML={{ __html: left > 0 ? t('free_left', left) : t('free_ok') }} />
-              <div className="bar"><span style={{ width: `${pct}%` }} /></div>
-            </div>
+            {CONFIG.freeShipFrom > 0 && (
+              <div className={`ship-progress ${left <= 0 ? 'done' : ''}`}>
+                <p dangerouslySetInnerHTML={{ __html: left > 0 ? t('free_left', left) : t('free_ok') }} />
+                <div className="bar"><span style={{ width: `${pct}%` }} /></div>
+              </div>
+            )}
             <ul className="cart-lines">
               {cart.map(l => <CartLine key={l.key} line={l} onNavigate={close} />)}
             </ul>

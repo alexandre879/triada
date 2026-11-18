@@ -16,8 +16,10 @@ export const unitPrice = line => {
   if (!p) return 0;
   return p.price + (line.text && !p.personalIncluded ? CONFIG.engravingFee : 0);
 };
+/** Free delivery is optional (the server sends 0 when it's off). */
+export const freeShipOn = () => CONFIG.freeShipFrom > 0;
 export const shippingFor = (method, subtotal) =>
-  method === 'pickup' || subtotal >= CONFIG.freeShipFrom ? 0 : CONFIG.shipping[method];
+  method === 'pickup' || (freeShipOn() && subtotal >= CONFIG.freeShipFrom) ? 0 : CONFIG.shipping[method];
 
 /** Cart lines in the shape the API expects. */
 export const toApiItems = cart =>

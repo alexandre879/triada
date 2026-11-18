@@ -130,7 +130,8 @@ class StorefrontHtmlTests(TestCase):
         self.assertEqual(self.client.get('/api/health/').json(), {'ok': True, 'db': True})
 
 
-SMS_ON = {'PROVIDER': 'smsoffice', 'SENDER': 'TRIADA', 'EVENTS': ['created', 'shipped'], 'LATIN': True,
+SMS_ON = {'PROVIDER': 'smsoffice', 'SENDER': 'TRIADA', 'LATIN': True,
+          'EVENTS': ['created', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled'],
           'SMSOFFICE_KEY': 'k', 'GOSMS_KEY': 'g', 'TWILIO_ACCOUNT_SID': 'AC1', 'TWILIO_AUTH_TOKEN': 't', 'SYNC': True}
 
 
@@ -161,7 +162,7 @@ class SmsTests(TestCase):
 
     def place(self, payment='cod', provider=''):
         with self.captureOnCommitCallbacks(execute=True):
-            res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': payment,
+            res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': payment,
                                                  'paymentProvider': provider, 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         return res.json()['order']
@@ -175,20 +176,33 @@ class SmsTests(TestCase):
         params = self.get.call_args.kwargs['params']
         self.assertEqual(self.get.call_args.args[0], 'https://smsoffice.ge/api/v2/send/')
         self.assertEqual((params['destination'], params['sender'], params['key']), ('995555123456', 'TRIADA', 'k'))
-        self.assertEqual(params['content'], f"triada: shekveta {order['number']} mighebulia (17 GEL). statusi: triada.ge/order/{order['number']}")
+        self.assertEqual(params['content'], f"triada: shekveta {order['number']} mighebulia (18 GEL). statuss nakhavt ak: triada.ge/order/{order['number']}")
         self.assertLessEqual(len(params['content']), 160)
 
-    def test_shipped_status_sends_sms_but_confirmed_does_not_by_default(self):
+    def test_every_step_sends_an_sms_and_the_courier_one_says_who_and_how_to_call(self):
         order = Order.objects.get(number=self.place()['number'])
         self.get.reset_mock()
-        with self.captureOnCommitCallbacks(execute=True):
-            order.status = Order.Status.CONFIRMED
-            order.save()
-        self.assertEqual(self.get.call_count, 0)
-        with self.captureOnCommitCallbacks(execute=True):
-            order.status = Order.Status.SHIPPED
-            order.save()
-        self.assertIn('gzashia', self.get.call_args.kwargs['params']['content'])
+        sent = []
+        courier = {'NAME': 'კურიერი.ჯი', 'PHONE': '032 2 00 00 00', 'TRACKING_URL': 'https://courier.example/t?c={code}'}
+        with mock.patch.dict(settings.SHOP, {'COURIER': courier}):
+            for status in ['confirmed', 'in_production', 'shipped', 'delivered']:
+                if status == 'shipped':
+                    order.tracking_code = 'CG123456'
+                with self.captureOnCommitCallbacks(execute=True):
+                    order.status = status
+                    order.save()
+                sent.append(self.get.call_args.kwargs['params']['content'])
+        self.assertEqual(len(sent), 4)
+        self.assertIn('mzaddeba', sent[1])
+        shipped = sent[2]
+        self.assertIn('gadaetsa kuriers (kurieri.ji)', shipped)
+        self.assertIn('CG123456', shipped)
+        self.assertIn('kurieris tskheli khazi: 032 2 00 00 00', shipped)
+        self.assertLessEqual(len(shipped), 2 * 153)          # at most two SMS parts
+        with mock.patch.dict(settings.SHOP, {'COURIER': courier}):
+            public = self.api.get(f'/api/orders/{order.number}/', {'phone': '555123456'}).json()['order']['courier']
+        self.assertEqual(public, {'name': 'კურიერი.ჯი', 'phone': '032 2 00 00 00', 'trackingCode': 'CG123456',
+                                  'trackingUrl': 'https://courier.example/t?c=CG123456'})
 
     def test_card_orders_get_the_sms_once_paid(self):
         order = self.place('card', 'test')

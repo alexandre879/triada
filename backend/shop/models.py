@@ -1,6 +1,7 @@
 import uuid
 from decimal import ROUND_HALF_UP, Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -13,6 +14,9 @@ ORDER_NUMBER_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # no 0/O/1/I confusi
 
 
 class Product(models.Model):
+    # unique product code, given automatically when the product is created (e.g. BLT-1001) and never changed
+    code = models.CharField('პროდუქტის კოდი', max_length=12, unique=True, editable=False,
+                            help_text='ავტომატურად ენიჭება ახალ პროდუქტს')
     slug = models.SlugField('იდენტიფიკატორი (URL)', max_length=60, unique=True)
     category = models.CharField('კატეგორია', max_length=20, choices=C.CATEGORY_CHOICES)
     art = models.CharField('ილუსტრაცია', max_length=20, choices=C.ART_CHOICES,
@@ -46,6 +50,27 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name_ka
+
+    @staticmethod
+    def next_code(category: str) -> str:
+        """Category prefix + the next number across all products: BLT-1001, WLT-1002, …"""
+        numbers = [int(c.rsplit('-', 1)[-1]) for c in Product.objects.values_list('code', flat=True)
+                   if c and c.rsplit('-', 1)[-1].isdigit()]
+        return f"{C.CODE_PREFIX.get(category, 'TRD')}-{max(numbers, default=1000) + 1}"
+
+    def save(self, *args, **kwargs):
+        if self.code:
+            return super().save(*args, **kwargs)
+        from django.db import IntegrityError, transaction
+        for attempt in range(5):  # two products created at the same moment: the second takes the next number
+            self.code = self.next_code(self.category)
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                if attempt == 4 or Product.objects.filter(code=self.code).count() == 0:
+                    raise
+                self.code = ''
 
     def clean(self):
         errors = {}
@@ -173,8 +198,12 @@ class Order(models.Model):
         CANCELLED = 'cancelled', 'გაუქმებული'
 
     class Shipping(models.TextChoices):
-        TBILISI = 'tbilisi', 'კურიერი თბილისში'
-        REGIONS = 'regions', 'რეგიონებში'
+        # prices: settings.SHOP['SHIPPING']
+        TBILISI_EXPRESS = 'tbilisi_express', 'თბილისი — მეორე დღეს'
+        TBILISI = 'tbilisi', 'თბილისი — კვირის განმავლობაში'
+        REGIONS = 'regions', 'რეგიონი — ქალაქი'
+        VILLAGE = 'village', 'რეგიონი — სოფელი'
+        TOWNSHIP = 'township', 'რეგიონი — დაბა'
         PICKUP = 'pickup', 'თვითგატანა'
 
     class Payment(models.TextChoices):
@@ -217,6 +246,14 @@ class Order(models.Model):
     shipping_cost = models.DecimalField('მიწოდების ფასი', max_digits=10, decimal_places=2)
     total = models.DecimalField('სულ', max_digits=10, decimal_places=2)
     lang = models.CharField('ენა', max_length=2, default='ka')
+    # proof that the customer accepted the Terms and Conditions at checkout (required for every order)
+    terms_accepted_at = models.DateTimeField('პირობებს დაეთანხმა', null=True, blank=True)
+    terms_version = models.CharField('პირობების ვერსია', max_length=20, blank=True)
+    # courier: filled with the default courier when the order is marked "shipped"; editable per order
+    courier_name = models.CharField('საკურიერო სამსახური', max_length=60, blank=True)
+    courier_phone = models.CharField('კურიერის ცხელი ხაზი', max_length=30, blank=True)
+    tracking_code = models.CharField('თრექინგ კოდი', max_length=60, blank=True,
+                                     help_text='კურიერის გზავნილის ნომერი — კლიენტი ნახავს შეკვეთის გვერდზე და SMS-ში')
     admin_note = models.TextField('შიდა შენიშვნა', blank=True)
     created_at = models.DateTimeField('შეიქმნა', auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField('განახლდა', auto_now=True)
@@ -248,6 +285,12 @@ class Order(models.Model):
         if creating and not self.number:
             self.number = self.generate_number()
         changed = not creating and getattr(self, '_loaded_status', self.status) != self.status
+        if changed and self.status == self.Status.SHIPPED and self.shipping_method != self.Shipping.PICKUP:
+            courier = settings.SHOP['COURIER']
+            self.courier_name = self.courier_name or courier['NAME']
+            self.courier_phone = self.courier_phone or courier['PHONE']
+            if kwargs.get('update_fields') is not None:  # e.g. the admin's bulk status buttons save only the status
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'courier_name', 'courier_phone'}
         super().save(*args, **kwargs)
         # every status change is recorded, so customers see a timeline
         if creating or changed:
@@ -275,6 +318,7 @@ class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items', verbose_name='შეკვეთა')
     product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='პროდუქტი')
     product_slug = models.SlugField('პროდუქტის id', max_length=60)
+    product_code = models.CharField('პროდუქტის კოდი', max_length=12, blank=True)
     name_ka = models.CharField('სახელი', max_length=120)
     name_en = models.CharField('სახელი (ინგლ.)', max_length=120)
     color = models.CharField('ფერი', max_length=20)
@@ -312,6 +356,11 @@ class OrderEvent(models.Model):
         return f'{self.order.number}: {self.get_status_display()}'
 
 
+def review_video_path(instance, filename):
+    ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else 'mp4'
+    return f'reviews/{instance.product.slug}/{uuid.uuid4().hex[:16]}.{ext}'
+
+
 class Review(models.Model):
     """A rating from a customer who actually received the product (verified purchase). One per customer and product."""
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='reviews', verbose_name='პროდუქტი')
@@ -321,6 +370,10 @@ class Review(models.Model):
     text = models.TextField('ტექსტი', max_length=1000, blank=True)
     lang = models.CharField('ენა', max_length=2, default='ka')
     is_published = models.BooleanField('გამოქვეყნებული', default=True, help_text='მოხსენით, რომ შეფასება საიტზე აღარ გამოჩნდეს')
+    # a customer's video of the product: shown on the site only after the shop approves it
+    video = models.FileField('ვიდეო', upload_to=review_video_path, blank=True)
+    video_approved = models.BooleanField('ვიდეო დამტკიცებულია', default=False,
+                                         help_text='მონიშნეთ, როცა ვიდეოს ნახავთ — მხოლოდ ამის შემდეგ გამოჩნდება საიტზე')
     reply = models.TextField('ტრიადას პასუხი', max_length=1000, blank=True, help_text='გამოჩნდება შეფასების ქვეშ')
     created_at = models.DateTimeField('დაიწერა', auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField('განახლდა', auto_now=True)

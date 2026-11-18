@@ -95,7 +95,7 @@ class AssistantTests(TestCase):
 
     def buy(self, api, product='keychain', color='red', size=None):
         item = {'id': product, 'color': color, **({'size': size} if size else {})}
-        res = api.post('/api/orders/', {'customer': CHECKOUT, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+        res = api.post('/api/orders/', {'customer': CHECKOUT, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                         'items': [item]}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         return Order.objects.get(number=res.json()['order']['number'])

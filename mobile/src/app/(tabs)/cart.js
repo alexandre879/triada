@@ -34,7 +34,7 @@ export default function Cart() {
   }
 
   const goCheckout = () => router.push(customer ? '/checkout' : { pathname: '/signin', params: { next: '/checkout', reason: 'order' } });
-  const left = config.freeShipFrom - (totals.subtotal - totals.discount);
+  const left = config.freeShipFrom > 0 ? config.freeShipFrom - (totals.subtotal - totals.discount) : 0;  // 0 = no free delivery
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg }}>

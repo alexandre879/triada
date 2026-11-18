@@ -34,7 +34,7 @@ class FakeBanks:
             return {'id': 'bog-order-1', '_links': {'redirect': {'href': 'https://payment.bog.ge/?order_id=bog-order-1'}}}
         if url == 'https://bog.test/payments/v1/receipt/bog-order-1':
             return {'order_id': 'bog-order-1', 'order_status': {'key': self.bog_status},
-                    'purchase_units': {'transfer_amount': '65.00', 'refund_amount': '65.00' if self.bog_status == 'refunded' else '0'}}
+                    'purchase_units': {'transfer_amount': '66.00', 'refund_amount': '66.00' if self.bog_status == 'refunded' else '0'}}
         if url == 'https://bog.test/payments/v1/payment/refund/bog-order-1':
             self.bog_status = 'refunded'
             return {'key': 'request_received', 'message': 'ok', 'action_id': 'a1'}
@@ -45,7 +45,7 @@ class FakeBanks:
                 {'uri': 'https://api.tbcbank.ge/v1/tpay/payments/tpay-abc', 'method': 'GET', 'rel': 'self'},
                 {'uri': 'https://tpay.tbcbank.ge/checkout/choose-payment-method/tpay-abc', 'method': 'REDIRECT', 'rel': 'approval_url'}]}
         if url == 'https://tbc.test/v1/tpay/payments/tpay-abc':
-            return {'payId': 'tpay-abc', 'status': self.tbc_status, 'amount': 65}
+            return {'payId': 'tpay-abc', 'status': self.tbc_status, 'amount': 66}
         raise AssertionError(f'unexpected call {method} {url}')
 
 
@@ -65,7 +65,7 @@ class CardPaymentTests(TestCase):
 
     def card_order(self, provider):
         res = self.api.post('/api/orders/', {
-            'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'card', 'paymentProvider': provider,
+            'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'card', 'paymentProvider': provider,
             'items': [{'id': 'belt-classic', 'color': 'black', 'size': 120, 'text': 'NIKA', 'qty': 2}]}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         return res.json()['order']
@@ -79,14 +79,14 @@ class CardPaymentTests(TestCase):
         self.assertEqual(ids, ['bog', 'tbc', 'test'])
 
     def test_card_needs_an_enabled_bank(self):
-        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'card',
+        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'card',
                                              'paymentProvider': 'liberty', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
         self.assertEqual(res.json()['fields'], {'paymentProvider': 'invalid'})
 
     @override_settings(PAYMENTS={**PAYMENTS, 'PROVIDERS': [], 'TEST_MODE': False})
     def test_no_card_payments_until_a_bank_is_configured(self):
         self.assertEqual(self.api.get('/api/catalog/').json()['config']['paymentProviders'], [])
-        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'card',
+        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'card',
                                              'paymentProvider': 'bog', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
         self.assertEqual(res.status_code, 400)
 
@@ -95,7 +95,7 @@ class CardPaymentTests(TestCase):
         stranger = APIClient()  # not the owner: needs the order's phone
         self.assertEqual(stranger.post(f"/api/orders/{order['number']}/pay/", {'phone': '599000000'}, format='json').status_code, 404)
         self.assertEqual(stranger.post(f"/api/orders/{order['number']}/pay/", {'phone': '555123456'}, format='json').status_code, 200)
-        cash = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+        cash = self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                               'items': [{'id': 'keychain', 'color': 'red'}]}, format='json').json()['order']
         self.assertEqual(self.pay(cash['number']).json(), {'error': 'not_card'})
 
@@ -137,9 +137,9 @@ class CardPaymentTests(TestCase):
         self.assertEqual(create[2]['Authorization'], 'Bearer bog-jwt')
         self.assertEqual(body['external_order_id'], order['number'])
         self.assertEqual(body['callback_url'], 'https://triada.example/api/payments/bog/callback/')
-        self.assertEqual(body['purchase_units']['total_amount'], 65.0)          # 2 × (25 + 5 engraving) + 5 delivery
+        self.assertEqual(body['purchase_units']['total_amount'], 66.0)          # 2 × (25 + 5 engraving) + 6 delivery
         self.assertEqual(body['purchase_units']['basket'][0]['unit_price'], 30.0)
-        self.assertEqual(body['purchase_units']['delivery']['amount'], 5.0)
+        self.assertEqual(body['purchase_units']['delivery']['amount'], 6.0)
 
     def test_bog_callback_is_verified_against_the_api(self):
         order = self.card_order('bog')
@@ -180,7 +180,7 @@ class CardPaymentTests(TestCase):
         self.assertEqual(token[2]['apikey'], 'tbc-key')
         self.assertEqual(token[4], {'client_id': 'tbc-id', 'client_secret': 'tbc-secret'})
         create = next(c for c in self.bank.calls if c[1] == 'https://tbc.test/v1/tpay/payments')
-        self.assertEqual(create[3]['amount'], {'currency': 'GEL', 'total': 65.0})
+        self.assertEqual(create[3]['amount'], {'currency': 'GEL', 'total': 66.0})
         self.assertEqual(create[3]['merchantPaymentId'], order['number'])
         self.assertEqual(create[2]['Authorization'], 'Bearer tbc-token')
         res = self.api.post('/api/payments/tbc/callback/', {'PaymentId': 'tpay-abc'}, format='json')

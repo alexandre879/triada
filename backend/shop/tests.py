@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest import mock
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -29,7 +30,7 @@ class ShopAPITests(TestCase):
 
     def order(self, items, shipping='tbilisi', payment='cod', customer=None):
         return self.api.post('/api/orders/', {
-            'customer': customer or CUSTOMER, 'shippingMethod': shipping, 'paymentMethod': payment, 'items': items,
+            'customer': customer or CUSTOMER, 'acceptTerms': True, 'shippingMethod': shipping, 'paymentMethod': payment, 'items': items,
         }, format='json')
 
     # ---------------------------------------------------------------- catalogue
@@ -51,13 +52,17 @@ class ShopAPITests(TestCase):
         o = res.json()['order']
         self.assertRegex(o['number'], r'^TR-\d{6}-[A-Z2-9]{4}$')
         self.assertEqual(o['items'][0]['unitPrice'], 30)   # 25 + 5 engraving
-        self.assertEqual((o['subtotal'], o['shipping'], o['total']), (60, 5, 65))
+        self.assertEqual((o['subtotal'], o['shipping'], o['total']), (60, 6, 66))   # Tbilisi within a week: 6 ₾
         self.assertEqual(o['phone'], '+995555123456')
         self.assertEqual([e['status'] for e in o['events']], ['new'])
 
-    def test_free_delivery_threshold_and_pickup(self):
-        big = self.order([{'id': 'bag-cross', 'color': 'black'}], shipping='regions', payment='transfer').json()['order']
-        self.assertEqual(big['shipping'], 0)
+    def test_delivery_prices_and_pickup(self):
+        # Tbilisi next day 10, within a week 6; regions (within a week): city 8, village 13, township 13; pick-up free
+        prices = {'tbilisi_express': 10, 'tbilisi': 6, 'regions': 8, 'village': 13, 'township': 13}
+        for method, fee in prices.items():
+            o = self.order([{'id': 'bag-cross', 'color': 'black'}], shipping=method, payment='transfer').json()['order']
+            self.assertEqual((o['shippingMethod'], o['shipping'], o['total']), (method, fee, 120 + fee))  # no free delivery by default
+        self.assertEqual(self.api.get('/api/catalog/').json()['config']['shippingDays']['tbilisi_express'], 1)
         pickup = self.order([{'id': 'keychain', 'color': 'red'}], shipping='pickup',
                             customer={'firstName': 'ანა', 'phone': '+995 599 000 111'})
         self.assertEqual(pickup.status_code, 201, pickup.content)
@@ -111,7 +116,7 @@ class ShopAPITests(TestCase):
         self.assertNotIn('passport', ids)
         self.assertEqual(self.order([{'id': 'passport', 'color': 'black'}]).json()['fields'], {'items.0.id': 'unavailable'})
         o = self.order([{'id': 'belt-classic', 'color': 'black', 'size': 110}]).json()['order']
-        self.assertEqual(o['total'], 34)
+        self.assertEqual(o['total'], 35)   # 29 + 6 delivery
 
     def test_bad_json_and_unknown_endpoints(self):
         res = self.api.post('/api/orders/', '{nope', content_type='application/json')
@@ -161,7 +166,7 @@ class CouponAndQuoteTests(TestCase):
     def test_codes_are_stored_uppercase_and_matched_case_insensitively(self):
         self.assertTrue(Coupon.objects.filter(code='TIKTOK10').exists())
         q = self.quote([{'id': 'wallet-bifold', 'color': 'black'}], code=' TikTok10 ').json()
-        self.assertEqual((q['subtotal'], q['discount'], q['shipping'], q['total']), (45, 4.5, 5, 45.5))
+        self.assertEqual((q['subtotal'], q['discount'], q['shipping'], q['total']), (45, 4.5, 6, 46.5))
         self.assertEqual(q['coupon']['label'], '-10%')
         self.assertIsNone(q['couponError'])
 
@@ -171,17 +176,19 @@ class CouponAndQuoteTests(TestCase):
             q = self.quote(item, code).json()
             self.assertEqual(q['couponError'], problem, code)
             self.assertEqual(q['discount'], 0)
-            self.assertEqual(q['total'], 17)  # 12 + 5 delivery
+            self.assertEqual(q['total'], 18)  # 12 + 6 delivery
         self.assertEqual(self.quote(item, 'MINUS5').json()['coupon']['minSubtotal'], 40)
 
-    def test_free_delivery_is_judged_after_the_discount(self):
-        # 2 × 45 = 90 (<100) → courier fee applies; 120 − 10% = 108 (≥100) → free
-        self.assertEqual(self.quote([{'id': 'wallet-bifold', 'color': 'black', 'qty': 2}]).json()['shipping'], 5)
-        q = self.quote([{'id': 'bag-cross', 'color': 'black'}], 'TIKTOK10').json()
-        self.assertEqual((q['discount'], q['shipping'], q['total']), (12, 0, 108))
+    def test_optional_free_delivery_is_judged_after_the_discount(self):
+        # off by default; with SHOP_FREE_SHIPPING_FROM=100: 2 × 45 = 90 (<100) → fee; 120 − 10% = 108 (≥100) → free
+        self.assertEqual(self.quote([{'id': 'bag-cross', 'color': 'black'}]).json()['shipping'], 6)
+        with mock.patch.dict(settings.SHOP, {'FREE_SHIPPING_FROM': Decimal('100')}):
+            self.assertEqual(self.quote([{'id': 'wallet-bifold', 'color': 'black', 'qty': 2}]).json()['shipping'], 6)
+            q = self.quote([{'id': 'bag-cross', 'color': 'black'}], 'TIKTOK10').json()
+            self.assertEqual((q['discount'], q['shipping'], q['total']), (12, 0, 108))
 
     def test_order_with_coupon_and_usage_limit(self):
-        body = {'customer': CUSTOMER, 'shippingMethod': 'pickup', 'paymentMethod': 'cod',
+        body = {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'pickup', 'paymentMethod': 'cod',
                 'items': [{'id': 'keychain', 'color': 'red'}], 'couponCode': 'once'}
         first = self.api.post('/api/orders/', body, format='json')
         self.assertEqual(first.status_code, 201, first.content)
@@ -193,7 +200,7 @@ class CouponAndQuoteTests(TestCase):
         self.assertEqual(Order.objects.count(), 1)
 
     def test_invalid_coupon_blocks_the_order(self):
-        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                              'items': [{'id': 'keychain', 'color': 'red'}], 'couponCode': 'OLD'}, format='json')
         self.assertEqual(res.json()['fields'], {'couponCode': 'expired'})
 
@@ -225,7 +232,7 @@ class AdminTests(TestCase):
 
     def test_dashboard_and_bulk_status_action(self):
         api = signed_in_client()
-        number = api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+        number = api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                            'items': [{'id': 'keychain', 'color': 'red'}]}, format='json').json()['order']['number']
         self.client.force_login(self.staff)
         index = self.client.get(f'/{settings.ADMIN_URL}')

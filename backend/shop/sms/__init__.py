@@ -1,5 +1,6 @@
 """
-Customer SMS: sign-in codes, and order received / confirmed / shipped / delivered.
+Customer SMS: sign-in codes, and every step of an order — received, confirmed, being made, handed to the courier
+(courier name, tracking code and the courier's hotline), delivered, cancelled.
 
 Off until SMS_PROVIDER is set. Providers: smsoffice (smsoffice.ge), gosms (gosms.ge), twilio.
 Georgian text is sent in Latin letters by default (SMS_LATIN): 160 characters per SMS instead of 70.
@@ -19,18 +20,27 @@ TRANSLIT = dict(zip(
 ))
 SYMBOLS = {'₾': 'GEL', '„': '"', '“': '"', '”': '"', '—': '-', '–': '-'}
 
+# one message per step of the order (settings.SMS['EVENTS'] chooses which are sent); {link} = live status page
 TEMPLATES = {
     'ka': {
-        'created': 'ტრიადა: შეკვეთა {number} მიღებულია ({total} ₾). სტატუსი: {link}',
-        'confirmed': 'ტრიადა: შეკვეთა {number} დადასტურდა და მზადდება. {link}',
-        'shipped': 'ტრიადა: შეკვეთა {number} გზაშია, მალე მიიღებთ! {link}',
+        'created': 'ტრიადა: შეკვეთა {number} მიღებულია ({total} ₾). სტატუსს ნახავთ აქ: {link}',
+        'confirmed': 'ტრიადა: შეკვეთა {number} დადასტურდა. {link}',
+        'in_production': 'ტრიადა: შეკვეთა {number} მზადდება სახელოსნოში. {link}',
+        'shipped': 'ტრიადა: შეკვეთა {number} გადაეცა კურიერს{courier}.{tracking}{hotline} {link}',
+        'shipped_pickup': 'ტრიადა: შეკვეთა {number} მზადაა — შეგიძლიათ წაიღოთ სახელოსნოდან. {link}',
         'delivered': 'ტრიადა: შეკვეთა {number} მიწოდებულია. გმადლობთ! შეაფასეთ: {account}',
+        'cancelled': 'ტრიადა: შეკვეთა {number} გაუქმდა. {link}',
+        '_courier': ' ({name})', '_tracking': ' გზავნილის კოდი: {code}.', '_hotline': ' კურიერის ცხელი ხაზი: {phone}.',
     },
     'en': {
-        'created': 'Triada: order {number} received ({total} GEL). Status: {link}',
-        'confirmed': 'Triada: order {number} is confirmed and being made. {link}',
-        'shipped': 'Triada: order {number} is on its way! {link}',
+        'created': 'Triada: order {number} received ({total} GEL). Live status: {link}',
+        'confirmed': 'Triada: order {number} is confirmed. {link}',
+        'in_production': 'Triada: order {number} is being made in our workshop. {link}',
+        'shipped': 'Triada: order {number} was handed to the courier{courier}.{tracking}{hotline} {link}',
+        'shipped_pickup': 'Triada: order {number} is ready to pick up from the workshop. {link}',
         'delivered': 'Triada: order {number} was delivered. Thank you! Rate it: {account}',
+        'cancelled': 'Triada: order {number} was cancelled. {link}',
+        '_courier': ' ({name})', '_tracking': ' Tracking code: {code}.', '_hotline': ' Courier hotline: {phone}.',
     },
 }
 
@@ -41,10 +51,17 @@ def transliterate(text: str) -> str:
 
 def render(order, event: str) -> str:
     lang = 'en' if order.lang == 'en' else 'ka'
+    t = TEMPLATES[lang]
     total = f'{order.total:.0f}' if order.total == int(order.total) else f'{order.total}'
     site = settings.PAYMENTS['SITE_URL'].replace('https://', '').replace('http://', '')
     link = f'{site}/order/{order.number}'
-    text = TEMPLATES[lang][event].format(number=order.number, total=total, link=link, account=f'{site}/account')
+    if event == 'shipped' and order.shipping_method == 'pickup':
+        event = 'shipped_pickup'
+    text = t[event].format(
+        number=order.number, total=total, link=link, account=f'{site}/account',
+        courier=t['_courier'].format(name=order.courier_name) if order.courier_name else '',
+        tracking=t['_tracking'].format(code=order.tracking_code) if order.tracking_code else '',
+        hotline=t['_hotline'].format(phone=order.courier_phone) if order.courier_phone else '')
     return transliterate(text) if settings.SMS['LATIN'] else text
 
 

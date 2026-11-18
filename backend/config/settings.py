@@ -131,7 +131,7 @@ LANGUAGES = [('ka', 'ქართული'), ('en', 'English')]
 TIME_ZONE = 'Asia/Tbilisi'
 USE_I18N = True
 USE_TZ = True
-    
+
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Serve the built React app (dist/) at the site root: /assets/…, /img/…
@@ -178,6 +178,8 @@ if S3_BUCKET:
         },
     }
 MAX_IMAGE_UPLOAD_MB = 15
+# customers' review videos: the web server in front refuses requests over 30 MB, so stay under it
+MAX_VIDEO_UPLOAD_MB = int(os.environ.get('MAX_VIDEO_UPLOAD_MB') or 28)
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
@@ -220,12 +222,26 @@ REST_FRAMEWORK = {
 # ---- Shop rules (the server is the source of truth for every price) ----
 SHOP = {
     'ENGRAVING_FEE': Decimal(os.environ.get('SHOP_ENGRAVING_FEE', '5')),
-    'FREE_SHIPPING_FROM': Decimal(os.environ.get('SHOP_FREE_SHIPPING_FROM', '100')),
+    # free courier delivery from this order amount; 0 = off (every delivery costs its price below)
+    'FREE_SHIPPING_FROM': Decimal(os.environ.get('SHOP_FREE_SHIPPING_FROM') or '0'),
+    # delivery prices (₾), in the order the customer sees them; days: SHIPPING_DAYS
     'SHIPPING': {
-        'tbilisi': Decimal(os.environ.get('SHOP_SHIPPING_TBILISI', '5')),
-        'regions': Decimal(os.environ.get('SHOP_SHIPPING_REGIONS', '8')),
+        'tbilisi_express': Decimal(os.environ.get('SHOP_SHIPPING_TBILISI_EXPRESS') or '10'),  # Tbilisi, next day
+        'tbilisi': Decimal(os.environ.get('SHOP_SHIPPING_TBILISI') or '6'),                    # Tbilisi, within a week
+        'regions': Decimal(os.environ.get('SHOP_SHIPPING_REGIONS') or '8'),                    # a city in the regions
+        'village': Decimal(os.environ.get('SHOP_SHIPPING_VILLAGE') or '13'),
+        'township': Decimal(os.environ.get('SHOP_SHIPPING_TOWNSHIP') or '13'),                 # დაბა
         'pickup': Decimal('0'),
     },
+    'SHIPPING_DAYS': {'tbilisi_express': 1, 'tbilisi': 7, 'regions': 7, 'village': 7, 'township': 7, 'pickup': 0},
+    # the courier company: shown to the customer (order page + SMS) once the order is handed over
+    'COURIER': {
+        'NAME': os.environ.get('COURIER_NAME', ''),
+        'PHONE': os.environ.get('COURIER_PHONE', ''),                # hotline for customers
+        'TRACKING_URL': os.environ.get('COURIER_TRACKING_URL', ''),  # e.g. https://courier.ge/track?code={code}
+    },
+    # Terms and Conditions every customer accepts at checkout; change together with LEGAL_UPDATED in src/legal.js
+    'TERMS_VERSION': '2026-11-18',
     'BELT_SIZES': list(range(110, 151, 5)),
     'MAX_ENGRAVING': 12,
     'WHATSAPP': os.environ.get('SHOP_WHATSAPP', ''),
@@ -312,7 +328,8 @@ if not DEBUG:
 SMS = {
     'PROVIDER': os.environ.get('SMS_PROVIDER', ''),            # smsoffice | gosms | twilio
     'SENDER': os.environ.get('SMS_SENDER', 'TRIADA'),           # sender name shown on the phone
-    'EVENTS': env_list('SMS_EVENTS', 'created,shipped'),         # which moments send an SMS
+    # which moments send the customer an SMS (every step of the order by default)
+    'EVENTS': env_list('SMS_EVENTS', 'created,confirmed,in_production,shipped,delivered,cancelled'),
     'LATIN': env_bool('SMS_LATIN', True),                       # Latin letters: 160 chars per SMS instead of 70
     'SMSOFFICE_KEY': os.environ.get('SMSOFFICE_KEY', ''),
     'GOSMS_KEY': os.environ.get('GOSMS_KEY', ''),

@@ -154,7 +154,33 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
 
       <div className="co-card">
         <StatusSteps order={order} />
+        {!['delivered', 'cancelled'].includes(order.status) && <p className="order-live"><i aria-hidden="true" /> {t('order_live')}</p>}
       </div>
+
+      {order.courier && (
+        <div className="co-card courier-box">
+          <h2><Icon name="truck" /> {t('order_courier_title')}{order.courier.name && <> — {order.courier.name}</>}</h2>
+          <dl className="order-meta">
+            {order.courier.trackingCode && (
+              <div>
+                <dt>{t('order_tracking')}</dt>
+                <dd>
+                  <b className="tracking-code">{order.courier.trackingCode}</b>
+                  {order.courier.trackingUrl && (
+                    <a className="link-btn" href={order.courier.trackingUrl} target="_blank" rel="noopener noreferrer">{t('order_track_parcel')} →</a>
+                  )}
+                </dd>
+              </div>
+            )}
+            {order.courier.phone && (
+              <div>
+                <dt>{t('order_courier_hotline')}</dt>
+                <dd><a className="courier-phone" href={`tel:${order.courier.phone.replace(/[^\d+]/g, '')}`}><Icon name="phone" /> {order.courier.phone}</a></dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      )}
 
       <div className="co-card">
         <h2>{t('order_items')}</h2>
@@ -169,7 +195,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
                 </span>
                 <span>
                   <b>{L(i.name)}</b>
-                  <small>{[L(COLORS[i.color]), i.size && `${i.size} სმ`, i.engraving && `„${i.engraving}“`].filter(Boolean).join(' · ')}</small>
+                  <small>{[i.productCode, L(COLORS[i.color]), i.size && `${i.size} სმ`, i.engraving && `„${i.engraving}“`].filter(Boolean).join(' · ')}</small>
                 </span>
                 <span>{money(i.lineTotal)}</span>
               </li>
@@ -277,6 +303,19 @@ export default function OrderPage({ number }) {
   const { customer, loading } = useAccount();
   // every order opened here (placed, looked up, or the account's own) joins "My orders" on this device
   useEffect(() => { if (order) rememberOrder(order); }, [order]);
+  // live tracking: while the order is on its way, its status refreshes by itself (every 30 s, only while the tab is visible)
+  useEffect(() => {
+    if (!order || ['delivered', 'cancelled'].includes(order.status)) return undefined;
+    const { number: n, phone } = order;
+    let alive = true;
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      api.getOrder(n, phone).then(r => { if (alive && JSON.stringify(r.order) !== JSON.stringify(order)) setOrder(r.order); }).catch(() => {});
+    };
+    const id = setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => { alive = false; clearInterval(id); document.removeEventListener('visibilitychange', refresh); };
+  }, [order]);
   // signed in: open your own order straight away (no phone needed); otherwise the lookup form
   const [owned, setOwned] = useState(initial ? 'done' : 'checking');
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { CONFIG, FAQ } from '../data.js';
+import { CONFIG, FAQ, SHIPPING_METHODS } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import { SizeCalculator } from '../components/ProductConfigurator.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
@@ -32,11 +32,7 @@ export default function Help() {
   const banks = (CONFIG.paymentProviders || []).filter(b => !b.test);
   const payLines = [...t('help_payment_text').slice(0, 2),
     banks.length ? t('help_card_on', banks.map(b => L(b.name)).join(' / ')) : t('help_payment_text')[2]];
-  const methods = [
-    ['tbilisi', CONFIG.shipping.tbilisi],
-    ['regions', CONFIG.shipping.regions],
-    ['pickup', 0]
-  ];
+  const methods = SHIPPING_METHODS.map(m => [m, m === 'pickup' ? 0 : CONFIG.shipping[m]]);
   const wa = CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}` : '';
 
   return (
@@ -65,7 +61,7 @@ export default function Help() {
                 ))}
               </tbody>
             </table>
-            <p>{t('help_free_note', CONFIG.freeShipFrom)}</p>
+            {CONFIG.freeShipFrom > 0 && <p>{t('help_free_note', CONFIG.freeShipFrom)}</p>}
             <p className="muted">{t('help_personal_note')}</p>
           </Section>
 

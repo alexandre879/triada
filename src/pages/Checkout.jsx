@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { COLORS, CONFIG } from '../data.js';
+import { COLORS, CONFIG, SHIPPING_GROUPS } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
 import ProductVisual from '../components/ProductVisual.jsx';
@@ -13,9 +13,10 @@ import { usePageMeta } from '../lib/seo.js';
 import { byId, money, shippingFor, toApiItems, unitPrice, useStore } from '../lib/store.jsx';
 import { useVisible } from '../lib/useVisible.js';
 
-const SHIP_METHODS = ['tbilisi', 'regions', 'pickup'];
 // the map (Leaflet + tiles) loads only when the checkout is opened
 const MapPicker = lazy(() => import('../components/MapPicker.jsx'));
+const TermsDialog = lazy(() => import('../components/TermsDialog.jsx'));
+const inTbilisi = m => m.startsWith('tbilisi');
 const PAY_METHODS = ['cod', 'transfer'];
 export const LAST_ORDER_KEY = 'triada_last_order';
 const PROMO_KEY = 'triada_promo';
@@ -62,6 +63,8 @@ export default function Checkout() {
   const [pin, setPin] = useState(null);   // optional delivery pin {lat, lng}
   const [gift, setGift] = useState(false);
   const [giftMessage, setGiftMessage] = useState('');
+  const [terms, setTerms] = useState(false);          // Terms and Conditions accepted (required)
+  const [termsOpen, setTermsOpen] = useState(false);
   const mapFilled = useRef({ address: '', city: '' });
   // signed in: fill in what the account remembers (never overwriting what was typed)
   useEffect(() => {
@@ -128,8 +131,8 @@ export default function Checkout() {
   const chooseShip = m => {
     setShip(m);
     setForm(f => {
-      if (m === 'regions' && f.city === defaultCity) return { ...f, city: '' };
-      if (m === 'tbilisi' && !f.city) return { ...f, city: defaultCity };
+      if (!inTbilisi(m) && m !== 'pickup' && f.city === defaultCity) return { ...f, city: '' };
+      if (inTbilisi(m) && !f.city) return { ...f, city: defaultCity };
       return f;
     });
   };
@@ -153,6 +156,7 @@ export default function Checkout() {
       if (!form.address.trim()) e.address = 'err_required';
     }
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(form.email)) e.email = 'err_email';
+    if (!terms) e.terms = 'co_terms_required';
     return e;
   };
 
@@ -162,7 +166,7 @@ export default function Checkout() {
     const localErr = localErrors();
     if (Object.keys(localErr).length) {
       setErrors(localErr);
-      setAlert(t('err_fix'));
+      setAlert(Object.keys(localErr).length === 1 && localErr.terms ? t('co_terms_required') : t('err_fix'));
       document.querySelector(`#co-${Object.keys(localErr)[0]}`)?.focus();
       return;
     }
@@ -179,6 +183,7 @@ export default function Checkout() {
         shippingMethod: ship, paymentMethod: pay, lang, gift, giftMessage: gift ? giftMessage : '',
         paymentProvider: pay === 'card' ? bank : '',
         couponCode: couponOk ? code : '',
+        acceptTerms: terms,
         items: toApiItems(cart)
       });
       rememberOrder(order); // "My orders" on this device, also without an account
@@ -210,6 +215,7 @@ export default function Checkout() {
           else if (key === 'giftMessage') fieldErrors.giftMessage = 'err_too_long';
           else if (key === 'couponCode') couponProblem = t(`coupon_${c}`);
           else if (key === 'paymentProvider') couponProblem = t('err_payment');
+          else if (key === 'acceptTerms') fieldErrors.terms = 'co_terms_required';
         });
         setErrors(fieldErrors);
         setAlert(couponProblem || (itemProblem ? t('err_items') : t('err_fix')));
@@ -314,22 +320,27 @@ export default function Checkout() {
 
           <fieldset className="co-card">
             <legend>2. {t('co_delivery')}</legend>
-            <div className="radio-cards">
-              {SHIP_METHODS.map(m => {
-                const cost = shippingFor(m, totals.subtotal - totals.discount);
-                return (
-                  <label key={m} className="radio-card">
-                    <input type="radio" name="ship" value={m} checked={ship === m} onChange={() => chooseShip(m)} />
-                    <span className="rc-dot" />
-                    <span><b>{t(`ship_${m}`)}</b><small>{t(`ship_${m}_d`)}</small></span>
-                    <span className="rc-price">{cost ? money(cost) : t('free')}</span>
-                  </label>
-                );
-              })}
-            </div>
+            {SHIPPING_GROUPS.map(([group, methods]) => (
+              <div key={group} className="ship-group" role="radiogroup" aria-label={t(`ship_group_${group}`)}>
+                {methods.length > 1 && <p className="ship-group-title">{t(`ship_group_${group}`)}</p>}
+                <div className="radio-cards">
+                  {methods.map(m => {
+                    const cost = shippingFor(m, totals.subtotal - totals.discount);
+                    return (
+                      <label key={m} className="radio-card">
+                        <input type="radio" name="ship" value={m} checked={ship === m} onChange={() => chooseShip(m)} />
+                        <span className="rc-dot" />
+                        <span><b>{t(`ship_${m}`)}</b><small>{t(`ship_${m}_d`)}</small></span>
+                        <span className="rc-price">{cost ? money(cost) : t('free')}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
             {ship !== 'pickup' && (
               <div className="field-row">
-                <Field name="city" label={`${t('co_city')} *`} error={errors.city}>
+                <Field name="city" label={`${['village', 'township'].includes(ship) ? t('co_settlement') : t('co_city')} *`} error={errors.city}>
                   <input id="co-city" value={form.city} onChange={set('city')} autoComplete="address-level2" maxLength={60} />
                 </Field>
                 <Field name="address" label={`${t('co_address')} *`} error={errors.address}>
@@ -342,7 +353,7 @@ export default function Checkout() {
                 <p className="map-field-head"><b>{t('map_title')}</b> <small>{t('map_sub')}</small></p>
                 <Suspense fallback={<div className="map-picker is-loading" />}>
                   <MapPicker value={pin} onChange={p => { setPin(p); setErrors(er => ({ ...er, location: undefined })); }}
-                    onAddress={onMapAddress} area={ship} error={errors.location} />
+                    onAddress={onMapAddress} area={inTbilisi(ship) ? 'tbilisi' : 'regions'} error={errors.location} />
                 </Suspense>
               </div>
             )}
@@ -441,21 +452,37 @@ export default function Checkout() {
                 <div className="discount"><span>{t('discount')} ({quote.coupon.code})</span><span>−{money(totals.discount)}</span></div>
               )}
               <div><span>{t('shipping')}</span><span>{totals.shipping ? money(totals.shipping) : t('free')}</span></div>
-              {ship !== 'pickup' && totals.subtotal - totals.discount < CONFIG.freeShipFrom && (
+              {ship !== 'pickup' && CONFIG.freeShipFrom > 0 && totals.subtotal - totals.discount < CONFIG.freeShipFrom && (
                 <p className="muted small" dangerouslySetInnerHTML={{ __html: t('free_left', Math.round((CONFIG.freeShipFrom - totals.subtotal + totals.discount) * 100) / 100) }} />
               )}
               <div className="grand"><span>{t('total')}</span><span>{money(totals.total)}</span></div>
+            </div>
+            {/* the Terms and Conditions: shown here, next to the button, and accepted explicitly — no order without it */}
+            <div className={`terms-box ${errors.terms ? 'has-error' : ''}`}>
+              <p className="terms-title"><Icon name="shield" /> {t('co_terms_title')}</p>
+              <ul className="terms-points">{t('co_terms_points').map(x => <li key={x}>{x}</li>)}</ul>
+              <button type="button" className="link-btn terms-read" onClick={() => setTermsOpen(true)}>{t('co_terms_read')} →</button>
+              <label className="terms-check">
+                <input id="co-terms" type="checkbox" checked={terms} aria-invalid={!!errors.terms} aria-describedby={errors.terms ? 'co-terms-err' : undefined}
+                  onChange={e => { setTerms(e.target.checked); setErrors(er => ({ ...er, terms: undefined })); if (e.target.checked && alert === t('co_terms_required')) setAlert(''); }} />
+                <span className="terms-box-ui" aria-hidden="true"><Icon name="check" /></span>
+                <span>{t('co_terms_a')}<button type="button" className="link-btn" onClick={() => setTermsOpen(true)}>{t('co_terms_link')}</button>{t('co_terms_b')} *</span>
+              </label>
+              {errors.terms && <small id="co-terms-err" className="err-msg" role="alert">{t('co_terms_required')}</small>}
             </div>
             {alert && <p className="form-alert" role="alert">{alert}</p>}
             <button ref={submitRef} type="submit" className="btn btn-primary btn-lg btn-block" disabled={sending || redirecting}>
               {submitLabel}
             </button>
-            <p className="muted small">
-              <Icon name="shield" className="inline-ic" /> {t('co_terms')} <a className="link-btn" href="/terms" target="_blank" rel="noopener">{t('footer_terms')}</a>
-            </p>
           </div>
         </aside>
       </form>
+      {termsOpen && (
+        <Suspense fallback={null}>
+          <TermsDialog onClose={() => setTermsOpen(false)}
+            onAccept={() => { setTerms(true); setErrors(er => ({ ...er, terms: undefined })); setTermsOpen(false); }} />
+        </Suspense>
+      )}
 
       {/* phones: the total and the button stay in reach while filling in the form */}
       <div className={`co-sticky hide-desktop ${submitVisible ? 'is-hidden' : ''}`} aria-hidden={submitVisible}>

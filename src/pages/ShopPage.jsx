@@ -17,7 +17,7 @@ const PRICES = [
 
 function matches(p, term) {
   const cat = CATEGORIES.find(c => c.id === p.cat);
-  return matchesQuery(searchIndex([p.name.ka, p.name.en, cat?.ka, cat?.en, p.short?.ka, p.short?.en,
+  return matchesQuery(searchIndex([p.code, p.name.ka, p.name.en, cat?.ka, cat?.en, p.short?.ka, p.short?.en,
     ...p.colors.flatMap(c => [COLORS[c]?.ka, COLORS[c]?.en])]), term);
 }
 

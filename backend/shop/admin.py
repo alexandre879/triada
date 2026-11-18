@@ -48,19 +48,19 @@ class ProductImageInline(TabularInline):
 
 @admin.register(Product)
 class ProductAdmin(ModelAdmin):
-    list_display = ['product', 'photo', 'category', 'price', 'is_active', 'popularity', 'badge_labels', 'updated_at']
+    list_display = ['product', 'code', 'photo', 'category', 'price', 'is_active', 'popularity', 'badge_labels', 'updated_at']
     list_display_links = ['product']
     list_editable = ['price', 'is_active', 'popularity']
     list_filter = ['category', 'is_active', 'has_sizes', 'personalizable']
     list_filter_submit = True
-    search_fields = ['name_ka', 'name_en', 'slug']
+    search_fields = ['code', 'name_ka', 'name_en', 'slug']
     prepopulated_fields = {'slug': ['name_en']}
-    readonly_fields = ['updated_at']
+    readonly_fields = ['code', 'updated_at']
     warn_unsaved_form = True
     compressed_fields = True
     inlines = [ProductImageInline]
     fieldsets = [
-        ('ძირითადი', {'classes': ['tab'], 'fields': ['name_ka', 'name_en', 'slug', 'category', 'price', 'is_active']}),
+        ('ძირითადი', {'classes': ['tab'], 'fields': ['code', 'name_ka', 'name_en', 'slug', 'category', 'price', 'is_active']}),
         ('ვარიანტები', {'classes': ['tab'], 'fields': ['colors', 'has_sizes', 'personalizable', 'personalization_included']}),
         ('აღწერა', {'classes': ['tab'], 'fields': ['short_ka', 'short_en', 'details_ka', 'details_en', 'care_ka', 'care_en']}),
         ('საიტზე ჩვენება', {'classes': ['tab'], 'fields': ['art', 'workshop_photo', 'badges', 'popularity', 'sort_order', 'created_at', 'updated_at']}),
@@ -94,7 +94,7 @@ class OrderItemInline(TabularInline):
     can_delete = False
     tab = True
     verbose_name_plural = 'ნივთები'
-    fields = ['name_ka', 'color_name', 'size', 'engraving', 'font', 'qty', 'unit_price', 'line_total']
+    fields = ['product_code', 'name_ka', 'color_name', 'size', 'engraving', 'font', 'qty', 'unit_price', 'line_total']
     readonly_fields = fields
 
     @display(description='ფერი')
@@ -163,14 +163,18 @@ class OrderAdmin(ModelAdmin):
         ('delivered', 'inventory'), ('cancelled', 'cancel'),
     ]] + ['print_slips', 'sync_payments', 'refund_payments', 'export_csv']
     readonly_fields = ['number', 'created_at', 'updated_at', 'subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang',
-                       'payment_provider', 'customer', 'map_link']
+                       'payment_provider', 'customer', 'map_link', 'terms_accepted_at', 'terms_version']
     warn_unsaved_form = True
     compressed_fields = True
     fieldsets = [
         ('შეკვეთა', {'fields': ['number', 'status', 'created_at', 'admin_note']}),
         ('კლიენტი', {'fields': ['customer', 'first_name', 'last_name', 'phone', 'email', 'note', 'is_gift', 'gift_message']}),
         ('მიწოდება და გადახდა', {'fields': ['shipping_method', 'city', 'address', 'map_link', 'payment_method', 'payment_provider', 'payment_status']}),
+        # filled with the default courier (COURIER_NAME / COURIER_PHONE) when the status becomes "გზაშია"; the customer
+        # sees them on the order page and in the SMS — add the parcel's tracking code before switching to "გზაშია"
+        ('კურიერი', {'fields': ['courier_name', 'courier_phone', 'tracking_code']}),
         ('თანხა', {'fields': ['subtotal', 'coupon_code', 'discount', 'shipping_cost', 'total', 'lang', 'updated_at']}),
+        ('წესები და პირობები', {'fields': ['terms_accepted_at', 'terms_version']}),
     ]
 
     @display(description='მდებარეობა რუკაზე')
@@ -330,21 +334,54 @@ class CustomerAdmin(ModelAdmin):
         self.message_user(request, f'გამოსულია {deleted} მოწყობილობიდან', messages.SUCCESS)
 
 
+class VideoWaitingFilter(admin.SimpleListFilter):
+    title = 'ვიდეო'
+    parameter_name = 'video'
+
+    def lookups(self, request, model_admin):
+        return [('waiting', '⏳ ელოდება დამტკიცებას'), ('approved', '✅ საიტზეა'), ('any', 'ვიდეოთი')]
+
+    def queryset(self, request, queryset):
+        with_video = queryset.exclude(video='')
+        return {'waiting': with_video.filter(video_approved=False), 'approved': with_video.filter(video_approved=True),
+                'any': with_video}.get(self.value(), queryset)
+
+
 @admin.register(Review)
 class ReviewAdmin(ModelAdmin):
-    """Reviews from verified buyers. They appear on the site straight away; hide any that shouldn't, or reply."""
-    list_display = ['product', 'stars', 'excerpt', 'author_display', 'replied', 'is_published', 'created_at']
-    list_filter = ['is_published', 'rating', 'product', 'created_at']
+    """Reviews from verified buyers. They appear on the site straight away; hide any that shouldn't, or reply.
+    A customer's video appears only after you watch it and tick "ვიდეო დამტკიცებულია" (or use the approve action)."""
+    list_display = ['product', 'stars', 'excerpt', 'author_display', 'video_state', 'replied', 'is_published', 'created_at']
+    list_filter = ['is_published', VideoWaitingFilter, 'rating', 'product', 'created_at']
     list_filter_submit = True
     list_editable = ['is_published']
-    search_fields = ['text', 'customer__phone', 'customer__first_name', 'product__name_ka']
-    readonly_fields = ['product', 'customer', 'order', 'rating', 'text', 'lang', 'created_at', 'updated_at']
+    search_fields = ['text', 'customer__phone', 'customer__first_name', 'product__name_ka', 'product__code']
+    readonly_fields = ['product', 'customer', 'order', 'rating', 'text', 'lang', 'created_at', 'updated_at', 'video_player']
     fieldsets = [
         ('შეფასება', {'fields': ['product', 'rating', 'text', 'is_published']}),
+        ('ვიდეო', {'fields': ['video_player', 'video_approved']}),
         ('პასუხი', {'fields': ['reply']}),
         ('ვინ და როდის', {'fields': ['customer', 'order', 'lang', 'created_at', 'updated_at']}),
     ]
-    actions = ['hide', 'publish']
+    actions = ['approve_videos', 'hide', 'publish']
+
+    @display(description='ვიდეო')
+    def video_state(self, obj):
+        if not obj.video:
+            return '—'
+        return '✅ საიტზე' if obj.video_approved else '⏳ ელოდება'
+
+    @display(description='ვიდეო')
+    def video_player(self, obj):
+        if not obj.video:
+            return 'ვიდეო არ არის'
+        return format_html('<video src="{}" controls preload="metadata" style="max-width:420px;max-height:420px;border-radius:12px"></video>',
+                           obj.video.url)
+
+    @action(description='ვიდეოს დამტკიცება (საიტზე გამოჩნდება)', icon='check_circle')
+    def approve_videos(self, request, queryset):
+        n = queryset.exclude(video='').update(video_approved=True)
+        self.message_user(request, f'დამტკიცდა ვიდეო: {n}', messages.SUCCESS)
 
     def has_add_permission(self, request):
         return False  # only customers write reviews

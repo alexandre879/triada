@@ -218,7 +218,7 @@ export function TrustBar() {
   const { t } = useLang();
   useCatalog(); // the free-delivery threshold comes from the server
   const items = [
-    ['truck', t('trust_free_ship', CONFIG.freeShipFrom)],
+    ['truck', CONFIG.freeShipFrom > 0 ? t('trust_free_ship', CONFIG.freeShipFrom) : t('trust_delivery')],
     ['card', t('trust_cod')],
     ['hand', t('trust_handmade')],
     ['ret', t('trust_returns')]

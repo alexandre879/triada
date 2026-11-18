@@ -25,6 +25,8 @@ function applyServerConfig(c) {
   if (typeof c.requireLogin === 'boolean') CONFIG.requireLogin = c.requireLogin;
   CONFIG.assistant = c.assistant === true;
   if (c.map) CONFIG.map = c.map;
+  if (c.courier) CONFIG.courier = c.courier;
+  if (c.videoMaxMb) CONFIG.videoMaxMb = c.videoMaxMb;
 }
 
 export function CatalogProvider({ children }) {

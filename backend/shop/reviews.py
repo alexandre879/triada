@@ -1,7 +1,9 @@
-"""Product reviews — only from customers who received the product (a delivered order containing it)."""
+"""Product reviews — only from customers who received the product (a delivered order containing it).
+A review may carry a video of the product; it appears on the site once the shop approves it in the admin."""
 from django.db.models import Count, Prefetch
 from django.shortcuts import get_object_or_404
 from rest_framework import status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
@@ -34,7 +36,9 @@ def _reviews(queryset):
 
 
 class ProductReviewsView(APIView):
-    """GET: summary + published reviews (?page=). POST: write or update your review. DELETE: remove it."""
+    """GET: summary + published reviews (?page=). POST: write or update your review (JSON, or multipart with a
+    `video` file). DELETE: remove it."""
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get_throttles(self):
         return [ScopedRateThrottle()] if self.request.method != 'GET' else []
@@ -57,7 +61,7 @@ class ProductReviewsView(APIView):
         if customer:
             mine = _reviews(product.reviews.filter(customer=customer)).first()
             body['mine'] = {'eligible': bool(mine or delivered_order(customer, product)),
-                            'review': ReviewSerializer(mine).data if mine else None}
+                            'review': ReviewSerializer(mine, context={'own': True}).data if mine else None}
         return Response(body)
 
     def post(self, request, slug):
@@ -68,20 +72,32 @@ class ProductReviewsView(APIView):
             return Response({'error': 'not_eligible'}, status=status.HTTP_403_FORBIDDEN)
         data = ReviewInputSerializer(data=request.data)
         data.is_valid(raise_exception=True)
+        fields = {k: data.validated_data[k] for k in ('rating', 'text', 'lang')}
+        video, remove_video = data.validated_data.get('video'), data.validated_data['removeVideo']
         review, created = Review.objects.update_or_create(
-            product=product, customer=request.user,
-            defaults={**data.validated_data, 'order': order or (existing and existing.order)})
-        if created:
+            product=product, customer=request.user, defaults={**fields, 'order': order or (existing and existing.order)})
+        if video or remove_video:
+            if review.video:
+                review.video.delete(save=False)   # one video per review: a new one replaces the old file
+            if video:
+                review.video.save(video.name, video, save=False)
+            review.video_approved = False         # every new video is looked at before it's shown
+            review.save(update_fields=['video', 'video_approved'])
+        if created or video:
             stars = '★' * review.rating + '☆' * (5 - review.rating)
-            notify.send_async(f'{stars} <b>ახალი შეფასება</b> — {notify.escape(product.name_ka)}'
-                              + (f'\n«{notify.escape(review.text[:300])}»' if review.text else ''))
+            notify.send_async(f'{stars} <b>{"ახალი შეფასება" if created else "შეფასება განახლდა"}</b> — {notify.escape(product.name_ka)}'
+                              + (f'\n«{notify.escape(review.text[:300])}»' if review.text else '')
+                              + ('\n🎬 ვიდეო ელოდება დამტკიცებას (ადმინი → შეფასებები)' if video else ''))
         review = _reviews(Review.objects.filter(pk=review.pk)).get()
-        return Response({'review': ReviewSerializer(review).data, 'summary': summary(product)},
+        return Response({'review': ReviewSerializer(review, context={'own': True}).data, 'summary': summary(product)},
                         status=status.HTTP_201_CREATED if created else status.HTTP_200_OK)
 
     def delete(self, request, slug):
         product = get_object_or_404(Product, slug=slug)
-        product.reviews.filter(customer=request.user).delete()
+        for review in product.reviews.filter(customer=request.user):
+            if review.video:
+                review.video.delete(save=False)
+            review.delete()
         return Response({'summary': summary(product)})
 
 

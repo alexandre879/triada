@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { COLORS } from '../data.js';
+import { useEffect, useRef, useState } from 'react';
+import { COLORS, CONFIG } from '../data.js';
 import { useAccount } from '../lib/account.jsx';
 import { ApiError, api } from '../lib/api.js';
 import { useLang } from '../lib/i18n.jsx';
@@ -21,20 +21,92 @@ function StarInput({ value, onChange }) {
   );
 }
 
+const VIDEO_TYPES = /\.(mp4|mov|m4v|webm)$/i;
+
+/** Pick a video of the product: checked here first (type, size), previewed before it's sent. */
+function VideoPicker({ file, onFile, existing, onRemoveExisting, error }) {
+  const { t } = useLang();
+  const inputRef = useRef(null);
+  const [preview, setPreview] = useState('');
+  useEffect(() => {
+    if (!file) { setPreview(''); return undefined; }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const max = CONFIG.videoMaxMb || 28;
+  return (
+    <div className="rev-video-pick">
+      {file ? (
+        <div className="rev-video-preview">
+          {preview && <video src={preview} controls playsInline preload="metadata" />}
+          <button type="button" className="link-btn" onClick={() => { onFile(null); if (inputRef.current) inputRef.current.value = ''; }}>{t('rev_video_remove')}</button>
+        </div>
+      ) : existing ? (
+        <div className="rev-video-preview">
+          {existing.url ? <video src={existing.url} controls playsInline preload="metadata" /> : null}
+          {existing.status === 'pending' && <p className="rev-pending"><Icon name="clock" /> {t('rev_video_pending')}</p>}
+          <button type="button" className="link-btn" onClick={onRemoveExisting}>{t('rev_video_remove')}</button>
+        </div>
+      ) : (
+        <label className="btn btn-outline rev-video-btn">
+          <input ref={inputRef} type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm" className="sr-only"
+            onChange={e => onFile(e.target.files?.[0] || null)} />
+          <Icon name="play" /> {t('rev_video_add')}
+        </label>
+      )}
+      <small className="field-hint">{t('rev_video_hint', max)}</small>
+      {error && <p className="field-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function ReviewForm({ productId, mine, onSaved }) {
   const { t, lang } = useLang();
   const [rating, setRating] = useState(mine?.rating || 0);
   const [text, setText] = useState(mine?.text || '');
   const [state, setState] = useState('');
+  const [video, setVideo] = useState(null);           // a new file to upload
+  const [dropVideo, setDropVideo] = useState(false);  // remove the video already on the review
+  const [videoError, setVideoError] = useState('');
+  const [progress, setProgress] = useState(0);
+  const max = CONFIG.videoMaxMb || 28;
+  const existing = mine?.videoStatus && !dropVideo ? { url: mine.video, status: mine.videoStatus } : null;
+
+  const pickVideo = f => {
+    setVideoError('');
+    setState('');
+    if (f && !VIDEO_TYPES.test(f.name)) { setVideoError(t('rev_video_invalid')); return; }
+    if (f && f.size > max * 1024 * 1024) { setVideoError(t('rev_video_too_large', max)); return; }
+    setVideo(f);
+  };
+
   const save = async e => {
     e.preventDefault();
     if (!rating) { setState('need_rating'); return; }
     setState('saving');
+    setProgress(0);
     try {
-      onSaved(await api.postReview(productId, { rating, text: text.trim(), lang }));
+      if (video || dropVideo) {
+        const form = new FormData();
+        form.append('rating', rating);
+        form.append('text', text.trim());
+        form.append('lang', lang);
+        if (video) form.append('video', video);
+        else form.append('removeVideo', 'true');
+        onSaved(await api.postReviewWithVideo(productId, form, setProgress));
+        setVideo(null);
+        setDropVideo(false);
+      } else {
+        onSaved(await api.postReview(productId, { rating, text: text.trim(), lang }));
+      }
       setState('saved');
     } catch (err) {
-      setState(err instanceof ApiError && err.code === 'rate_limited' ? 'rate' : 'error');
+      const code = err instanceof ApiError ? err.fields?.video : '';
+      if (code) {
+        setVideoError(code === 'too_large' ? t('rev_video_too_large', max) : t('rev_video_invalid'));
+        setState('');
+      } else setState(err instanceof ApiError && err.code === 'rate_limited' ? 'rate' : 'error');
     }
   };
   const remove = async () => {
@@ -48,11 +120,14 @@ function ReviewForm({ productId, mine, onSaved }) {
         <span>{t('rev_text')}</span>
         <textarea value={text} onChange={e => { setText(e.target.value); setState(''); }} maxLength={1000} placeholder={t('rev_text_ph')} />
       </label>
+      <VideoPicker file={video} onFile={pickVideo} existing={existing} onRemoveExisting={() => setDropVideo(true)} error={videoError} />
       {state === 'need_rating' && <p className="field-error">{t('rev_need_rating')}</p>}
       {state === 'error' && <p className="form-alert" role="alert">{t('err_server')}</p>}
       {state === 'rate' && <p className="form-alert" role="alert">{t('err_rate')}</p>}
       <div className="btn-row">
-        <button className="btn btn-primary" disabled={state === 'saving'}>{mine ? t('rev_update') : t('rev_publish')}</button>
+        <button className="btn btn-primary" disabled={state === 'saving'}>
+          {state === 'saving' && video ? `${t('rev_uploading')} ${Math.round(progress * 100)}%` : mine ? t('rev_update') : t('rev_publish')}
+        </button>
         {state === 'saved' && <span className="acc-saved"><Icon name="check" /> {t('rev_thanks')}</span>}
         {mine && <button type="button" className="link-btn" onClick={remove}>{t('rev_delete')}</button>}
       </div>
@@ -121,6 +196,11 @@ export default function Reviews({ p }) {
                 <span className="rev-verified"><Icon name="check" /> {t('rev_verified')}</span>
               </header>
               {r.text && <p>{r.text}</p>}
+              {r.video && (
+                <figure className="rev-video">
+                  <video src={r.video} controls playsInline preload="metadata" aria-label={t('rev_video_label')} />
+                </figure>
+              )}
               <footer className="muted small">{date(r.createdAt)}{r.color && COLORS[r.color] ? ` · ${t('rev_bought', L(COLORS[r.color]))}` : ''}</footer>
               {r.reply && <div className="rev-reply"><b>{t('rev_reply')}</b><p>{r.reply}</p></div>}
             </article>

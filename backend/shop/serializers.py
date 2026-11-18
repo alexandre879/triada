@@ -3,6 +3,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 from django.db.models import Avg, Count, F, Q
 from rest_framework import serializers
 from rest_framework.exceptions import ErrorDetail
@@ -39,7 +40,8 @@ def map_point(lat, lng) -> tuple[Decimal, Decimal] | None:
 
 
 def shipping_cost(method: str, subtotal: Decimal) -> Decimal:
-    if method == Order.Shipping.PICKUP or subtotal >= SHOP['FREE_SHIPPING_FROM']:
+    free_from = SHOP['FREE_SHIPPING_FROM']
+    if method == Order.Shipping.PICKUP or (free_from > 0 and subtotal >= free_from):
         return Decimal('0')
     return SHOP['SHIPPING'][method]
 
@@ -58,7 +60,7 @@ def price_lines(items) -> tuple[list[OrderItem], Decimal]:
         text = item['text'].strip()
         unit = product.price + (SHOP['ENGRAVING_FEE'] if text and not product.personalization_included else 0)
         lines.append(OrderItem(
-            product=product, product_slug=product.slug, name_ka=product.name_ka, name_en=product.name_en,
+            product=product, product_slug=product.slug, product_code=product.code, name_ka=product.name_ka, name_en=product.name_en,
             color=item['color'], size=item['size'], engraving=text, font=item['font'] if text else '',
             qty=item['qty'], unit_price=money(unit), line_total=money(unit * item['qty']),
         ))
@@ -123,7 +125,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ['id', 'cat', 'art', 'price', 'colors', 'sizes', 'personal', 'personalIncluded',
+        fields = ['id', 'code', 'cat', 'art', 'price', 'colors', 'sizes', 'personal', 'personalIncluded',
                   'badges', 'pop', 'added', 'photo', 'images', 'name', 'short', 'details', 'care', 'rating']
 
     def get_rating(self, obj):
@@ -224,6 +226,13 @@ class OrderCreateSerializer(serializers.Serializer):
     lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
     gift = serializers.BooleanField(required=False, default=False)
     giftMessage = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    # the customer ticked "I accept the Terms and Conditions" — no order without it
+    acceptTerms = serializers.BooleanField(required=False, default=False)
+
+    def validate_acceptTerms(self, value):
+        if value is not True:
+            raise serializers.ValidationError(err('required'))
+        return value
 
     def validate(self, data):
         from .payments import enabled_providers
@@ -275,6 +284,7 @@ class OrderCreateSerializer(serializers.Serializer):
             subtotal=subtotal, coupon_code=coupon.code if coupon else '', discount=totals['discount'],
             shipping_cost=totals['shipping'], total=totals['total'], lang=validated['lang'],
             is_gift=validated['gift'], gift_message=validated['giftMessage'].strip() if validated['gift'] else '',
+            terms_accepted_at=timezone.now(), terms_version=SHOP['TERMS_VERSION'],
         )
         for line in lines:
             line.order = order
@@ -306,13 +316,14 @@ class QuoteSerializer(serializers.Serializer):
 
 class OrderItemPublicSerializer(serializers.ModelSerializer):
     productId = serializers.CharField(source='product_slug')
+    productCode = serializers.CharField(source='product_code')
     name = serializers.SerializerMethodField()
     unitPrice = serializers.DecimalField(source='unit_price', max_digits=10, decimal_places=2)
     lineTotal = serializers.DecimalField(source='line_total', max_digits=10, decimal_places=2)
 
     class Meta:
         model = OrderItem
-        fields = ['productId', 'name', 'color', 'size', 'engraving', 'font', 'qty', 'unitPrice', 'lineTotal']
+        fields = ['productId', 'productCode', 'name', 'color', 'size', 'engraving', 'font', 'qty', 'unitPrice', 'lineTotal']
 
     def get_name(self, obj):
         return {'ka': obj.name_ka, 'en': obj.name_en}
@@ -334,12 +345,22 @@ class OrderPublicSerializer(serializers.ModelSerializer):
     location = serializers.SerializerMethodField()
     gift = serializers.BooleanField(source='is_gift')
     giftMessage = serializers.CharField(source='gift_message')
+    courier = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = ['number', 'status', 'createdAt', 'firstName', 'lastName', 'phone', 'city', 'address', 'note',
                   'shippingMethod', 'paymentMethod', 'paymentProvider', 'paymentStatus',
-                  'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events', 'location', 'gift', 'giftMessage']
+                  'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events', 'location', 'gift', 'giftMessage',
+                  'courier']
+
+    def get_courier(self, obj):
+        """Once the order is with the courier: who has it, their hotline and the parcel's tracking link."""
+        if obj.status not in (Order.Status.SHIPPED, Order.Status.DELIVERED) or not (obj.courier_name or obj.courier_phone or obj.tracking_code):
+            return None
+        template = settings.SHOP['COURIER']['TRACKING_URL']
+        url = template.replace('{code}', obj.tracking_code) if template and obj.tracking_code else ''
+        return {'name': obj.courier_name, 'phone': obj.courier_phone, 'trackingCode': obj.tracking_code, 'trackingUrl': url}
 
     def get_location(self, obj):
         return {'lat': float(obj.location_lat), 'lng': float(obj.location_lng)} if obj.location_lat is not None else None
@@ -361,10 +382,22 @@ class ReviewSerializer(serializers.ModelSerializer):
     author = serializers.CharField(read_only=True)
     createdAt = serializers.DateTimeField(source='created_at', read_only=True)
     color = serializers.SerializerMethodField()
+    video = serializers.SerializerMethodField()
+    videoStatus = serializers.SerializerMethodField()
 
     class Meta:
         model = Review
-        fields = ['id', 'author', 'rating', 'text', 'lang', 'reply', 'createdAt', 'color']
+        fields = ['id', 'author', 'rating', 'text', 'lang', 'reply', 'createdAt', 'color', 'video', 'videoStatus']
+
+    def get_video(self, obj):
+        """Public only after the shop approved it."""
+        return obj.video.url if obj.video and obj.video_approved else None
+
+    def get_videoStatus(self, obj):
+        """For the author's own review: whether their video is still waiting for approval."""
+        if not self.context.get('own') or not obj.video:
+            return None
+        return 'approved' if obj.video_approved else 'pending'
 
     def get_color(self, obj):
         """The colour they bought (from the order), e.g. to show "bought: black"."""
@@ -374,10 +407,33 @@ class ReviewSerializer(serializers.ModelSerializer):
         return item.color if item else ''
 
 
+VIDEO_TYPES = ('mp4', 'mov', 'm4v', 'webm')
+
+
+def looks_like_video(head: bytes) -> bool:
+    """MP4/MOV/M4V files carry an ISO box ('ftyp', …) at byte 4; WebM starts with the EBML magic number."""
+    return head[4:8] in (b'ftyp', b'moov', b'mdat', b'wide', b'free') or head[:4] == b'\x1a\x45\xdf\xa3'
+
+
 class ReviewInputSerializer(serializers.Serializer):
     rating = serializers.IntegerField(min_value=1, max_value=5)
     text = serializers.CharField(max_length=1000, required=False, allow_blank=True, default='')
     lang = serializers.ChoiceField(choices=['ka', 'en'], required=False, default='ka')
+    # optional video of the product (phone video: MP4 / MOV / WebM); shown after the shop approves it
+    video = serializers.FileField(required=False, allow_null=True, allow_empty_file=False)
+    removeVideo = serializers.BooleanField(required=False, default=False)
+
+    def validate_video(self, f):
+        if f is None:
+            return f
+        if f.size > settings.MAX_VIDEO_UPLOAD_MB * 1024 * 1024:
+            raise serializers.ValidationError(err('too_large'))
+        ext = f.name.rsplit('.', 1)[-1].lower() if '.' in f.name else ''
+        head = f.read(12)
+        f.seek(0)
+        if ext not in VIDEO_TYPES or not looks_like_video(head):
+            raise serializers.ValidationError(err('invalid_type'))
+        return f
 
 
 # ---------------------------------------------------------------- customer account

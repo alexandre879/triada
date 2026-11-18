@@ -49,6 +49,21 @@ export const api = {
   reviews: (slug, page = 1) => request('GET', `/api/products/${encodeURIComponent(slug)}/reviews/?page=${page}`),
   postReview: (slug, data) => request('POST', `/api/products/${encodeURIComponent(slug)}/reviews/`, data),
   deleteReview: slug => request('DELETE', `/api/products/${encodeURIComponent(slug)}/reviews/`),
+  // a review with a video file (FormData); onProgress(0…1) while uploading — phone videos can be large
+  postReviewWithVideo: (slug, form, onProgress) => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `/api/products/${encodeURIComponent(slug)}/reviews/`);
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    xhr.onload = () => {
+      let body = null;
+      try { body = JSON.parse(xhr.responseText); } catch { /* not JSON (e.g. the web server refused a huge file) */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+      else reject(new ApiError(xhr.status, body || (xhr.status === 413 ? { error: 'validation', fields: { video: 'too_large' } } : null)));
+    };
+    xhr.onerror = () => reject(new ApiError(0, { error: 'network' }));
+    xhr.send(form);
+  }),
   reviewable: () => request('GET', '/api/account/reviewable/'),
   wishlist: () => request('GET', '/api/account/wishlist/'),
   saveWishlist: items => request('PUT', '/api/account/wishlist/', { items }),

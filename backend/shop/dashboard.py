@@ -25,8 +25,9 @@ def new_orders_badge(request):
 
 
 def reviews_badge(request):
-    """Low ratings (3★ or less) nobody has replied to yet."""
-    n = Review.objects.filter(rating__lte=3, reply='', is_published=True).count()
+    """Needs attention: low ratings (3★ or less) nobody has replied to yet, and videos waiting for approval."""
+    n = (Review.objects.filter(rating__lte=3, reply='', is_published=True).count()
+         + Review.objects.exclude(video='').filter(video_approved=False).count())
     return n or None
 
 

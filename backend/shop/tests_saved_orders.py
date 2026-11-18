@@ -29,7 +29,7 @@ class SavedOrdersTests(TestCase):
     def place(self, phone, api=None):
         res = (api or APIClient()).post('/api/orders/', {
             'customer': {'firstName': 'ნიკა', 'phone': phone, 'city': 'თბილისი', 'address': 'ჭავჭავაძის 1'},
-            'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
+            'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         return res.json()['order']['number']
 

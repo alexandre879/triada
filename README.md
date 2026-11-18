@@ -60,6 +60,11 @@ For local development, create `backend/.env` containing `DJANGO_DEBUG=1`. Every 
 | Wishlist | Saved on the account when signed in, so the website and the app share it. |
 | AI assistant | Glowing button bottom-right (Claude). Answers from the live catalogue, prices, fees and help pages, in the language selected on the site; shows product cards; checks order status (signed-in customers' own orders, or number + phone). Appears only once `ANTHROPIC_API_KEY` is set; per-visitor and daily limits cap the cost. Code: `backend/shop/assistant/`. After editing help texts in `src/data.js`, run `node scripts/export-assistant-knowledge.mjs`. |
 | Gifts | "This is a gift" at checkout with an optional card message; the slip says "no price in the box". |
+| Delivery | Tbilisi next day 10 ₾ or within a week 6 ₾; regions within a week: city 8 ₾, village 13 ₾, township 13 ₾; workshop pick-up free. Prices in `.env.production` (`SHOP_SHIPPING_*`); optional free delivery from an amount. |
+| Order updates | An SMS at every step (received, confirmed, being made, handed to the courier — with courier, tracking code and hotline — delivered, cancelled). The order page refreshes its status by itself and shows the courier box. |
+| Product codes | Every product gets a unique code automatically (`BLT-1001`, `WLT-1002`, …; category prefix + running number), shown on the product page, in orders, slips and admin search, and searchable on the site. |
+| Terms at checkout | The Terms and Conditions are shown in the checkout (key points + full text) and must be ticked; the server refuses orders without it and stores when and which version was accepted. |
+| Review videos | Buyers can add a video (MP4/MOV/WebM, ≤ 28 MB) to their review; it appears after approval in Admin → შეფასებები. Videos stream with byte ranges (iPhone playback). |
 | Printing | Admin → Orders → select → **ბეჭდვა**: one A5 slip per order for the workshop (embroidery text large) and the courier (address, QR code to the map pin, amount to collect). |
 | Self-service | Customers can cancel an order while it's new and unpaid, and "order again" in one tap. |
 | Search | Understands Georgian typed in Latin letters ("qamari", "safule", "chanta") as well as English. |

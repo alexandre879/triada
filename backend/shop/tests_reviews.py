@@ -28,7 +28,7 @@ class ReviewTests(TestCase):
         self.addCleanup(patcher.stop)
 
     def buy(self, api=None, product='keychain', color='red', status=Order.Status.DELIVERED):
-        res = (api or self.api).post('/api/orders/', {'customer': CHECKOUT, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+        res = (api or self.api).post('/api/orders/', {'customer': CHECKOUT, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                                       'items': [{'id': product, 'color': color}]}, format='json')
         self.assertEqual(res.status_code, 201, res.content)
         order = Order.objects.get(number=res.json()['order']['number'])

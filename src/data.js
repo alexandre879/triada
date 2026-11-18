@@ -19,8 +19,10 @@ const TRIADA = (() => {
     legalId: '',               // TODO identification code (საიდენტიფიკაციო კოდი)
     currency: '₾',
     engravingFee: 5,           // TODO personalization price (₾)
-    freeShipFrom: 100,         // TODO free delivery threshold (₾)
-    shipping: { tbilisi: 5, regions: 8, pickup: 0 }, // TODO delivery prices (₾)
+    freeShipFrom: 0,           // free delivery from this amount (₾); 0 = off — filled from the server
+    shipping: { tbilisi_express: 10, tbilisi: 6, regions: 8, village: 13, township: 13, pickup: 0 }, // ₾, from the server
+    courier: { name: '', phone: '' }, // the courier company (hotline shown once an order is handed over)
+    videoMaxMb: 28,            // review video size limit
     beltSizes: [110, 115, 120, 125, 130, 135, 140, 145, 150],
     maxEngraving: 12,
     paymentProviders: [],      // filled from the server: banks enabled for card payments
@@ -288,8 +290,8 @@ const TRIADA = (() => {
     {
       q: { ka: 'რამდენ ხანში მივიღებ შეკვეთას?', en: 'How fast is delivery?' },
       a: {
-        ka: 'თბილისში — 1–2 სამუშაო დღეში, რეგიონებში — 2–4 სამუშაო დღეში. პერსონალიზებულ ნივთს დამატებით 1–2 დღე სჭირდება.',
-        en: 'Tbilisi: 1–2 working days. Regions: 2–4 working days. Personalised items need 1–2 extra days.'
+        ka: 'თბილისში — მეორე დღეს (10 ₾) ან კვირის განმავლობაში (6 ₾). რეგიონებში — კვირის განმავლობაში: ქალაქი 8 ₾, სოფელი და დაბა 13 ₾. პერსონალიზებულ ნივთს დამატებით 1–2 დღე სჭირდება. ყოველ ეტაპზე SMS-ით გაცნობებთ.',
+        en: 'Tbilisi: next day (10 ₾) or within a week (6 ₾). Regions, within a week: city 8 ₾, village or township 13 ₾. Personalised items need 1–2 extra days. You get an SMS at every step.'
       }
     },
     {
@@ -318,7 +320,7 @@ const TRIADA = (() => {
   const I18N = {
     ka: {
       nav_home: 'მთავარი', nav_shop: 'მაღაზია', nav_personalize: 'პერსონალიზაცია', nav_corporate: 'კომპანიებისთვის', nav_about: 'ჩვენ შესახებ',
-      announce: ['ქამრები 25 ₾ — აქცია გრძელდება', 'ზომები 110–150 სმ', 'სახელის ქარგვა ნებისმიერ ნივთზე', 'უფასო მიწოდება 100 ₾-დან', 'მხოლოდ ქართული წარმოება 🇬🇪'],
+      announce: ['ქამრები 25 ₾ — აქცია გრძელდება', 'ზომები 110–150 სმ', 'სახელის ქარგვა ნებისმიერ ნივთზე', 'თბილისში მიწოდება მეორე დღეს', 'მხოლოდ ქართული წარმოება 🇬🇪'],
       search: 'ძიება', search_ph: 'მოძებნე: ქამარი, საფულე, ნარდი…', search_none: 'ვერაფერი მოიძებნა', search_all: 'ყველა შედეგის ნახვა',
       cart: 'კალათა', wishlist: 'რჩეულები', menu: 'მენიუ', close: 'დახურვა', lang_switch: 'English',
 
@@ -371,9 +373,10 @@ const TRIADA = (() => {
       font_classic: 'კლასიკური', font_modern: 'თანამედროვე', font_block: 'ბლოკური',
       chars_left: n => `დარჩა ${n} სიმბოლო`,
       preview_note: 'გამოსახულება საორიენტაციოა — თითოეული ნივთი ხელით მზადდება.',
-      trust_genuine: 'ნატურალური ტყავი', trust_handmade: 'ხელნაკეთი საქართველოში', trust_delivery: 'მიწოდება 1–3 დღეში', trust_returns: '14 დღე დაბრუნებისთვის',
+      trust_genuine: 'ნატურალური ტყავი', trust_handmade: 'ხელნაკეთი საქართველოში', trust_delivery: 'თბილისში — მეორე დღეს', trust_returns: '14 დღე დაბრუნებისთვის',
       tab_desc: 'აღწერა', tab_details: 'დეტალები', tab_care: 'მოვლა', tab_shipping: 'მიწოდება და დაბრუნება',
-      shipping_text: x => `თბილისში მიწოდება 1–2 სამუშაო დღეში, რეგიონებში 2–4 დღეში. უფასო მიწოდება ${x} ₾-დან. გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება შესაძლებელია 14 დღის განმავლობაში.`,
+      shipping_text: s => `თბილისში — მეორე დღეს (${s.tbilisi_express} ₾) ან კვირის განმავლობაში (${s.tbilisi} ₾). რეგიონებში — კვირის განმავლობაში: ქალაქი ${s.regions} ₾, სოფელი ${s.village} ₾, დაბა ${s.township} ₾. გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება შესაძლებელია 14 დღის განმავლობაში.`,
+      shipping_free: x => `${x} ₾-დან მიწოდება უფასოა.`,
       related: 'შეიძლება მოგეწონოს',
       view_main: 'ნივთი', view_detail: 'დეტალი', view_photo: 'სახელოსნოდან', view_preview: 'პერსონალიზაციის პრევიუ',
       from_workshop: 'კადრი ჩვენი TikTok-იდან',
@@ -400,11 +403,16 @@ const TRIADA = (() => {
 
       // checkout
       co_title: 'შეკვეთის გაფორმება', co_contact: 'საკონტაქტო ინფორმაცია', co_first: 'სახელი', co_last: 'გვარი', co_phone: 'ტელეფონი', co_email: 'ელ-ფოსტა (არასავალდებულო)',
-      co_delivery: 'მიწოდება', ship_tbilisi: 'კურიერი თბილისში', ship_tbilisi_d: '1–2 სამუშაო დღე', ship_regions: 'რეგიონებში', ship_regions_d: '2–4 სამუშაო დღე', ship_pickup: 'თვითგატანა სახელოსნოდან', ship_pickup_d: 'შეკვეთის მზადყოფნისთანავე',
+      co_delivery: 'მიწოდება', ship_tbilisi_express: 'თბილისი — ექსპრესი', ship_tbilisi_express_d: 'მეორე დღეს', ship_tbilisi: 'თბილისი — სტანდარტული', ship_tbilisi_d: 'კვირის განმავლობაში',
+      ship_regions: 'რეგიონი — ქალაქი', ship_regions_d: 'კვირის განმავლობაში', ship_village: 'რეგიონი — სოფელი', ship_village_d: 'კვირის განმავლობაში',
+      ship_township: 'რეგიონი — დაბა', ship_township_d: 'კვირის განმავლობაში', ship_pickup: 'თვითგატანა სახელოსნოდან', ship_pickup_d: 'შეკვეთის მზადყოფნისთანავე',
+      ship_group_tbilisi: 'თბილისი', ship_group_regions: 'რეგიონები, სოფლები და დაბები', ship_group_pickup: 'თვითგატანა', co_settlement: 'სოფელი / დაბა',
       co_city: 'ქალაქი', co_address: 'მისამართი', co_note: 'კომენტარი (არასავალდებულო)',
       co_payment: 'გადახდა', pay_cod: 'გადახდა მიტანისას', pay_cod_d: 'ნაღდით ან ბარათით კურიერთან', pay_transfer: 'საბანკო გადარიცხვა', pay_transfer_d: 'რეკვიზიტებს გამოგიგზავნით', pay_card: 'ბარათით ონლაინ', pay_card_d: 'მალე',
       co_summary: 'შეკვეთის შეჯამება', shipping: 'მიწოდება', total: 'სულ', free: 'უფასო', co_place: 'შეკვეთის დადასტურება',
-      co_terms: 'შეკვეთის დადასტურებით ეთანხმებით მიწოდებისა და დაბრუნების პირობებს.',
+      co_terms_title: 'წესები და პირობები', co_terms_a: 'გავეცანი და ვეთანხმები ', co_terms_link: 'წესებსა და პირობებს', co_terms_b: '',
+      co_terms_points: ['ფასი, ქარგვა და მიწოდების ღირებულება ჩანს დადასტურებამდე.', 'გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა — მიღებიდან 14 დღეში.', 'პერსონალიზებული ნივთი (ქარგვით ან გრავირებით) არ ბრუნდება, თუ წუნი არ აქვს.'],
+      co_terms_required: 'შეკვეთისთვის საჭიროა წესებსა და პირობებზე თანხმობა', co_terms_read: 'სრული ტექსტი', co_terms_accept_btn: 'ვეთანხმები',
       err_required: 'შეავსეთ ეს ველი', err_phone: 'შეიყვანეთ სწორი ნომერი (მაგ. 555 12 34 56)', err_fix: 'გთხოვთ, შეასწოროთ მონიშნული ველები',
       err_email: 'შეიყვანეთ სწორი ელ-ფოსტა', err_too_long: 'ტექსტი ძალიან გრძელია',
       err_network: 'სერვერთან კავშირი ვერ დამყარდა. სცადეთ თავიდან.', err_items: 'ზოგიერთი ნივთი აღარ არის ხელმისაწვდომი — გადახედეთ კალათას.',
@@ -542,7 +550,7 @@ const TRIADA = (() => {
       track_signed_in: 'ყველა თქვენი შეკვეთა — „ჩემს ანგარიშში“',
       share: 'გაზიარება',
       lb_open: 'ფოტოს გადიდება', lb_prev: 'წინა ფოტო', lb_next: 'შემდეგი ფოტო',
-      trust_free_ship: n => `უფასო მიწოდება ${n} ₾-დან`, trust_cod: 'გადახდა მიტანისას', trust_label: 'რატომ ტრიადა',
+      trust_free_ship: n => `უფასო მიწოდება ${n} ₾-დან`, trust_all_georgia: 'მიწოდება მთელ საქართველოში', trust_cod: 'გადახდა მიტანისას', trust_label: 'რატომ ტრიადა',
       co_secure_footer: 'დაცული შეკვეთა — თქვენი მონაცემები მხოლოდ მიწოდებისთვის გამოიყენება', co_items: n => `${n} ნივთი`,
       gift_title: 'ეს საჩუქარია', gift_sub: 'ყუთში ფასს არ ჩავდებთ; შეგიძლიათ ბარათიც დაურთოთ', gift_message: 'ბარათის ტექსტი (არასავალდებულო)', gift_ph: 'მაგ. გილოცავ დაბადების დღეს! — ნინო',
       order_cancel: 'შეკვეთის გაუქმება', order_cancel_confirm: 'ნამდვილად გსურთ შეკვეთის გაუქმება?', order_again: 'ხელახლა შეკვეთა',
@@ -558,6 +566,13 @@ const TRIADA = (() => {
       map_hint: 'გადაადგილე რუკა, რომ ნიშანი შენს კართან აღმოჩნდეს', map_pinned: 'მდებარეობა მონიშნულია', map_locate: 'ჩემი მდებარეობა',
       map_locating: 'ვეძებთ…', map_denied: 'მდებარეობაზე წვდომა არ არის — გადაადგილე რუკა ხელით.', map_outside: 'მიწოდება მხოლოდ საქართველოში.',
       map_clear: 'მონიშვნის მოხსნა', map_invalid: 'მონიშნეთ წერტილი საქართველოში', map_view: 'რუკაზე ნახვა', map_label: 'რუკა მისამართის მოსანიშნად',
+      product_code: 'კოდი', product_code_copy: 'კოდი დაკოპირდა',
+      order_courier_title: 'შეკვეთა გადაეცა კურიერს', order_courier_hotline: 'კურიერის ცხელი ხაზი', order_tracking: 'გზავნილის კოდი',
+      order_track_parcel: 'გზავნილის თვალყურის დევნება', order_live: 'სტატუსი ავტომატურად ახლდება · ყოველ ეტაპზე SMS-ს მიიღებთ',
+      rev_video_add: 'ვიდეოს დამატება', rev_video_hint: n => `MP4, MOV ან WebM, მაქს. ${n} MB · საიტზე გამოჩნდება შემოწმების შემდეგ`,
+      rev_video_remove: 'ვიდეოს წაშლა', rev_video_pending: 'ვიდეო ელოდება დამტკიცებას', rev_video_label: 'მყიდველის ვიდეო',
+      rev_video_too_large: n => `ვიდეო ძალიან დიდია (მაქს. ${n} MB)`, rev_video_invalid: 'ეს ფაილი ვიდეო არ არის (MP4, MOV, WebM)',
+      rev_uploading: 'იტვირთება…',
       my_orders_device: 'შენახულია ამ მოწყობილობაზე', my_orders_forget: 'სიის წაშლა',
       my_orders_forget_confirm: 'წავშალოთ შეკვეთების სია ამ მოწყობილობიდან? თავად შეკვეთები არ გაუქმდება.',
       my_orders_saved: 'შეკვეთა შეინახა „ჩემ შეკვეთებში“ — სტატუსს ნებისმიერ დროს ნახავთ.',
@@ -578,7 +593,7 @@ const TRIADA = (() => {
 
     en: {
       nav_home: 'Home', nav_shop: 'Shop', nav_personalize: 'Personalise', nav_corporate: 'For companies', nav_about: 'About',
-      announce: ['Belts 25 ₾ — promo continues', 'Sizes 110–150 cm', 'Name embroidery on any item', 'Free delivery from 100 ₾', 'Made only in Georgia 🇬🇪'],
+      announce: ['Belts 25 ₾ — promo continues', 'Sizes 110–150 cm', 'Name embroidery on any item', 'Next-day delivery in Tbilisi', 'Made only in Georgia 🇬🇪'],
       search: 'Search', search_ph: 'Search belts, wallets, nardi…', search_none: 'Nothing found', search_all: 'See all results',
       cart: 'Cart', wishlist: 'Wishlist', menu: 'Menu', close: 'Close', lang_switch: 'ქართული',
 
@@ -630,9 +645,10 @@ const TRIADA = (() => {
       font_classic: 'Classic', font_modern: 'Modern', font_block: 'Block',
       chars_left: n => `${n} characters left`,
       preview_note: 'Preview is illustrative — every piece is made by hand.',
-      trust_genuine: 'Genuine leather', trust_handmade: 'Handmade in Georgia', trust_delivery: 'Delivered in 1–3 days', trust_returns: '14-day returns',
+      trust_genuine: 'Genuine leather', trust_handmade: 'Handmade in Georgia', trust_delivery: 'Next day in Tbilisi', trust_returns: '14-day returns',
       tab_desc: 'Description', tab_details: 'Details', tab_care: 'Care', tab_shipping: 'Delivery & returns',
-      shipping_text: x => `Tbilisi delivery in 1–2 working days, regions in 2–4 days. Free delivery from ${x} ₾. Unused, non-personalised items can be returned within 14 days.`,
+      shipping_text: s => `Tbilisi: next day (${s.tbilisi_express} ₾) or within a week (${s.tbilisi} ₾). Regions, within a week: city ${s.regions} ₾, village ${s.village} ₾, township ${s.township} ₾. Unused, non-personalised items can be returned within 14 days.`,
+      shipping_free: x => `Free delivery from ${x} ₾.`,
       related: 'You may also like',
       view_main: 'Product', view_detail: 'Detail', view_photo: 'Workshop', view_preview: 'Personalisation preview',
       from_workshop: 'Frame from our TikTok',
@@ -655,11 +671,16 @@ const TRIADA = (() => {
       shipping_calc: 'Delivery is calculated at checkout',
 
       co_title: 'Checkout', co_contact: 'Contact details', co_first: 'First name', co_last: 'Last name', co_phone: 'Phone', co_email: 'Email (optional)',
-      co_delivery: 'Delivery', ship_tbilisi: 'Courier in Tbilisi', ship_tbilisi_d: '1–2 working days', ship_regions: 'Regions', ship_regions_d: '2–4 working days', ship_pickup: 'Pick up from the workshop', ship_pickup_d: 'As soon as it’s ready',
+      co_delivery: 'Delivery', ship_tbilisi_express: 'Tbilisi — express', ship_tbilisi_express_d: 'Next day', ship_tbilisi: 'Tbilisi — standard', ship_tbilisi_d: 'Within a week',
+      ship_regions: 'Regions — city', ship_regions_d: 'Within a week', ship_village: 'Regions — village', ship_village_d: 'Within a week',
+      ship_township: 'Regions — township', ship_township_d: 'Within a week', ship_pickup: 'Pick up from the workshop', ship_pickup_d: 'As soon as it’s ready',
+      ship_group_tbilisi: 'Tbilisi', ship_group_regions: 'Regions, villages & townships', ship_group_pickup: 'Pick-up', co_settlement: 'Village / township',
       co_city: 'City', co_address: 'Address', co_note: 'Note (optional)',
       co_payment: 'Payment', pay_cod: 'Pay on delivery', pay_cod_d: 'Cash or card to the courier', pay_transfer: 'Bank transfer', pay_transfer_d: 'We’ll send you the details', pay_card: 'Card online', pay_card_d: 'Coming soon',
       co_summary: 'Order summary', shipping: 'Delivery', total: 'Total', free: 'Free', co_place: 'Place order',
-      co_terms: 'By placing your order you agree to our delivery and returns terms.',
+      co_terms_title: 'Terms and Conditions', co_terms_a: 'I have read and accept the ', co_terms_link: 'Terms and Conditions', co_terms_b: '',
+      co_terms_points: ['The price, embroidery and delivery cost are shown before you confirm.', 'Unused, non-personalised items can be returned or exchanged within 14 days of delivery.', 'Personalised (embroidered or engraved) items can’t be returned unless faulty.'],
+      co_terms_required: 'Please accept the Terms and Conditions to place your order', co_terms_read: 'Read in full', co_terms_accept_btn: 'I accept',
       err_required: 'Please fill in this field', err_phone: 'Enter a valid number (e.g. 555 12 34 56)', err_fix: 'Please fix the highlighted fields',
       err_email: 'Enter a valid email', err_too_long: 'This is too long',
       err_network: 'Could not reach the server. Please try again.', err_items: 'Some items are no longer available — please review your cart.',
@@ -791,7 +812,7 @@ const TRIADA = (() => {
       track_signed_in: 'All your orders are in “My account”',
       share: 'Share',
       lb_open: 'Enlarge photo', lb_prev: 'Previous photo', lb_next: 'Next photo',
-      trust_free_ship: n => `Free delivery from ${n} ₾`, trust_cod: 'Pay on delivery', trust_label: 'Why Triada',
+      trust_free_ship: n => `Free delivery from ${n} ₾`, trust_all_georgia: 'Delivery across Georgia', trust_cod: 'Pay on delivery', trust_label: 'Why Triada',
       co_secure_footer: 'Secure checkout — your details are used only for delivery', co_items: n => `${n} item${n === 1 ? '' : 's'}`,
       gift_title: 'This is a gift', gift_sub: 'We won’t put the price in the box; you can add a card', gift_message: 'Card message (optional)', gift_ph: 'e.g. Happy birthday! — Nino',
       order_cancel: 'Cancel order', order_cancel_confirm: 'Do you really want to cancel this order?', order_again: 'Order again',
@@ -807,6 +828,13 @@ const TRIADA = (() => {
       map_hint: 'Move the map so the pin sits on your door', map_pinned: 'Location pinned', map_locate: 'Use my location',
       map_locating: 'Locating…', map_denied: 'Location access is off — move the map by hand.', map_outside: 'We deliver within Georgia only.',
       map_clear: 'Remove pin', map_invalid: 'Choose a point in Georgia', map_view: 'View on map', map_label: 'Map for pinning your address',
+      product_code: 'Code', product_code_copy: 'Code copied',
+      order_courier_title: 'Handed to the courier', order_courier_hotline: 'Courier hotline', order_tracking: 'Tracking code',
+      order_track_parcel: 'Track the parcel', order_live: 'Status updates automatically · you get an SMS at every step',
+      rev_video_add: 'Add a video', rev_video_hint: n => `MP4, MOV or WebM, up to ${n} MB · shown once we’ve checked it`,
+      rev_video_remove: 'Remove video', rev_video_pending: 'Your video is waiting for approval', rev_video_label: 'Customer video',
+      rev_video_too_large: n => `The video is too large (max ${n} MB)`, rev_video_invalid: 'That file isn’t a video (MP4, MOV, WebM)',
+      rev_uploading: 'Uploading…',
       my_orders_device: 'Saved on this device', my_orders_forget: 'Remove list',
       my_orders_forget_confirm: 'Remove the order list from this device? The orders themselves stay as they are.',
       my_orders_saved: 'Saved under “My orders” — check its status any time.',
@@ -836,7 +864,9 @@ const TRIADA = (() => {
     cancelled:     { ka: 'გაუქმებული',       en: 'Cancelled',      color: '#b42318' }
   };
   const PAYMENT_METHODS = ['cod', 'transfer'];          // 'card' is added once a bank gateway is connected
-  const SHIPPING_METHODS = ['tbilisi', 'regions', 'pickup'];
+  // delivery options, grouped as the customer sees them at checkout
+  const SHIPPING_GROUPS = [['tbilisi', ['tbilisi_express', 'tbilisi']], ['regions', ['regions', 'village', 'township']], ['pickup', ['pickup']]];
+  const SHIPPING_METHODS = SHIPPING_GROUPS.flatMap(([, methods]) => methods);
   const ENGRAVING_FONTS = ['classic', 'modern', 'block'];
 
   const CORP_TIERS = [
@@ -845,10 +875,10 @@ const TRIADA = (() => {
     { qty: '100+', disc: '20%' }
   ];
 
-  return { CONFIG, COLORS, CATEGORIES, PRODUCTS, TIKTOK, FAQ, I18N, CORP_TIERS, ORDER_STATUSES, PAYMENT_METHODS, SHIPPING_METHODS, ENGRAVING_FONTS };
+  return { CONFIG, COLORS, CATEGORIES, PRODUCTS, TIKTOK, FAQ, I18N, CORP_TIERS, ORDER_STATUSES, PAYMENT_METHODS, SHIPPING_METHODS, SHIPPING_GROUPS, ENGRAVING_FONTS };
 })();
 
 export const {
   CONFIG, COLORS, CATEGORIES, PRODUCTS, TIKTOK, FAQ, I18N, CORP_TIERS,
-  ORDER_STATUSES, PAYMENT_METHODS, SHIPPING_METHODS, ENGRAVING_FONTS
+  ORDER_STATUSES, PAYMENT_METHODS, SHIPPING_METHODS, SHIPPING_GROUPS, ENGRAVING_FONTS
 } = TRIADA;

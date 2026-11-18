@@ -8,7 +8,7 @@
 გაზომეთ თქვენი ამჟამინდელი ქამარი ბალთიდან იმ ნახვრეტამდე, რომელსაც ყველაზე ხშირად იყენებთ, ან შარვლის წელის ზომას დაუმატეთ 15 სმ. პროდუქტის გვერდზე ზომის კალკულატორიც გვაქვს.
 
 **რამდენ ხანში მივიღებ შეკვეთას?**
-თბილისში — 1–2 სამუშაო დღეში, რეგიონებში — 2–4 სამუშაო დღეში. პერსონალიზებულ ნივთს დამატებით 1–2 დღე სჭირდება.
+თბილისში — მეორე დღეს (10 ₾) ან კვირის განმავლობაში (6 ₾). რეგიონებში — კვირის განმავლობაში: ქალაქი 8 ₾, სოფელი და დაბა 13 ₾. პერსონალიზებულ ნივთს დამატებით 1–2 დღე სჭირდება. ყოველ ეტაპზე SMS-ით გაცნობებთ.
 
 **შესაძლებელია სახელის ან ლოგოს ქარგვა?**
 დიახ! ნებისმიერ ნივთზე შეგვიძლია ინიციალების, სახელის, თარიღის ან კომპანიის ლოგოს ქარგვა/გრავირება. სცადეთ ჩვენი პერსონალიზაციის სტუდია.
@@ -21,8 +21,8 @@
 
 ## მიწოდება
 
-- კურიერი თბილისში — 1–2 სამუშაო დღე
-- რეგიონებში — 2–4 სამუშაო დღე
+- თბილისი — სტანდარტული — კვირის განმავლობაში
+- რეგიონი — ქალაქი — კვირის განმავლობაში
 - თვითგატანა სახელოსნოდან — შეკვეთის მზადყოფნისთანავე
 - პერსონალიზებულ (ქარგვით ან გრავირებით) ნივთს მზადებისთვის დამატებით 1–2 სამუშაო დღე სჭირდება.
 
@@ -74,7 +74,7 @@
 Measure your current belt from the buckle to the hole you use most, or add 15 cm to your trouser waist size. There is a size calculator on every belt page.
 
 **How fast is delivery?**
-Tbilisi: 1–2 working days. Regions: 2–4 working days. Personalised items need 1–2 extra days.
+Tbilisi: next day (10 ₾) or within a week (6 ₾). Regions, within a week: city 8 ₾, village or township 13 ₾. Personalised items need 1–2 extra days. You get an SMS at every step.
 
 **Can you add a name or logo?**
 Yes! We can add initials, a name, a date or your company logo to any item. Try our personalisation studio.
@@ -87,8 +87,8 @@ Unused, non-personalised items can be returned or exchanged within 14 days of de
 
 ## Delivery
 
-- Courier in Tbilisi — 1–2 working days
-- Regions — 2–4 working days
+- Tbilisi — standard — Within a week
+- Regions — city — Within a week
 - Pick up from the workshop — As soon as it’s ready
 - Personalised items (embroidered or engraved) need 1–2 extra working days.
 

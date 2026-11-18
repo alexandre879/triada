@@ -17,4 +17,6 @@ ART_CHOICES = [
     ('bag', 'ჩანთა'), ('nardi', 'ნარდი'), ('nardiCustom', 'ნარდი (გრავირებით)'), ('giftset', 'ნაკრები'),
 ]
 BADGES = ['promo', 'new', 'bestseller', 'gift']
+# product codes (Product.code): category prefix + a running number, e.g. BLT-1001
+CODE_PREFIX = {'belts': 'BLT', 'wallets': 'WLT', 'accessories': 'ACC', 'nardi': 'NRD', 'bags': 'BAG', 'sets': 'SET'}
 ENGRAVING_FONTS = ['classic', 'modern', 'block']

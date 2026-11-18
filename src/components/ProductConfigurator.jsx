@@ -139,6 +139,23 @@ export function SizeCalculator({ onPick }) {
  * The buying panel. `heading` sets the title tag (h1 on the product page),
  * `details` shows the description/care/delivery accordions, `buyNow` adds a one-click checkout button.
  */
+/** The product's unique code (e.g. BLT-1001) — customers can quote it; tap to copy. */
+function ProductCode({ code }) {
+  const { t } = useLang();
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    navigator.clipboard?.writeText(code).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1600);
+    }).catch(() => {});
+  };
+  return (
+    <button type="button" className="pdp-code" onClick={copy} aria-live="polite">
+      {copied ? <><Icon name="check" /> {t('product_code_copy')}</> : <>{t('product_code')}: <b>{code}</b></>}
+    </button>
+  );
+}
+
 export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, buyNow = false, hideTitle = false, buyRef }) {
   const { t, L } = useLang();
   const { add, wish, toggleWish } = useStore();
@@ -169,6 +186,7 @@ export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, b
         <strong>{money(cfg.unit)}</strong>
         {cfg.engraved && !p.personalIncluded && <small>{money(p.price)} + {money(CONFIG.engravingFee)} {t('personalization').toLowerCase()}</small>}
       </div>
+      {p.code && <ProductCode code={p.code} />}
       <p className="pdp-short">{L(p.short)}</p>
 
       <div className="opt">
@@ -260,7 +278,8 @@ export function ProductOptions({ cfg, heading: Heading = 'h2', details = true, b
           <details className="acc">
             <summary>{t('tab_shipping')}<Icon name="plus" /></summary>
             <div className="acc-body">
-              {t('shipping_text', CONFIG.freeShipFrom)} <a className="link-btn" href="/help#delivery">{t('more_info')}</a>
+              {t('shipping_text', CONFIG.shipping)}{CONFIG.freeShipFrom > 0 && ` ${t('shipping_free', CONFIG.freeShipFrom)}`}{' '}
+              <a className="link-btn" href="/help#delivery">{t('more_info')}</a>
             </div>
           </details>
         </div>

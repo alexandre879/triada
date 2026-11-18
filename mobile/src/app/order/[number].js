@@ -151,6 +151,23 @@ export default function Order() {
           ? <Button title={t('order_cancel')} variant="ghost" small onPress={cancel} style={{ flex: 1 }} /> : null}
       </View>
 
+      {order.courier ? (
+        <Card>
+          <Caps size={13} color={C.ink}>🚚 {t('courier_title')}{order.courier.name ? ` — ${order.courier.name}` : ''}</Caps>
+          {order.courier.trackingCode ? (
+            <T size={14}>{t('tracking')}: <T bold size={14} color={C.gold2}>{order.courier.trackingCode}</T></T>
+          ) : null}
+          {order.courier.trackingUrl ? (
+            <Pressable onPress={() => Linking.openURL(order.courier.trackingUrl)}><Caps size={12} color={C.gold}>{t('track_parcel')} →</Caps></Pressable>
+          ) : null}
+          {order.courier.phone ? (
+            <Pressable onPress={() => Linking.openURL(`tel:${order.courier.phone.replace(/[^\d+]/g, '')}`)} style={st.mapLink}>
+              <Icon name="phone" size={16} color={C.gold} /><T size={14} color={C.gold2}>{t('courier_hotline')}: {order.courier.phone}</T>
+            </Pressable>
+          ) : null}
+        </Card>
+      ) : null}
+
       <Card>
         <T muted size={13}>{t(`ship_${order.shippingMethod}`)}{order.address ? ` — ${order.city}, ${order.address}` : ''}</T>
         {order.location ? (

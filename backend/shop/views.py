@@ -5,7 +5,7 @@ import html as html_lib
 import logging
 import re
 
-from django.http import Http404, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpResponse, HttpResponseRedirect, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.utils.html import escape
 from django.db import connection
@@ -34,8 +34,12 @@ def public_config():
     """Prices/fees the storefront displays — always the server's values."""
     return {
         'engravingFee': SHOP['ENGRAVING_FEE'],
-        'freeShipFrom': SHOP['FREE_SHIPPING_FROM'],
+        'freeShipFrom': SHOP['FREE_SHIPPING_FROM'],  # 0 = no free delivery
         'shipping': SHOP['SHIPPING'],
+        'shippingDays': SHOP['SHIPPING_DAYS'],
+        'courier': {'name': SHOP['COURIER']['NAME'], 'phone': SHOP['COURIER']['PHONE']},
+        'termsVersion': SHOP['TERMS_VERSION'],
+        'videoMaxMb': settings.MAX_VIDEO_UPLOAD_MB,
         'beltSizes': SHOP['BELT_SIZES'],
         'maxEngraving': SHOP['MAX_ENGRAVING'],
         'paymentMethods': [c for c, _ in Order.Payment.choices],
@@ -308,9 +312,51 @@ def robots(request):
     return HttpResponse('\n'.join(lines) + '\n', content_type='text/plain; charset=utf-8')
 
 
+RANGE = re.compile(r'^bytes=(\d*)-(\d*)$')
+
+
 def media(request, path):
-    """Uploaded photos from local disk (when S3 isn't used). Names are unique, so cache forever."""
-    response = static_serve(request, path, document_root=settings.MEDIA_ROOT)
+    """Uploaded photos and review videos from local disk (when S3 isn't used). Names are unique, so cache forever.
+    Videos are sent in pieces when the browser asks for a byte range — iPhones won't play a video otherwise."""
+    rng = RANGE.match(request.headers.get('Range', '').strip())
+    if rng and (rng.group(1) or rng.group(2)):
+        from django.utils._os import safe_join
+        import mimetypes
+        import os
+        try:
+            full = safe_join(str(settings.MEDIA_ROOT), path)
+        except Exception:  # noqa: BLE001 — a path outside the media folder
+            raise Http404
+        if not os.path.isfile(full):
+            raise Http404
+        size = os.path.getsize(full)
+        if rng.group(1):
+            start = int(rng.group(1))
+            end = min(int(rng.group(2)) if rng.group(2) else size - 1, size - 1)
+        else:  # "bytes=-500": the last 500 bytes
+            start, end = max(0, size - int(rng.group(2))), size - 1
+        if start >= size or start > end:
+            response = HttpResponse(status=416)
+            response['Content-Range'] = f'bytes */{size}'
+            return response
+
+        def chunks(f, left):
+            with f:
+                f.seek(start)
+                while left > 0:
+                    block = f.read(min(64 * 1024, left))
+                    if not block:
+                        break
+                    left -= len(block)
+                    yield block
+
+        response = StreamingHttpResponse(chunks(open(full, 'rb'), end - start + 1), status=206,
+                                         content_type=mimetypes.guess_type(full)[0] or 'application/octet-stream')
+        response['Content-Range'] = f'bytes {start}-{end}/{size}'
+        response['Content-Length'] = str(end - start + 1)
+    else:
+        response = static_serve(request, path, document_root=settings.MEDIA_ROOT)
+    response['Accept-Ranges'] = 'bytes'
     response['Cache-Control'] = 'public, max-age=31536000, immutable'
     return response
 
@@ -389,11 +435,13 @@ def _origin(url: str) -> str:
 
 
 def storefront_csp() -> str:
-    media = ' '.join(filter(None, [f"https://{d}" for d in [settings.STORAGES['default'].get('OPTIONS', {}).get('custom_domain')] if d]))
-    media = ' '.join(filter(None, [media, _origin(settings.MAP['TILES'])]))  # map tiles on the checkout
+    uploads = ' '.join(filter(None, [f"https://{d}" for d in [settings.STORAGES['default'].get('OPTIONS', {}).get('custom_domain')] if d]))
+    media = ' '.join(filter(None, [uploads, _origin(settings.MAP['TILES'])]))  # map tiles on the checkout
     return '; '.join([
         "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-        "font-src 'self'", f"img-src 'self' data: blob: {media}".strip(), "connect-src 'self'",
+        "font-src 'self'", f"img-src 'self' data: blob: {media}".strip(),
+        f"media-src 'self' blob: {uploads}".strip(),   # review videos (blob: = preview before uploading)
+        "connect-src 'self'",
         "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'",
     ])
 

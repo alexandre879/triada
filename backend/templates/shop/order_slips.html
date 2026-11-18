@@ -47,7 +47,7 @@
     <tr><th>ნივთი</th><th>ფერი</th><th>ზომა</th><th>რაოდ.</th></tr>
     {% for i in o.items.all %}
     <tr>
-      <td><b>{{ i.name_ka }}</b>{% if i.engraving %}<br><span class="muted">ქარგვა ({{ i.font|default:"classic" }}):</span><br><span class="engrave">{{ i.engraving }}</span>{% endif %}</td>
+      <td><b>{{ i.name_ka }}</b>{% if i.product_code %} <span class="muted">· {{ i.product_code }}</span>{% endif %}{% if i.engraving %}<br><span class="muted">ქარგვა ({{ i.font|default:"classic" }}):</span><br><span class="engrave">{{ i.engraving }}</span>{% endif %}</td>
       <td>{{ i.color_name }}</td>
       <td>{% if i.size %}{{ i.size }} სმ{% else %}—{% endif %}</td>
       <td><b>× {{ i.qty }}</b></td>

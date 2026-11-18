@@ -42,7 +42,7 @@ function SearchPanel({ onClose }) {
     if (!q.trim()) return [];
     return products.filter(p => {
       const cat = CATEGORIES.find(c => c.id === p.cat);
-      return matchesQuery(searchIndex([p.name.ka, p.name.en, cat?.ka, cat?.en, ...p.colors.flatMap(c => [COLORS[c].ka, COLORS[c].en])]), q);
+      return matchesQuery(searchIndex([p.code, p.name.ka, p.name.en, cat?.ka, cat?.en, ...p.colors.flatMap(c => [COLORS[c].ka, COLORS[c].en])]), q);
     }).slice(0, 6);
   }, [q, products]);
 

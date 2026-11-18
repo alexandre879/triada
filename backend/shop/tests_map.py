@@ -24,7 +24,7 @@ class MapPinTests(TestCase):
         self.api = signed_in_client()
 
     def order(self, shipping='tbilisi', **pin):
-        return self.api.post('/api/orders/', {'customer': {**CUSTOMER, **pin}, 'shippingMethod': shipping, 'paymentMethod': 'cod',
+        return self.api.post('/api/orders/', {'customer': {**CUSTOMER, **pin}, 'acceptTerms': True, 'shippingMethod': shipping, 'paymentMethod': 'cod',
                                               'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
 
     def test_pin_is_stored_and_shown(self):
@@ -62,7 +62,7 @@ class MapPinTests(TestCase):
         self.assertContains(page, 'https://www.google.com/maps/search/?api=1&amp;query=41.709123,44.755600')
 
     def test_printable_slips_for_workshop_and_courier(self):
-        self.api.post('/api/orders/', {'customer': {**CUSTOMER, **VAKE}, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
+        self.api.post('/api/orders/', {'customer': {**CUSTOMER, **VAKE}, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod',
                                        'items': [{'id': 'belt-classic', 'color': 'black', 'size': 120, 'text': 'NIKA'}]}, format='json')
         self.order(shipping='pickup')
         staff = get_user_model().objects.create_superuser('owner', 'o@example.com', 'pass-12345!')
@@ -76,10 +76,10 @@ class MapPinTests(TestCase):
         self.assertEqual(html.count('<svg'), 1)  # QR only for the order with a map pin
 
     def test_gift_orders_carry_the_card_message_to_the_slip(self):
-        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': True,
+        res = self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': True,
                                              'giftMessage': 'გილოცავ დაბადების დღეს!', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
         self.assertEqual((res.json()['order']['gift'], res.json()['order']['giftMessage']), (True, 'გილოცავ დაბადების დღეს!'))
-        plain = self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': False,
+        plain = self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': False,
                                                'giftMessage': 'ignored', 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
         self.assertEqual(plain.json()['order']['giftMessage'], '')  # a message only for gifts
         staff = get_user_model().objects.create_superuser('owner', 'o@example.com', 'pass-12345!')
@@ -88,7 +88,7 @@ class MapPinTests(TestCase):
         html = self.client.post(f'/{settings.ADMIN_URL}shop/order/', {'action': 'print_slips', '_selected_action': [gift.pk]}).content.decode()
         self.assertIn('ყუთში ფასი არ ჩადოთ', html)
         self.assertIn('გილოცავ დაბადების დღეს!', html)
-        self.assertEqual(self.api.post('/api/orders/', {'customer': CUSTOMER, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': True,
+        self.assertEqual(self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi', 'paymentMethod': 'cod', 'gift': True,
                                                         'giftMessage': 'x' * 201, 'items': [{'id': 'keychain', 'color': 'red'}]}, format='json').json()['fields'],
                          {'giftMessage': 'too_long'})
 

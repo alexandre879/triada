@@ -10,7 +10,7 @@ import { localeOf, useLang } from '../lib/i18n.jsx';
 import { rememberOrder, savedOrders } from '../lib/myorders.js';
 import { useRoute } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
-import { money, useStore } from '../lib/store.jsx';
+import { foreignMoney, money, useStore } from '../lib/store.jsx';
 import { LAST_ORDER_KEY } from './Checkout.jsx';
 
 const FLOW = ['new', 'confirmed', 'shipped'];  // received → confirmed → shipped
@@ -67,6 +67,7 @@ function PayPanel({ order }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const failed = order.paymentStatus === 'failed';
+  const viaPaypal = order.paymentProvider === 'paypal';
   const pay = async () => {
     setBusy(true);
     setError('');
@@ -80,10 +81,10 @@ function PayPanel({ order }) {
   };
   return (
     <div className={`co-card pay-panel ${failed ? 'is-failed' : ''}`}>
-      <p>{failed ? t('pay_failed_text') : t('secure_payment')}</p>
+      <p>{failed ? t(viaPaypal ? 'paypal_failed_text' : 'pay_failed_text') : t(viaPaypal ? 'paypal_secure' : 'secure_payment')}</p>
       {error && <p className="form-alert" role="alert">{error}</p>}
       <button className="btn btn-primary btn-lg" onClick={pay} disabled={busy}>
-        <Icon name="card" /> {busy ? t('co_redirecting') : `${failed ? t('pay_retry') : t('pay_now')} · ${money(order.total)}`}
+        {!viaPaypal && <Icon name="card" />} {busy ? t('co_redirecting') : `${failed ? t('pay_retry') : t(viaPaypal ? 'paypal_go' : 'pay_now')} · ${money(order.total)}`}
       </button>
     </div>
   );
@@ -124,10 +125,11 @@ function OrderSelfService({ order, onChange }) {
   );
 }
 
-function OrderDetails({ order, fresh, returning, checking, startFailed, onChange }) {
+function OrderDetails({ order, fresh, returning, checking, startFailed, cancelled, onChange }) {
   const { t, L, lang } = useLang();
   const waText = `${t('order_no')}: ${order.number}`;
   const card = order.paymentMethod === 'card';
+  const viaPaypal = order.paymentProvider === 'paypal';
   const paid = PAID.includes(order.paymentStatus);
 
   // headline: thank-you for new orders; for card payments, what the bank said
@@ -138,6 +140,8 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
     else if (order.paymentStatus === 'failed') head = { icon: 'close', tone: 'bad', title: t('pay_failed_title') };
     else if (order.paymentStatus === 'pending') head = { icon: 'clock', tone: 'wait', title: t('pay_status_pending') };
   }
+  // came back with "Cancel" on PayPal's page: nothing was charged, the order is kept
+  if (card && cancelled && !paid) head = { icon: 'close', tone: 'bad', title: t('pay_cancelled_title') };
   const showPay = card && !paid && !checking && order.status !== 'cancelled';
 
   return (
@@ -148,6 +152,7 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
       {fresh && (!card || paid) && <p className="muted">{t('order_next')}</p>}
       {fresh && <p className="saved-note"><Icon name="check" /> <a href="/order">{t('my_orders_saved')}</a></p>}
       {card && order.paymentStatus === 'pending' && !checking && returning && <p className="muted">{t('pay_pending_text')}</p>}
+      {card && cancelled && !paid && <p className="muted">{t('pay_cancelled_text')}</p>}
 
       {startFailed && showPay && <p className="form-alert" role="alert">{t('err_payment')}</p>}
       {showPay && <PayPanel order={order} />}
@@ -224,7 +229,8 @@ function OrderDetails({ order, fresh, returning, checking, startFailed, onChange
           <div>
             <dt>{t('co_payment')}</dt>
             <dd>
-              {t(`pay_${order.paymentMethod}`)}{card && order.paymentProvider && ` · ${bankName(order.paymentProvider, L)}`}
+              {viaPaypal ? 'PayPal' : <>{t(`pay_${order.paymentMethod}`)}{card && order.paymentProvider && ` · ${bankName(order.paymentProvider, L)}`}</>}
+              {order.charged && ` · ${foreignMoney(order.charged.amount, order.charged.currency, lang)}`}
               {(card || order.paymentStatus !== 'unpaid') && (
                 <span className={`pay-badge pay-${order.paymentStatus}`}>{t(`pay_status_${order.paymentStatus}`)}</span>
               )}
@@ -356,7 +362,8 @@ export default function OrderPage({ number }) {
   return (
     <section className="wrap">
       {order
-        ? <OrderDetails order={order} fresh={!!initial} returning={returning} checking={checking} startFailed={query.payment === 'error'} onChange={setOrder} />
+        ? <OrderDetails order={order} fresh={!!initial} returning={returning} checking={checking} startFailed={query.payment === 'error'}
+            cancelled={query.payment === 'cancel'} onChange={setOrder} />
         : number && owned === 'checking' ? <div className="page-loading" aria-busy="true" />
           : <Lookup key={number} initialNumber={number} onFound={setOrder} />}
     </section>

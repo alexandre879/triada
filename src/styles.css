@@ -970,6 +970,10 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 }
 
 /* ---------- card payments ---------- */
+.paypal-mark { display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 99px; background: #ffc439; font-size: 12px; font-weight: 800; font-style: italic; letter-spacing: -.01em; line-height: 1; }
+.paypal-mark b { color: #003087; }
+.paypal-mark i { color: #0070e0; }
+.paypal-quote { font-family: var(--serif); font-size: 21px; color: var(--gold-2); }
 .card-marks { display: flex; gap: 4px; }
 .card-marks i { padding: 3px 6px; border-radius: 5px; border: 1px solid var(--line-2); font-size: 9.5px; font-style: normal; font-weight: 800; letter-spacing: .06em; color: var(--ink-2); }
 .pay-card-box { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--bg-2); border: 1px solid var(--line); }

@@ -112,8 +112,15 @@ class OnlinePaymentInline(TabularInline):
     can_delete = False
     tab = True
     verbose_name_plural = 'ონლაინ გადახდები'
-    fields = ['provider', 'provider_payment_id', 'status', 'amount', 'refunded_amount', 'created_at']
+    fields = ['provider', 'provider_payment_id', 'status', 'amount', 'charged', 'refunded_amount', 'created_at']
     readonly_fields = fields
+
+    @admin.display(description='ჩამოიჭრა')
+    def charged(self, obj):
+        """PayPal: what the customer actually paid, in dollars/euros, at the National Bank rate of that day."""
+        if obj.charged_amount is None or obj.currency == 'GEL':
+            return '—'
+        return f'{obj.charged_amount} {obj.currency} (1 {obj.currency} = {obj.exchange_rate} ₾)'
 
     def has_add_permission(self, request, obj=None):
         return False

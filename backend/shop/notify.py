@@ -55,5 +55,6 @@ def order_message(order) -> str:
 def paid_message(payment) -> str:
     from .payments import NAMES
     order = payment.order
-    return (f'✅ <b>გადახდილია {order.number}</b> — {payment.amount} ₾\n'
+    charged = f' ({payment.charged_amount} {payment.currency})' if payment.charged_amount and payment.currency != 'GEL' else ''
+    return (f'✅ <b>გადახდილია {order.number}</b> — {payment.amount} ₾{charged}\n'
             f'💳 {NAMES.get(payment.provider, {}).get("ka", payment.provider)} · 👤 {escape(order.customer_name)} · 📞 {order.phone}')

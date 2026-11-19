@@ -7,6 +7,7 @@ from .http import PaymentError  # noqa: F401  (re-exported)
 NAMES = {
     'bog': {'ka': 'საქართველოს ბანკი', 'en': 'Bank of Georgia'},
     'tbc': {'ka': 'თიბისი ბანკი', 'en': 'TBC Bank'},
+    'paypal': {'ka': 'PayPal', 'en': 'PayPal'},
     'test': {'ka': 'სატესტო ბანკი', 'en': 'Test bank'},
 }
 

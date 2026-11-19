@@ -535,6 +535,10 @@ class OnlinePayment(models.Model):
     status = models.CharField('სტატუსი', max_length=20, choices=Status.choices, default=Status.PENDING)
     amount = models.DecimalField('თანხა', max_digits=10, decimal_places=2)
     refunded_amount = models.DecimalField('დაბრუნებული', max_digits=10, decimal_places=2, default=0)
+    # PayPal has no lari: what the customer was actually charged, and the National Bank rate used
+    currency = models.CharField('ვალუტა', max_length=3, default='GEL')
+    charged_amount = models.DecimalField('ჩამოჭრილი თანხა (ვალუტაში)', max_digits=10, decimal_places=2, null=True, blank=True)
+    exchange_rate = models.DecimalField('კურსი (₾ ერთეულზე)', max_digits=10, decimal_places=4, null=True, blank=True)
     redirect_url = models.URLField('გადახდის გვერდი', max_length=500, blank=True)
     raw = models.JSONField('ბანკის ბოლო პასუხი', default=dict, blank=True)
     created_at = models.DateTimeField('შეიქმნა', auto_now_add=True)

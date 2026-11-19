@@ -240,7 +240,7 @@ SHOP = {
         'TRACKING_URL': os.environ.get('COURIER_TRACKING_URL', ''),  # e.g. https://courier.ge/track?code={code}
     },
     # Terms and Conditions every customer accepts at checkout; change together with LEGAL_UPDATED in src/legal.js
-    'TERMS_VERSION': '2026-11-18',
+    'TERMS_VERSION': '2026-11-19',
     'BELT_SIZES': list(range(110, 151, 5)),
     'MAX_ENGRAVING': 12,
     'WHATSAPP': os.environ.get('SHOP_WHATSAPP', ''),
@@ -302,6 +302,17 @@ PAYMENTS = {
         'CLIENT_ID': os.environ.get('TBC_CLIENT_ID', ''),
         'CLIENT_SECRET': os.environ.get('TBC_CLIENT_SECRET', ''),
         'API_URL': os.environ.get('TBC_API_URL', 'https://api.tbcbank.ge/v1/tpay').rstrip('/'),
+    },
+    # PayPal (shop/payments/paypal.py): on as soon as both keys are set. PayPal has no lari, so the customer is charged
+    # in PAYPAL_CURRENCY at the National Bank of Georgia's official rate (+ PAYPAL_RATE_MARKUP %, e.g. to cover fees).
+    # PAYPAL_MODE=sandbox (PayPal's test money) only works together with PAYMENT_TEST_MODE, so never on the live shop.
+    'PAYPAL': {
+        'CLIENT_ID': os.environ.get('PAYPAL_CLIENT_ID', ''),
+        'CLIENT_SECRET': os.environ.get('PAYPAL_CLIENT_SECRET', ''),
+        'MODE': 'live' if os.environ.get('PAYPAL_MODE', 'live').strip().lower() == 'live' else 'sandbox',
+        'CURRENCY': 'EUR' if os.environ.get('PAYPAL_CURRENCY', '').strip().upper() == 'EUR' else 'USD',
+        'RATE_MARKUP': Decimal(os.environ.get('PAYPAL_RATE_MARKUP') or '0'),
+        'API_URL': os.environ.get('PAYPAL_API_URL', '').rstrip('/'),  # only for local tests against a stand-in PayPal
     },
 }
 

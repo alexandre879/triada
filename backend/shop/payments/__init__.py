@@ -12,19 +12,22 @@ from django.db import transaction
 
 from .base import NAMES, PaymentError
 from .bog import BOG
+from .paypal import PayPal
 from .tbc import TBC
 from .testbank import TestBank
 
 log = logging.getLogger('shop')
-ADAPTERS = {'bog': BOG, 'tbc': TBC, 'test': TestBank}
+ADAPTERS = {'bog': BOG, 'tbc': TBC, 'paypal': PayPal, 'test': TestBank}
 ORDER_PRIORITY = ['paid', 'partially_refunded', 'refunded', 'pending', 'failed']
 
 __all__ = ['PaymentError', 'enabled_providers', 'get_provider', 'public_providers', 'start_payment', 'sync_payment', 'refund_payment']
 
 
 def enabled_providers() -> list[str]:
-    """Banks the shop accepts right now (configured with credentials), test bank last."""
+    """Banks the shop accepts right now (configured with credentials), then PayPal (once its keys are set), test bank last."""
     names = [n for n in settings.PAYMENTS['PROVIDERS'] if n in ('bog', 'tbc') and ADAPTERS[n]().configured()]
+    if PayPal().configured():
+        names.append('paypal')
     if TestBank().configured():
         names.append('test')
     return names
@@ -37,7 +40,18 @@ def get_provider(name: str):
 
 
 def public_providers() -> list[dict]:
-    return [{'id': n, 'name': NAMES[n], 'test': n == 'test'} for n in enabled_providers()]
+    providers = []
+    for n in enabled_providers():
+        entry = {'id': n, 'name': NAMES[n], 'test': n == 'test'}
+        if n == 'paypal':
+            paypal = PayPal()
+            entry['test'] = paypal.sandbox
+            quote = paypal.quote(1)  # lets checkout show "≈ $…" before the order exists
+            if not quote:
+                continue  # no exchange rate → can't charge the right amount, so don't offer PayPal right now
+            entry.update(currency=quote[0], rate=float(quote[2]), markup=float(paypal.cfg['RATE_MARKUP']))
+        providers.append(entry)
+    return providers
 
 
 def _urls(order, provider: str) -> dict:
@@ -45,6 +59,7 @@ def _urls(order, provider: str) -> dict:
     return {
         'site': site,
         'return': f'{site}/order/{order.number}?payment=return',
+        'cancel': f'{site}/order/{order.number}?payment=cancel',
         'callback': f'{site}/api/payments/{provider}/callback/',
     }
 
@@ -64,7 +79,7 @@ def start_payment(order):
     payment.provider_payment_id = pid
     payment.redirect_url = redirect_url
     payment.raw = raw
-    payment.save(update_fields=['provider_payment_id', 'redirect_url', 'raw', 'updated_at'])
+    payment.save(update_fields=['provider_payment_id', 'redirect_url', 'raw', 'currency', 'charged_amount', 'exchange_rate', 'updated_at'])
     if order.payment_status in (Order.PaymentStatus.UNPAID, Order.PaymentStatus.FAILED):
         order.payment_status = Order.PaymentStatus.PENDING
         order.save(update_fields=['payment_status', 'updated_at'])
@@ -87,6 +102,9 @@ def sync_payment(payment):
     provider = ADAPTERS[payment.provider]()
     status, paid, refunded, raw = provider.fetch(payment)
     with transaction.atomic():
+        # one update at a time per payment (the customer's return and the bank's/PayPal's notice can arrive together),
+        # so "payment received" is announced once
+        type(payment).objects.select_for_update().only('pk').get(pk=payment.pk)
         payment.refresh_from_db()
         was_paid = payment.status == 'paid'
         if status:

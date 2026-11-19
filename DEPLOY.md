@@ -142,6 +142,32 @@ The dashboard shows the SMS balance (red below `SMS_LOW_BALANCE`) and failed SMS
 or sender name is wrong, a Telegram alert is sent (when Telegram is set up). Every order SMS is fitted into one
 160-character message.
 
+## PayPal
+
+PayPal appears at checkout as its own option as soon as its two keys are set. PayPal has no lari, so the customer is
+charged in US dollars (or euros) at the National Bank of Georgia's official rate of the day; checkout shows the
+approximate amount, PayPal shows the exact one, and the admin shows what was charged (order → ონლაინ გადახდები).
+
+1. A **PayPal Business** account for the shop (paypal.com → Sign up → Business), verified, with a card or bank account
+   for withdrawals. Georgia is supported for sending, receiving and withdrawing.
+2. **developer.paypal.com** → sign in with that account → **Apps & Credentials** → switch to **Live** → **Create App**
+   ("Triada", type Merchant) → copy the **Client ID** and the **Secret**.
+3. On the server, in the project folder:
+   ```bash
+   bash deploy/set-env.sh PAYPAL_CLIENT_ID <client id>
+   bash deploy/set-env.sh PAYPAL_CLIENT_SECRET        # typed hidden
+   ```
+4. Recommended — **webhook** (finishes a payment even if the customer closes the window right after paying): in the
+   same app → **Webhooks → Add webhook** → URL `https://triadasell.com/api/payments/paypal/callback/` → events
+   *Checkout order approved*, *Payment capture completed*, *Payment capture denied*, *Payment capture refunded*.
+   The shop never trusts a webhook's content: it always asks PayPal for the real status.
+5. Optional: `PAYPAL_CURRENCY=EUR` instead of dollars; `PAYPAL_RATE_MARKUP=3` adds 3 % on top of the rate (PayPal
+   keeps a fee on each payment and converts when you withdraw).
+
+Refunds: cancel the order, then Admin → შეკვეთები → select it → **თანხის დაბრუნება** — the money goes back
+through PayPal in the same currency. Test mode: `PAYPAL_MODE=sandbox` with sandbox keys works only together with
+`PAYMENT_TEST_MODE=1` (local testing), so test money can never be taken on the live shop.
+
 ## Settings worth knowing
 
 | Setting | What it does |

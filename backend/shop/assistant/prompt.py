@@ -78,8 +78,12 @@ def _rules() -> str:
     shop = settings.SHOP
     ship = shop['SHIPPING']
     pay = ['cash or card to the courier on delivery', 'bank transfer (details sent after the order is confirmed)']
-    if [p for p in enabled_providers() if p != 'test']:
+    providers = enabled_providers()
+    if [p for p in providers if p not in ('test', 'paypal')]:
         pay.append('online by card on the bank\'s secure page')
+    if 'paypal' in providers:
+        pay.append(f"PayPal (PayPal has no lari, so it is charged in {settings.PAYMENTS['PAYPAL']['CURRENCY']} at the "
+                   "National Bank of Georgia's rate of the day; checkout shows the approximate amount)")
     free = (f" Free courier delivery for orders from {_money(shop['FREE_SHIPPING_FROM'])} (after discounts)."
             if shop['FREE_SHIPPING_FROM'] > 0 else '')
     lines = [

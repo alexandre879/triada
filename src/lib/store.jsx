@@ -1,8 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { CONFIG } from '../data.js';
 import { byId, useCatalog } from './catalog.jsx';
+import { localeOf } from './i18n.jsx';
 
 export { byId };
+
+// PayPal amounts (it has no lari): 11.57 USD → "$11.57" in the visitor's language
+export const foreignMoney = (n, currency, lang) =>
+  new Intl.NumberFormat(localeOf(lang), { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(Math.round(Number(n) * 100) / 100);
 
 const StoreContext = createContext(null);
 

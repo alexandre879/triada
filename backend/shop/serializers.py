@@ -354,13 +354,21 @@ class OrderPublicSerializer(serializers.ModelSerializer):
     gift = serializers.BooleanField(source='is_gift')
     giftMessage = serializers.CharField(source='gift_message')
     courier = serializers.SerializerMethodField()
+    charged = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = ['number', 'status', 'createdAt', 'firstName', 'lastName', 'phone', 'city', 'address', 'note',
                   'shippingMethod', 'paymentMethod', 'paymentProvider', 'paymentStatus',
                   'subtotal', 'couponCode', 'discount', 'shipping', 'total', 'items', 'events', 'location', 'gift', 'giftMessage',
-                  'courier']
+                  'courier', 'charged']
+
+    def get_charged(self, obj):
+        """Paid with PayPal: the amount actually charged in dollars/euros (PayPal has no lari)."""
+        if obj.payment_provider != 'paypal':
+            return None
+        p = obj.online_payments.filter(status__in=['paid', 'refunded', 'partially_refunded']).exclude(currency='GEL').first()
+        return {'currency': p.currency, 'amount': str(p.charged_amount)} if p and p.charged_amount is not None else None
 
     def get_courier(self, obj):
         """Once the order is with the courier: who has it, their hotline and the parcel's tracking link."""

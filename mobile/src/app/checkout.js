@@ -39,7 +39,7 @@ export default function Checkout() {
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', city: lang === 'ka' ? 'თბილისი' : 'Tbilisi', address: '', note: '' });
   const [ship, setShip] = useState('tbilisi');
   const [pay, setPay] = useState('cod');
-  const banks = config.paymentProviders || [];
+  const banks = (config.paymentProviders || []).filter(b => b.id !== 'paypal'); // PayPal: on the website for now
   const [chosenBank, setBank] = useState('');
   const bank = chosenBank || (banks.find(b => !b.test) || banks[0])?.id || ''; // real banks before the test bank
   const [pin, setPin] = useState(null);

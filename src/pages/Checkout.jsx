@@ -10,7 +10,7 @@ import { useLang } from '../lib/i18n.jsx';
 import { rememberOrder } from '../lib/myorders.js';
 import { navigate } from '../lib/router.jsx';
 import { usePageMeta } from '../lib/seo.js';
-import { byId, money, shippingFor, toApiItems, unitPrice, useStore } from '../lib/store.jsx';
+import { byId, foreignMoney, money, shippingFor, toApiItems, unitPrice, useStore } from '../lib/store.jsx';
 import { useVisible } from '../lib/useVisible.js';
 
 // the map (Leaflet + tiles) loads only when the checkout is opened
@@ -83,8 +83,11 @@ export default function Checkout() {
   const [alert, setAlert] = useState('');
   const [sending, setSending] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
-  const banks = CONFIG.paymentProviders || [];
+  const providers = CONFIG.paymentProviders || [];
+  const banks = providers.filter(b => b.id !== 'paypal');   // "card online" = the banks' payment pages
+  const paypal = providers.find(b => b.id === 'paypal');      // PayPal is its own choice (charged in USD/EUR)
   const cardOn = banks.length > 0;
+  const online = pay === 'card' || pay === 'paypal';          // both leave for a secure payment page after the order
   const [chosenBank, setBank] = useState('');
   // until the customer picks one: the first real bank (before the test bank)
   const bank = chosenBank || (banks.find(b => !b.test) || banks[0])?.id || '';
@@ -180,8 +183,8 @@ export default function Checkout() {
     try {
       const { order } = await api.createOrder({
         customer: { ...form, phone: account ? account.phone : form.phone, ...(ship !== 'pickup' && pin ? pin : {}) },
-        shippingMethod: ship, paymentMethod: pay, lang, gift, giftMessage: gift ? giftMessage : '',
-        paymentProvider: pay === 'card' ? bank : '',
+        shippingMethod: ship, paymentMethod: online ? 'card' : pay, lang, gift, giftMessage: gift ? giftMessage : '',
+        paymentProvider: pay === 'paypal' ? 'paypal' : pay === 'card' ? bank : '',
         couponCode: couponOk ? code : '',
         acceptTerms: terms,
         items: toApiItems(cart)
@@ -192,8 +195,8 @@ export default function Checkout() {
         sessionStorage.removeItem(PROMO_KEY);
       } catch { /* ignore */ }
       clear();
-      if (pay === 'card') {
-        // order is saved — now hand over to the bank's secure payment page
+      if (online) {
+        // order is saved — now hand over to the bank's (or PayPal's) secure payment page
         setRedirecting(true);
         try {
           const { redirectUrl } = await api.pay(order.number, order.phone);
@@ -265,7 +268,7 @@ export default function Checkout() {
   );
   const itemCount = cart.reduce((n, l) => n + l.qty, 0);
   const submitLabel = redirecting ? t('co_redirecting') : sending ? t('co_sending')
-    : <>{pay === 'card' ? <><Icon name="card" /> {t('co_pay')}</> : t('co_place')} · {money(totals.total)}</>;
+    : <>{pay === 'paypal' ? t('paypal_go') : pay === 'card' ? <><Icon name="card" /> {t('co_pay')}</> : t('co_place')} · {money(totals.total)}</>;
 
   return (
     <section className="wrap checkout">
@@ -395,7 +398,27 @@ export default function Checkout() {
                 </span>
                 <span className="card-marks" aria-hidden="true"><i>VISA</i><i>MC</i></span>
               </label>
+              {paypal && (
+                <label className="radio-card">
+                  <input type="radio" name="pay" value="paypal" checked={pay === 'paypal'} onChange={() => setPay('paypal')} />
+                  <span className="rc-dot" />
+                  <span><b>PayPal</b><small>{t('paypal_d')}</small></span>
+                  <span className="paypal-mark" aria-hidden="true"><b>Pay</b><i>Pal</i></span>
+                </label>
+              )}
             </div>
+            {pay === 'paypal' && paypal && (
+              <div className="pay-card-box">
+                {paypal.rate > 0 && (
+                  <p className="paypal-quote">
+                    {t('paypal_quote', foreignMoney(totals.total / paypal.rate * (1 + (paypal.markup || 0) / 100), paypal.currency, lang))}
+                  </p>
+                )}
+                <p className="small muted">{t('paypal_rate_note', paypal.currency)}</p>
+                <p className="secure-note"><Icon name="shield" /> {t('paypal_secure')}</p>
+                {paypal.test && <p className="test-note">{t('paypal_test_note')}</p>}
+              </div>
+            )}
             {pay === 'card' && (
               <div className="pay-card-box">
                 {banks.length > 1 && (

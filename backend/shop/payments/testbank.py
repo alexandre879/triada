@@ -8,7 +8,8 @@ class TestBank(Provider):
     name = 'test'
 
     def configured(self) -> bool:
-        return bool(settings.PAYMENTS['TEST_MODE'])
+        # PAYMENT_TEST_BANK=0 hides it while keeping test mode (e.g. to try PayPal's sandbox on its own)
+        return bool(settings.PAYMENTS['TEST_MODE']) and settings.PAYMENTS.get('TEST_BANK', True)
 
     def create(self, order, payment, urls):
         return f'test-{payment.uuid.hex[:16]}', f"{urls['site']}/api/payments/test/{payment.uuid}/", {'test_status': 'pending'}

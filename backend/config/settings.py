@@ -293,6 +293,7 @@ PAYMENTS = {
     'PROVIDERS': env_list('PAYMENT_PROVIDERS', ''),
     # pretend bank for development and demos — never enable on the live site
     'TEST_MODE': env_bool('PAYMENT_TEST_MODE', DEBUG),
+    'TEST_BANK': env_bool('PAYMENT_TEST_BANK', True),  # the pretend bank, shown only in test mode
     # public address of the shop: the bank sends customers back here and posts payment results to it
     'SITE_URL': os.environ.get('SITE_URL', 'http://localhost:5173').rstrip('/'),
     'BOG': {

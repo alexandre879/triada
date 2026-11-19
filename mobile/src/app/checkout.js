@@ -40,6 +40,7 @@ export default function Checkout() {
   const [ship, setShip] = useState('tbilisi');
   const [pay, setPay] = useState('cod');
   const banks = (config.paymentProviders || []).filter(b => b.id !== 'paypal'); // PayPal: on the website for now
+  const offline = config.paymentMethods || ['cod'];
   const [chosenBank, setBank] = useState('');
   const bank = chosenBank || (banks.find(b => !b.test) || banks[0])?.id || ''; // real banks before the test bank
   const [pin, setPin] = useState(null);
@@ -179,9 +180,10 @@ export default function Checkout() {
 
         <Card>
           <H size={20}>3. {t('co_payment')}</H>
-          <Option title={t('pay_cod')} sub={t('pay_cod_d')} active={pay === 'cod'} onPress={() => setPay('cod')} />
-          <Option title={t('pay_transfer')} sub={t('pay_transfer_d')} active={pay === 'transfer'} onPress={() => setPay('transfer')} />
-          <Option title={t('pay_card')} sub={t('pay_card_d')} active={pay === 'card'} onPress={() => setPay('card')} disabled={!banks.length} />
+          {/* only what the shop has switched on (default: cash, hand to hand) */}
+          {offline.includes('cod') ? <Option title={t('pay_cod')} sub={t('pay_cod_d')} active={pay === 'cod'} onPress={() => setPay('cod')} /> : null}
+          {offline.includes('transfer') ? <Option title={t('pay_transfer')} sub={t('pay_transfer_d')} active={pay === 'transfer'} onPress={() => setPay('transfer')} /> : null}
+          {banks.length ? <Option title={t('pay_card')} sub={t('pay_card_d')} active={pay === 'card'} onPress={() => setPay('card')} /> : null}
           {pay === 'card' && banks.length > 1 ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {banks.map(b => (

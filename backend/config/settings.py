@@ -241,6 +241,9 @@ SHOP = {
     },
     # Terms and Conditions every customer accepts at checkout; change together with LEGAL_UPDATED in src/legal.js
     'TERMS_VERSION': '2026-11-19',
+    # ways to pay outside the site: cod = cash, hand to hand (courier or pick-up), transfer = bank transfer.
+    # Online: PayPal (PAYMENTS['PAYPAL']) and bank cards (PAYMENTS['PROVIDERS']) appear once their keys are set.
+    'PAYMENT_METHODS': [m for m in env_list('PAYMENT_METHODS', 'cod') if m in ('cod', 'transfer')],
     'BELT_SIZES': list(range(110, 151, 5)),
     'MAX_ENGRAVING': 12,
     'WHATSAPP': os.environ.get('SHOP_WHATSAPP', ''),
@@ -286,7 +289,8 @@ ASSISTANT = {
 
 # ---- Online card payments (BOG / TBC). A bank is used only once its credentials are set. ----
 PAYMENTS = {
-    'PROVIDERS': env_list('PAYMENT_PROVIDERS', 'bog,tbc'),
+    # bank card payments (BOG / TBC): off by default — the shop takes cash and PayPal. e.g. PAYMENT_PROVIDERS=bog,tbc
+    'PROVIDERS': env_list('PAYMENT_PROVIDERS', ''),
     # pretend bank for development and demos — never enable on the live site
     'TEST_MODE': env_bool('PAYMENT_TEST_MODE', DEBUG),
     # public address of the shop: the bank sends customers back here and posts payment results to it

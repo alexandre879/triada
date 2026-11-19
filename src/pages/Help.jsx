@@ -29,9 +29,17 @@ export default function Help() {
   const { t, L } = useLang();
   usePageMeta(t('help_title'), t('help_sub'));
   useCatalog(); // re-render once the server says which banks take card payments
-  const banks = (CONFIG.paymentProviders || []).filter(b => !b.test);
-  const payLines = [...t('help_payment_text').slice(0, 2),
-    banks.length ? t('help_card_on', banks.map(b => L(b.name)).join(' / ')) : t('help_payment_text')[2]];
+  // only the ways to pay the shop has switched on
+  const providers = (CONFIG.paymentProviders || []).filter(b => !b.test);
+  const banks = providers.filter(b => b.id !== 'paypal');
+  const paypal = providers.find(b => b.id === 'paypal');
+  const offline = CONFIG.paymentMethods || ['cod'];
+  const payLines = [
+    ...(offline.includes('cod') ? [t('help_payment_text')[0]] : []),
+    ...(offline.includes('transfer') ? [t('help_payment_text')[1]] : []),
+    ...(banks.length ? [t('help_card_on', banks.map(b => L(b.name)).join(' / '))] : []),
+    ...(paypal ? [t('help_paypal', paypal.currency)] : [])
+  ];
   const methods = SHIPPING_METHODS.map(m => [m, m === 'pickup' ? 0 : CONFIG.shipping[m]]);
   const wa = CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}` : '';
 

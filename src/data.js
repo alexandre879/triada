@@ -32,6 +32,7 @@ const TRIADA = (() => {
     app: { android: '', ios: '', apk: '' },
     requireLogin: true,        // filled from the server: placing an order needs a phone sign-in
     assistant: false,          // filled from the server: the AI assistant is on (ANTHROPIC_API_KEY set)
+    paymentMethods: ['cod'],   // filled from the server: cod = cash hand to hand, transfer = bank transfer, card = online
     // checkout map (the server can switch the tile service); bounds = Georgia (south, west, north, east)
     map: { tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', bounds: [41.0, 39.9, 43.7, 46.8] },
     stats: { followers: '10.4K', likes: '162.7K', videos: '125' } // from TikTok, Nov 2026
@@ -411,7 +412,7 @@ const TRIADA = (() => {
       ship_township: 'რეგიონი — დაბა', ship_township_d: 'კვირის განმავლობაში', ship_pickup: 'თვითგატანა სახელოსნოდან', ship_pickup_d: 'შეკვეთის მზადყოფნისთანავე',
       ship_group_tbilisi: 'თბილისი', ship_group_regions: 'რეგიონები, სოფლები და დაბები', ship_group_pickup: 'თვითგატანა', co_settlement: 'სოფელი / დაბა',
       co_city: 'ქალაქი', co_address: 'მისამართი', co_note: 'კომენტარი (არასავალდებულო)',
-      co_payment: 'გადახდა', pay_cod: 'გადახდა მიტანისას', pay_cod_d: 'ნაღდით ან ბარათით კურიერთან', pay_transfer: 'საბანკო გადარიცხვა', pay_transfer_d: 'რეკვიზიტებს გამოგიგზავნით', pay_card: 'ბარათით ონლაინ', pay_card_d: 'მალე',
+      co_payment: 'გადახდა', pay_cod: 'ნაღდი ფულით', pay_cod_d: 'ხელიდან ხელში — კურიერთან ან სახელოსნოში, თვითგატანისას', pay_transfer: 'საბანკო გადარიცხვა', pay_transfer_d: 'რეკვიზიტებს გამოგიგზავნით', pay_card: 'ბარათით ონლაინ', pay_card_d: 'მალე',
       co_summary: 'შეკვეთის შეჯამება', shipping: 'მიწოდება', total: 'სულ', free: 'უფასო', co_place: 'შეკვეთის დადასტურება',
       co_terms_title: 'წესები და პირობები', co_terms_a: 'გავეცანი და ვეთანხმები ', co_terms_link: 'წესებსა და პირობებს', co_terms_b: '',
       co_terms_points: ['ფასი, ქარგვა და მიწოდების ღირებულება ჩანს დადასტურებამდე.', 'გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა — მიღებიდან 14 დღეში.', 'პერსონალიზებული ნივთი (ქარგვით ან გრავირებით) არ ბრუნდება, თუ წუნი არ აქვს.'],
@@ -486,7 +487,8 @@ const TRIADA = (() => {
       help_delivery_th: ['მიწოდების ტიპი', 'ვადა', 'ფასი'],
       help_free_note: x => `${x} ₾-ზე მეტი შეკვეთისას კურიერით მიწოდება უფასოა (ფასდაკლების შემდეგ).`,
       help_personal_note: 'პერსონალიზებულ (ქარგვით ან გრავირებით) ნივთს მზადებისთვის დამატებით 1–2 სამუშაო დღე სჭირდება.',
-      help_payment_text: ['გადახდა მიტანისას — ნაღდით ან ბარათით, კურიერთან.', 'საბანკო გადარიცხვა — შეკვეთის დადასტურების შემდეგ გამოგიგზავნით რეკვიზიტებს.', 'ბარათით ონლაინ გადახდა მალე დაემატება.'],
+      help_payment_text: ['ნაღდი ფულით, ხელიდან ხელში — კურიერთან მიწოდებისას ან სახელოსნოში, თვითგატანისას.', 'საბანკო გადარიცხვა — შეკვეთის დადასტურების შემდეგ გამოგიგზავნით რეკვიზიტებს.'],
+      help_paypal: c => `PayPal — PayPal-ის ანგარიშით ან ბარათით, PayPal-ის დაცულ გვერდზე. PayPal-ს ლარი არ აქვს, ამიტომ თანხა ჩამოიჭრება ${c === 'EUR' ? 'ევროში' : 'აშშ დოლარში'}, ეროვნული ბანკის დღევანდელი კურსით.`,
       help_returns_text: ['გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა შესაძლებელია მიღებიდან 14 დღის განმავლობაში.', 'პერსონალიზებული ნივთი (ქარგვით ან გრავირებით) ინდივიდუალურად მზადდება და დაბრუნებას არ ექვემდებარება, თუ მას ქარხნული წუნი არ აქვს.', 'წუნის შემთხვევაში ნივთს უფასოდ შეგიცვლით ან თანხას დაგიბრუნებთ.', 'დაბრუნებისთვის მოგვწერეთ შეკვეთის ნომრით.'],
       help_care_text: ['შეინახეთ მშრალ ადგილას, პირდაპირი მზისგან მოშორებით.', 'დაბინძურებისას გაწმინდეთ მშრალი რბილი ქსოვილით.', '2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი.', 'ნატურალურ ტყავს დროთა განმავლობაში ლამაზი პატინა უჩნდება — ეს მისი ხასიათია.'],
       help_contact_text: 'გაქვთ კითხვა? მოგვწერეთ TikTok-ზე ან WhatsApp-ით — ვპასუხობთ სამუშაო საათებში.',
@@ -529,7 +531,7 @@ const TRIADA = (() => {
       footer_tagline: 'ქართული ტყავის ნაწარმი. ხელნაკეთი, ხარისხიანი, ჩვენი.',
       footer_shop: 'მაღაზია', footer_help: 'დახმარება', footer_contact: 'კონტაქტი',
       footer_delivery: 'მიწოდება', footer_returns: 'დაბრუნება', footer_faq: 'კითხვები', footer_size: 'ზომების გზამკვლევი',
-      footer_pay: 'გადახდა მიტანისას • საბანკო გადარიცხვა',
+      footer_pay_cod: 'ნაღდი ფულით მიტანისას',
       footer_rights: 'ყველა უფლება დაცულია.',
       // mobile app (/app)
       nav_app: 'აპლიკაცია', app_title: 'ტრიადა შენს ტელეფონში',
@@ -690,7 +692,7 @@ const TRIADA = (() => {
       ship_township: 'Regions — township', ship_township_d: 'Within a week', ship_pickup: 'Pick up from the workshop', ship_pickup_d: 'As soon as it’s ready',
       ship_group_tbilisi: 'Tbilisi', ship_group_regions: 'Regions, villages & townships', ship_group_pickup: 'Pick-up', co_settlement: 'Village / township',
       co_city: 'City', co_address: 'Address', co_note: 'Note (optional)',
-      co_payment: 'Payment', pay_cod: 'Pay on delivery', pay_cod_d: 'Cash or card to the courier', pay_transfer: 'Bank transfer', pay_transfer_d: 'We’ll send you the details', pay_card: 'Card online', pay_card_d: 'Coming soon',
+      co_payment: 'Payment', pay_cod: 'Cash', pay_cod_d: 'Hand to hand — to the courier, or at the workshop on pick-up', pay_transfer: 'Bank transfer', pay_transfer_d: 'We’ll send you the details', pay_card: 'Card online', pay_card_d: 'Coming soon',
       co_summary: 'Order summary', shipping: 'Delivery', total: 'Total', free: 'Free', co_place: 'Place order',
       co_terms_title: 'Terms and Conditions', co_terms_a: 'I have read and accept the ', co_terms_link: 'Terms and Conditions', co_terms_b: '',
       co_terms_points: ['The price, embroidery and delivery cost are shown before you confirm.', 'Unused, non-personalised items can be returned or exchanged within 14 days of delivery.', 'Personalised (embroidered or engraved) items can’t be returned unless faulty.'],
@@ -761,7 +763,8 @@ const TRIADA = (() => {
       help_delivery_th: ['Method', 'Time', 'Price'],
       help_free_note: x => `Courier delivery is free on orders over ${x} ₾ (after discounts).`,
       help_personal_note: 'Personalised items (embroidered or engraved) need 1–2 extra working days.',
-      help_payment_text: ['Pay on delivery — cash or card to the courier.', 'Bank transfer — we send the details once your order is confirmed.', 'Online card payment is coming soon.'],
+      help_payment_text: ['Cash, hand to hand — to the courier on delivery, or at the workshop on pick-up.', 'Bank transfer — we send the details once your order is confirmed.'],
+      help_paypal: c => `PayPal — with your PayPal balance or a card, on PayPal’s secure page. PayPal has no Georgian lari, so you’re charged in ${c === 'EUR' ? 'euros' : 'US dollars'} at today’s National Bank of Georgia rate.`,
       help_returns_text: ['Unused, non-personalised items can be returned or exchanged within 14 days of delivery.', 'Personalised items (embroidered or engraved) are made just for you and can’t be returned unless they are faulty.', 'If an item is faulty we replace it or refund you free of charge.', 'To start a return, message us with your order number.'],
       help_care_text: ['Keep dry and away from direct sunlight.', 'Wipe with a soft dry cloth when needed.', 'Condition with leather cream every 2–3 months.', 'Genuine leather develops a beautiful patina over time — that’s its character.'],
       help_contact_text: 'Have a question? Message us on TikTok or WhatsApp — we reply during opening hours.',
@@ -801,7 +804,7 @@ const TRIADA = (() => {
       footer_tagline: 'Georgian leather goods. Handmade, well made, ours.',
       footer_shop: 'Shop', footer_help: 'Help', footer_contact: 'Contact',
       footer_delivery: 'Delivery', footer_returns: 'Returns', footer_faq: 'FAQ', footer_size: 'Size guide',
-      footer_pay: 'Pay on delivery • Bank transfer',
+      footer_pay_cod: 'Cash on delivery',
       footer_rights: 'All rights reserved.',
       // mobile app (/app)
       nav_app: 'Mobile app', app_title: 'Triada on your phone',

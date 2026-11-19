@@ -77,7 +77,11 @@ def _rules() -> str:
     from ..payments import enabled_providers
     shop = settings.SHOP
     ship = shop['SHIPPING']
-    pay = ['cash or card to the courier on delivery', 'bank transfer (details sent after the order is confirmed)']
+    pay = []
+    if 'cod' in shop['PAYMENT_METHODS']:
+        pay.append('cash, hand to hand: to the courier on delivery, or at the workshop on pick-up')
+    if 'transfer' in shop['PAYMENT_METHODS']:
+        pay.append('bank transfer (details sent after the order is confirmed)')
     providers = enabled_providers()
     if [p for p in providers if p not in ('test', 'paypal')]:
         pay.append('online by card on the bank\'s secure page')

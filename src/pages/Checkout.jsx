@@ -17,7 +17,8 @@ import { useVisible } from '../lib/useVisible.js';
 const MapPicker = lazy(() => import('../components/MapPicker.jsx'));
 const TermsDialog = lazy(() => import('../components/TermsDialog.jsx'));
 const inTbilisi = m => m.startsWith('tbilisi');
-const PAY_METHODS = ['cod', 'transfer'];
+// paid outside the site; which ones are offered comes from the server (default: cash only)
+const OFFLINE_METHODS = ['cod', 'transfer'];
 export const LAST_ORDER_KEY = 'triada_last_order';
 const PROMO_KEY = 'triada_promo';
 
@@ -381,7 +382,7 @@ export default function Checkout() {
           <fieldset className="co-card">
             <legend>3. {t('co_payment')}</legend>
             <div className="radio-cards">
-              {PAY_METHODS.map(m => (
+              {OFFLINE_METHODS.filter(m => (CONFIG.paymentMethods || ['cod']).includes(m)).map(m => (
                 <label key={m} className="radio-card">
                   <input type="radio" name="pay" value={m} checked={pay === m} onChange={() => setPay(m)} />
                   <span className="rc-dot" />
@@ -389,15 +390,14 @@ export default function Checkout() {
                   <span />
                 </label>
               ))}
-              <label className={`radio-card ${cardOn ? '' : 'is-disabled'}`} aria-disabled={!cardOn}>
-                <input type="radio" name="pay" value="card" checked={pay === 'card'} disabled={!cardOn} onChange={() => setPay('card')} />
-                <span className="rc-dot" />
-                <span>
-                  <b>{t('pay_card')} {!cardOn && <span className="soon">{t('pay_card_d')}</span>}</b>
-                  <small>{cardOn ? t('pay_card_desc') : 'Visa · Mastercard'}</small>
-                </span>
-                <span className="card-marks" aria-hidden="true"><i>VISA</i><i>MC</i></span>
-              </label>
+              {cardOn && ( /* bank card payments: only when a bank is switched on (off by default) */
+                <label className="radio-card">
+                  <input type="radio" name="pay" value="card" checked={pay === 'card'} onChange={() => setPay('card')} />
+                  <span className="rc-dot" />
+                  <span><b>{t('pay_card')}</b><small>{t('pay_card_desc')}</small></span>
+                  <span className="card-marks" aria-hidden="true"><i>VISA</i><i>MC</i></span>
+                </label>
+              )}
               {paypal && (
                 <label className="radio-card">
                   <input type="radio" name="pay" value="paypal" checked={pay === 'paypal'} onChange={() => setPay('paypal')} />

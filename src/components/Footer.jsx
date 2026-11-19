@@ -43,7 +43,14 @@ function CheckoutFooter() {
 export default function Footer({ minimal = false }) {
   const { t, L } = useLang();
   useCatalog(); // payment methods come from the server
-  const cardOnline = (CONFIG.paymentProviders || []).some(b => !b.test);
+  const live = (CONFIG.paymentProviders || []).filter(b => !b.test);
+  const offline = CONFIG.paymentMethods || ['cod'];
+  const payWays = [
+    offline.includes('cod') && t('footer_pay_cod'),
+    offline.includes('transfer') && t('pay_transfer'),
+    live.some(b => b.id !== 'paypal') && t('pay_card'),
+    live.some(b => b.id === 'paypal') && 'PayPal'
+  ].filter(Boolean);
   if (minimal) return <CheckoutFooter />;
   return (
     <footer className="site-footer">
@@ -88,7 +95,7 @@ export default function Footer({ minimal = false }) {
       <div className="tri-line" />
       <div className="footer-bottom">
         <span>© {new Date().getFullYear()} ტრიადა • Triad. {t('footer_rights')}</span>
-        <nav className="footer-legal"><a href="/terms">{t('footer_terms')}</a><a href="/privacy">{t('footer_privacy')}</a><span>{t('footer_pay')}{cardOnline ? ` • ${t('pay_card')}` : ''}</span></nav>
+        <nav className="footer-legal"><a href="/terms">{t('footer_terms')}</a><a href="/privacy">{t('footer_privacy')}</a><span>{payWays.join(' • ')}</span></nav>
         <LangSwitch />
       </div>
     </footer>

@@ -4,6 +4,7 @@ import json
 from decimal import Decimal
 from unittest import mock
 
+from django.conf import settings
 from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase, override_settings
@@ -280,6 +281,63 @@ class PayPalTests(TestCase):
         payment2.refresh_from_db()
         self.assertEqual((payment2.status, payment2.refunded_amount), ('refunded', Decimal('30.00')))
         self.assertEqual(Order.objects.get(number=order2['number']).payment_status, 'refunded')
+
+
+@override_settings(PAYMENTS={**PAYMENTS, 'PAYPAL': {**PAYPAL, 'CLIENT_ID': '', 'CLIENT_SECRET': ''}})
+class PaymentMethodTests(TestCase):
+    """The shop takes cash (hand to hand) and PayPal; bank transfer and bank cards are switched off."""
+
+    @classmethod
+    def setUpTestData(cls):
+        call_command('seed_catalog', verbosity=0)
+
+    def setUp(self):
+        cache.clear()
+        self.api = signed_in_client()
+        mock.patch('shop.notify.send_async').start()
+        mock.patch('shop.payments.rates.requests.get', return_value=nbg()).start()
+        self.addCleanup(mock.patch.stopall)
+
+    def order(self, method, provider=''):
+        return self.api.post('/api/orders/', {'customer': CUSTOMER, 'acceptTerms': True, 'shippingMethod': 'tbilisi',
+                                              'paymentMethod': method, 'paymentProvider': provider,
+                                              'items': [{'id': 'keychain', 'color': 'red'}]}, format='json')
+
+    def config(self):
+        return APIClient().get('/api/catalog/').json()['config']
+
+    def test_cash_only_until_paypal_is_set_up(self):
+        self.assertEqual(self.config()['paymentMethods'], ['cod'])
+        self.assertEqual(self.order('cod').status_code, 201)
+
+    def test_bank_transfer_is_refused(self):
+        res = self.order('transfer')
+        self.assertEqual(res.status_code, 400)
+        self.assertEqual(res.json()['fields'], {'paymentMethod': 'invalid'})
+
+    def test_bank_transfer_can_be_switched_back_on(self):
+        with mock.patch.dict(settings.SHOP, {'PAYMENT_METHODS': ['cod', 'transfer']}):
+            self.assertEqual(self.config()['paymentMethods'], ['cod', 'transfer'])
+            self.assertEqual(self.order('transfer').status_code, 201)
+
+    def test_bank_cards_stay_off_even_with_bank_keys(self):
+        banks = {**PAYMENTS, 'PROVIDERS': [], 'PAYPAL': {**PAYPAL, 'CLIENT_ID': ''},
+                 'TBC': {'API_KEY': 'k', 'CLIENT_ID': 'i', 'CLIENT_SECRET': 's', 'API_URL': 'https://tbc.test'}}
+        with override_settings(PAYMENTS=banks):
+            self.assertEqual(self.config()['paymentProviders'], [])
+            self.assertEqual(self.order('card', 'tbc').json()['fields'], {'paymentProvider': 'invalid'})
+
+    def test_with_paypal(self):
+        with override_settings(PAYMENTS=PAYMENTS):
+            self.assertEqual(self.config()['paymentMethods'], ['cod', 'card'])
+            self.assertEqual([p['id'] for p in self.config()['paymentProviders']], ['paypal'])
+
+    def test_the_ai_assistant_offers_only_what_is_on(self):
+        from .assistant.prompt import _rules
+        rules = _rules()
+        self.assertIn('cash, hand to hand', rules)
+        self.assertNotIn('bank transfer', rules)
+        self.assertNotIn('PayPal', rules)
 
 
 class RateTests(TestCase):

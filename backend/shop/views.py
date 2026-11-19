@@ -42,7 +42,8 @@ def public_config():
         'videoMaxMb': settings.MAX_VIDEO_UPLOAD_MB,
         'beltSizes': SHOP['BELT_SIZES'],
         'maxEngraving': SHOP['MAX_ENGRAVING'],
-        'paymentMethods': [c for c, _ in Order.Payment.choices],
+        # what checkout offers: cash (and bank transfer if switched on); 'card' = online, once PayPal or a bank is set up
+        'paymentMethods': SHOP['PAYMENT_METHODS'] + (['card'] if payments.enabled_providers() else []),
         'paymentProviders': payments.public_providers(),
         'whatsapp': SHOP['WHATSAPP'],
         'requireLogin': settings.ACCOUNTS['REQUIRE_FOR_ORDERS'],

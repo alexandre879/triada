@@ -60,7 +60,7 @@ class ShopAPITests(TestCase):
         # Tbilisi next day 10, within a week 6; regions (within a week): city 8, village 13, township 13; pick-up free
         prices = {'tbilisi_express': 10, 'tbilisi': 6, 'regions': 8, 'village': 13, 'township': 13}
         for method, fee in prices.items():
-            o = self.order([{'id': 'bag-cross', 'color': 'black'}], shipping=method, payment='transfer').json()['order']
+            o = self.order([{'id': 'bag-cross', 'color': 'black'}], shipping=method, payment='cod').json()['order']
             self.assertEqual((o['shippingMethod'], o['shipping'], o['total']), (method, fee, 120 + fee))  # no free delivery by default
         self.assertEqual(self.api.get('/api/catalog/').json()['config']['shippingDays']['tbilisi_express'], 1)
         pickup = self.order([{'id': 'keychain', 'color': 'red'}], shipping='pickup',

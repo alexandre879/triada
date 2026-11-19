@@ -241,6 +241,8 @@ class OrderCreateSerializer(serializers.Serializer):
 
     def validate(self, data):
         from .payments import enabled_providers
+        if data['paymentMethod'] != Order.Payment.CARD and data['paymentMethod'] not in settings.SHOP['PAYMENT_METHODS']:
+            raise serializers.ValidationError({'paymentMethod': err('invalid')})  # e.g. bank transfer while it's switched off
         if data['paymentMethod'] == Order.Payment.CARD:
             if data['paymentProvider'] not in enabled_providers():
                 raise serializers.ValidationError({'paymentProvider': err('invalid')})

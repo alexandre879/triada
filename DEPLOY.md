@@ -178,6 +178,8 @@ through PayPal in the same currency. Test mode: `PAYPAL_MODE=sandbox` with sandb
 | `COURIER_NAME`, `COURIER_PHONE`, `COURIER_TRACKING_URL` | The courier company. When an order is set to **გამოგზავნილია** the customer gets an SMS and sees the courier, its hotline and the parcel's tracking code/link on the order page. Enter each parcel's tracking code on the order (section **კურიერი**) before switching it to გამოგზავნილია. |
 | `SMS_EVENTS` | Which steps send the customer an SMS — by default the three steps and a cancellation: `created,confirmed,shipped,cancelled`. Needs an SMS provider. |
 | `MAX_VIDEO_UPLOAD_MB` | Largest review video (default 28 MB; the web server refuses anything over 30 MB). Videos show on the site only after you approve them (Admin → შეფასებები → filter "ვიდეო"). |
+| `PAYMENT_METHODS` | Ways to pay outside the site. Default `cod` = cash, hand to hand (to the courier or at pick-up). `cod,transfer` adds bank transfer. PayPal is added automatically once its keys are set. |
+| `PAYMENT_PROVIDERS` | Bank card payments (BOG / TBC) — off (empty) by default. `bog,tbc` plus the bank's keys turns them back on; update the payment lines in Terms (`src/legal.js`) then too. |
 | `PAYMENT_TEST_MODE` | Must stay `0` on the live site. |
 | `AXES_FAILURE_LIMIT` | Admin login: wrong passwords allowed before that username is locked from that IP for an hour (default 5). Locked yourself out? `docker compose exec web python backend/manage.py axes_reset` |
 | `MAP_TILES_URL` | Map tiles for the checkout map. Empty = OpenStreetMap (free). For heavy traffic use a tile service with a key (e.g. MapTiler). |

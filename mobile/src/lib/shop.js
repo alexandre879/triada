@@ -14,7 +14,7 @@ const ShopContext = createContext(null);
 
 const DEFAULT_CONFIG = {
   engravingFee: 5, freeShipFrom: 0, shipping: { tbilisi_express: 10, tbilisi: 6, regions: 8, village: 13, township: 13, pickup: 0 }, beltSizes: [110, 115, 120, 125, 130, 135, 140, 145, 150],
-  maxEngraving: 12, paymentProviders: [], requireLogin: true, colors: {}, categories: [], map: { bounds: [41.0, 39.9, 43.7, 46.8] }
+  maxEngraving: 12, paymentProviders: [], paymentMethods: ['cod'], requireLogin: true, colors: {}, categories: [], map: { bounds: [41.0, 39.9, 43.7, 46.8] }
 };
 
 const lineKey = l => [l.id, l.color, l.size || '', l.text || ''].join('|');

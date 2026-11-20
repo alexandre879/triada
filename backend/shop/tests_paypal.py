@@ -34,6 +34,8 @@ class FakePayPal:
         self.orders = {}
         self.capture_error = None  # e.g. 'INSTRUMENT_DECLINED'
         self.capture_value = None  # pretend PayPal captured a different amount
+        self.webhooks = []
+        self.bad_keys = False
 
     def order_json(self, oid):
         o = self.orders[oid]
@@ -55,6 +57,8 @@ class FakePayPal:
         path = url.removeprefix(API)
         if path == '/v1/oauth2/token':
             assert headers['Authorization'].startswith('Basic ') and data == {'grant_type': 'client_credentials'}
+            if self.bad_keys:
+                raise PaymentError('HTTP 401: {"error":"invalid_client","error_description":"Client Authentication failed"}')
             return {'access_token': 'A21-token', 'token_type': 'Bearer', 'expires_in': 32400}
         assert headers.get('Authorization') == 'Bearer A21-token', url
         if path == '/v2/checkout/orders' and method == 'POST':
@@ -65,6 +69,8 @@ class FakePayPal:
             body = self.order_json(oid)
             body['links'].append({'rel': 'payer-action', 'href': f'https://www.paypal.com/checkoutnow?token={oid}', 'method': 'GET'})
             return body
+        if path == '/v1/notifications/webhooks':
+            return {'webhooks': [{'id': 'WH-1', 'url': u} for u in self.webhooks]}
         oid = path.split('/')[4] if path.startswith('/v2/checkout/orders/') else None
         if oid and path.endswith('/capture'):
             o = self.orders[oid]
@@ -338,6 +344,60 @@ class PaymentMethodTests(TestCase):
         self.assertIn('cash, hand to hand', rules)
         self.assertNotIn('bank transfer', rules)
         self.assertNotIn('PayPal', rules)
+
+
+@override_settings(PAYMENTS=PAYMENTS)
+class CheckPayPalTests(TestCase):
+    """`manage.py check_paypal` — what the owner runs (via deploy/set-paypal.sh) after putting in the keys."""
+
+    def setUp(self):
+        cache.clear()
+        self.paypal = FakePayPal()
+        mock.patch('shop.payments.http.request', self.paypal).start()
+        self.nbg = mock.patch('shop.payments.rates.requests.get', return_value=nbg()).start()
+        self.addCleanup(mock.patch.stopall)
+
+    def run_check(self):
+        from io import StringIO
+        out = StringIO()
+        call_command('check_paypal', stdout=out)
+        return out.getvalue()
+
+    def test_ready(self):
+        self.paypal.webhooks = ['https://triada.example/api/payments/paypal/callback/']
+        out = self.run_check()
+        for line in ('keys set (Live', 'PayPal accepted the keys', '1 USD = 2.5933 ₾', 'checkout offers PayPal', 'webhook registered'):
+            self.assertIn(line, out)
+        self.assertNotIn('pp-secret', out)  # the secret is never printed
+
+    def test_webhook_missing_is_a_warning(self):
+        self.assertIn('webhook not registered', self.run_check())
+
+    def test_wrong_keys(self):
+        self.paypal.bad_keys = True
+        out = self.run_check()
+        self.assertIn('PayPal refused the keys', out)
+        self.assertNotIn('checkout offers PayPal', out)
+
+    @override_settings(PAYMENTS={**PAYMENTS, 'PAYPAL': {**PAYPAL, 'CLIENT_SECRET': ''}})
+    def test_keys_missing(self):
+        self.assertIn('PayPal keys not set yet: PAYPAL_CLIENT_SECRET', self.run_check())
+
+    @override_settings(PAYMENTS={**PAYMENTS, 'PAYPAL': {**PAYPAL, 'MODE': 'sandbox'}})
+    def test_sandbox_keys_on_the_live_shop(self):
+        self.assertIn('sandbox', self.run_check())
+
+    def test_no_exchange_rate(self):
+        self.nbg.return_value = nbg(fail=True)
+        with self.assertLogs('shop', 'WARNING'):
+            self.assertIn('no exchange rate', self.run_check())
+
+    def test_new_keys_never_reuse_the_old_token(self):
+        from shop.payments.paypal import PayPal
+        PayPal()._token()
+        with override_settings(PAYMENTS={**PAYMENTS, 'PAYPAL': {**PAYPAL, 'CLIENT_ID': 'new-client', 'CLIENT_SECRET': 'new-secret'}}):
+            PayPal()._token()
+        self.assertEqual(len(self.paypal.requests_to('/v1/oauth2/token')), 2)
 
 
 class RateTests(TestCase):

@@ -152,11 +152,14 @@ approximate amount, PayPal shows the exact one, and the admin shows what was cha
    for withdrawals. Georgia is supported for sending, receiving and withdrawing.
 2. **developer.paypal.com** → sign in with that account → **Apps & Credentials** → switch to **Live** → **Create App**
    ("Triada", type Merchant) → copy the **Client ID** and the **Secret**.
-3. On the server, in the project folder:
+3. On the server, in the project folder — one command; it asks for the Client ID and the Secret (typed hidden), saves
+   them, restarts the shop and checks with PayPal that everything works:
    ```bash
-   bash deploy/set-env.sh PAYPAL_CLIENT_ID <client id>
-   bash deploy/set-env.sh PAYPAL_CLIENT_SECRET        # typed hidden
+   bash deploy/set-paypal.sh
    ```
+   It ends with ✓ lines: keys accepted by PayPal, today's dollar rate, PayPal offered at checkout, webhook registered.
+   Check again any time (nothing is charged or changed):
+   `docker compose --env-file .env.production exec web python backend/manage.py check_paypal`
 4. Recommended — **webhook** (finishes a payment even if the customer closes the window right after paying): in the
    same app → **Webhooks → Add webhook** → URL `https://triadasell.com/api/payments/paypal/callback/` → events
    *Checkout order approved*, *Payment capture completed*, *Payment capture denied*, *Payment capture refunded*.

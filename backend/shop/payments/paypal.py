@@ -6,6 +6,7 @@ PayPal has no lari, so the order total is converted at the National Bank of Geor
 the amounts reported back to the shop are in lari again.
 """
 import base64
+import hashlib
 from decimal import ROUND_HALF_UP, Decimal
 
 from django.conf import settings
@@ -51,7 +52,14 @@ class PayPal(Provider):
             data = http.request('POST', f'{self.api}/v1/oauth2/token', data={'grant_type': 'client_credentials'},
                                 headers={'Authorization': f'Basic {basic}', 'Content-Type': 'application/x-www-form-urlencoded'})
             return data['access_token'], data.get('expires_in', 3600)
-        return cached_token(f'paypal-{self.cfg["MODE"]}', fetch)
+        # the cache name includes the keys, so new keys never reuse the old account's token
+        keys = hashlib.sha256(f"{self.cfg['CLIENT_ID']}:{self.cfg['CLIENT_SECRET']}".encode()).hexdigest()[:16]
+        return cached_token(f'paypal-{self.cfg["MODE"]}-{keys}', fetch)
+
+    def webhook_urls(self) -> list[str]:
+        """The webhook addresses registered on this PayPal app (for check_paypal)."""
+        data = http.request('GET', f'{self.api}/v1/notifications/webhooks', headers=self._headers())
+        return [w.get('url', '') for w in data.get('webhooks', [])]
 
     def _headers(self, request_id: str = '') -> dict:
         headers = {'Authorization': f'Bearer {self._token()}', 'Content-Type': 'application/json', 'Prefer': 'return=representation'}

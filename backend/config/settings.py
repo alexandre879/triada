@@ -385,8 +385,10 @@ UNFOLD = {
     'SITE_SUBHEADER': 'მართვის პანელი',
     'SITE_URL': '/',
     'SITE_SYMBOL': 'storefront',
-    'SITE_ICON': lambda request: static('shop/logo.svg'),
-    'SITE_FAVICONS': [{'rel': 'icon', 'sizes': 'any', 'type': 'image/svg+xml', 'href': lambda request: static('shop/logo.svg')}],
+    # the logo with its original near-black "▷" on the light admin, the ivory one on the dark admin (src/logo.js)
+    'SITE_ICON': {'light': lambda request: static('shop/logo-light.svg'), 'dark': lambda request: static('shop/logo.svg')},
+    # browser tab: the same dark tile as the shop's favicon, readable on light and dark tabs
+    'SITE_FAVICONS': [{'rel': 'icon', 'sizes': '48x48', 'type': 'image/png', 'href': lambda request: '/icons/favicon-48.png'}],
     'SHOW_HISTORY': True,
     'SHOW_VIEW_ON_SITE': True,
     'BORDER_RADIUS': '10px',

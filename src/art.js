@@ -3,6 +3,8 @@
    Every product is drawn as SVG so colour and personalisation preview live.
    Replace with real photography later via product.images if you like.
    ========================================================================== */
+import { logoSvg } from './logo.js';
+
 const Art = (() => {
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const hexToRgb = h => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
@@ -253,24 +255,9 @@ const Art = (() => {
       </g>`;
   }
 
-  /* ---------------- LOGO (Triad mark) ---------------- */
+  /* ---------------- LOGO (Triad mark) — the owner's artwork, src/logo.js ---------------- */
   function logo(size = 40, title = 'Triada') {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="${esc(title)}">
-      <g stroke-linecap="round">
-        <path d="M14 70 L39 22" stroke="#171310" stroke-width="17"/>
-        <path d="M61 22 L86 70" stroke="#171310" stroke-width="17"/>
-        <path d="M24 86 L76 86" stroke="#171310" stroke-width="17"/>
-        <path d="M14 70 L39 22" stroke="#e03a2b" stroke-width="13"/>
-        <path d="M61 22 L86 70" stroke="#2c48dc" stroke-width="13"/>
-        <path d="M24 86 L76 86" stroke="#6fd630" stroke-width="13"/>
-      </g>
-      <path d="M38 44 L50 30 L58 46 Z" fill="#7f2620"/>
-      <path d="M33 74 L41 52 L45 74 Z" fill="#46801f"/>
-      <path d="M55 74 L66 58 L72 74 Z" fill="#1c2b80"/>
-      <path d="M41 42 L66 57 L41 72 Z" fill="#171310" stroke="#f4f1ec" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M43 44 L55 69" stroke="#f4f1ec" stroke-width="1.8"/>
-      <circle cx="48.5" cy="55.5" r="3.6" fill="#171310" stroke="#f4f1ec" stroke-width="1.8"/>
-    </svg>`;
+    return logoSvg({ size, title });
   }
 
   const RENDER = {

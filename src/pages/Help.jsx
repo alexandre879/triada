@@ -123,6 +123,7 @@ export default function Help() {
             <div className="btn-row">
               <a className="btn btn-tt" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer"><Icon name="tiktok" /> {CONFIG.tiktokHandle}</a>
               <a className="btn btn-fb" href={CONFIG.facebook} target="_blank" rel="noopener noreferrer"><Icon name="facebook" /> Facebook</a>
+              <a className="btn btn-ig" href={CONFIG.instagram} target="_blank" rel="noopener noreferrer"><Icon name="instagram" /> {CONFIG.instagramHandle}</a>
               {wa && <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> WhatsApp</a>}
             </div>
           </Section>

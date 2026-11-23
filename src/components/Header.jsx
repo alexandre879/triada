@@ -107,8 +107,10 @@ function MenuDrawer({ open, onClose }) {
         </div>
         <div className="menu-foot">
           <div className="menu-socials">
+            {CONFIG.whatsapp && <a className="btn btn-wa menu-social" href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Icon name="whatsapp" /></a>}
             <a className="btn btn-tt menu-social" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer" aria-label={`TikTok ${CONFIG.tiktokHandle}`}><Icon name="tiktok" /></a>
             <a className="btn btn-fb menu-social" href={CONFIG.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Icon name="facebook" /></a>
+            <a className="btn btn-ig menu-social" href={CONFIG.instagram} target="_blank" rel="noopener noreferrer" aria-label={`Instagram ${CONFIG.instagramHandle}`}><Icon name="instagram" /></a>
           </div>
           <LangSwitch />
         </div>

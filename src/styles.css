@@ -131,9 +131,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn-tt:hover { background: #cf1b42; box-shadow: 0 14px 40px -12px rgba(254, 44, 85, .55); }
 .btn-fb { background: #1563d6; color: #fff; } /* Facebook blue, deepened for readable white text */
 .btn-fb:hover { background: #1257bf; box-shadow: 0 14px 40px -12px rgba(24, 119, 242, .55); }
-.menu-socials { display: flex; gap: 8px; }
+.btn-ig { background: linear-gradient(45deg, #c2185b 0%, #c13584 45%, #833ab4 100%); color: #fff; } /* Instagram colours, deep enough for white text */
+.btn-ig:hover { box-shadow: 0 14px 40px -12px rgba(193, 53, 132, .55); filter: brightness(.95); }
+.menu-socials { display: flex; gap: 6px; }
 .contact-list + .btn-row { margin-top: 20px; }
-.menu-socials .menu-social { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 99px; }
+.menu-socials .menu-social { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 99px; }
 .btn-wa { background: #1f9d55; color: #fff; }
 .btn-wa:hover { background: #22b05f; }
 .btn-lg { height: 58px; padding: 0 32px; font-size: 15.5px; }
@@ -566,7 +568,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .menu-section { padding: 18px 24px; border-top: 1px solid var(--line); }
 .menu-section h2.f-title { margin-bottom: 12px; font-family: var(--caps); font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
 .menu-cats { display: flex; flex-wrap: wrap; gap: 8px; }
-.menu-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding: 18px 24px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.menu-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 10px; margin-top: auto; padding: 18px 24px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
 
 .modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: end center; background: rgba(0, 0, 0, .65); backdrop-filter: blur(6px); animation: fade .25s; }
 @media (min-width: 640px) { .modal { place-items: center; padding: 24px; } }

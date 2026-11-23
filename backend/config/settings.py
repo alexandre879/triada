@@ -246,7 +246,7 @@ SHOP = {
     'PAYMENT_METHODS': [m for m in env_list('PAYMENT_METHODS', 'cod') if m in ('cod', 'transfer')],
     'BELT_SIZES': list(range(110, 151, 5)),
     'MAX_ENGRAVING': 12,
-    'WHATSAPP': os.environ.get('SHOP_WHATSAPP', ''),
+    'WHATSAPP': os.environ.get('SHOP_WHATSAPP') or '995592007786',  # +995 592 00 77 86
     'TELEGRAM_BOT_TOKEN': os.environ.get('TELEGRAM_BOT_TOKEN', ''),
     'TELEGRAM_CHAT_ID': os.environ.get('TELEGRAM_CHAT_ID', ''),
 }

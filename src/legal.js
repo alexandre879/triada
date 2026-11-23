@@ -17,7 +17,7 @@ export const TERMS = {
       { h: 'დაბრუნება და გაცვლა', p: ['გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა შესაძლებელია მიღებიდან 14 დღის განმავლობაში, თავდაპირველი სახით.', 'პერსონალიზებული ნივთი დაბრუნებას არ ექვემდებარება, გარდა წუნის შემთხვევისა.', 'თანხა უბრუნდება მყიდველს ნივთის მიღებიდან 14 დღის განმავლობაში, იმავე ან შეთანხმებული მეთოდით.'] },
       { h: 'შეფასებები და ვიდეოები', p: ['შეკვეთის გამოგზავნის შემდეგ შეგიძლიათ დატოვოთ შეფასება და ატვირთოთ ნივთის ვიდეო. ატვირთვით გვაძლევთ უფლებას, ის საიტზე ვაჩვენოთ.', 'ვიდეო საიტზე ჩნდება ჩვენი შემოწმების შემდეგ; შეუსაბამო შეფასებას ან ვიდეოს შეიძლება არ გამოვაქვეყნოთ ან წავშალოთ. შეფასების წაშლით ვიდეოც იშლება.'] },
       { h: 'ხარისხი', p: ['ნატურალური ტყავი ბუნებრივი მასალაა — ტექსტურისა და ფერის მცირე ვარიაცია ხარვეზი არ არის. წარმოების წუნის შემთხვევაში ნივთს შეგიცვლით ან თანხას დაგიბრუნებთ.'] },
-      { h: 'კონტაქტი', p: ['კითხვებისთვის მოგვწერეთ TikTok-ზე (@triada25), Facebook-ზე ან საიტზე მითითებული საკონტაქტო არხებით.'] }
+      { h: 'კონტაქტი', p: ['კითხვებისთვის მოგვწერეთ WhatsApp-ით (+995 592 00 77 86), TikTok-ზე (@triada25), Facebook-ზე, Instagram-ზე (@triad_georgia) ან საიტზე მითითებული საკონტაქტო არხებით.'] }
     ]
   },
   en: {
@@ -32,7 +32,7 @@ export const TERMS = {
       { h: 'Returns & exchanges', p: ['Unused, non-personalised items in their original condition can be returned or exchanged within 14 days of delivery.', 'Personalised items cannot be returned unless they are faulty.', 'Refunds are made within 14 days of receiving the returned item, using the original or an agreed method.'] },
       { h: 'Reviews & videos', p: ['Once your order has been shipped you can review the item and upload a video of it. By uploading, you allow us to show it on this site.', 'Videos appear after we have checked them; we may decline or remove reviews or videos that are inappropriate. Deleting your review deletes its video too.'] },
       { h: 'Quality', p: ['Genuine leather is a natural material — slight variations in texture and colour are not defects. If an item has a manufacturing fault we will replace it or refund you.'] },
-      { h: 'Contact', p: ['For any questions, message us on TikTok (@triada25), Facebook or through the contact channels on this site.'] }
+      { h: 'Contact', p: ['For any questions, message us on WhatsApp (+995 592 00 77 86), TikTok (@triada25), Facebook, Instagram (@triad_georgia) or through the contact channels on this site.'] }
     ]
   },
   ru: {
@@ -47,7 +47,7 @@ export const TERMS = {
       { h: 'Возврат и обмен', p: ['Неиспользованные изделия без персонализации в исходном виде можно вернуть или обменять в течение 14 дней с момента получения.', 'Персонализированные изделия возврату не подлежат, если у них нет брака.', 'Деньги возвращаются в течение 14 дней после получения возвращённого изделия — тем же или согласованным способом.'] },
       { h: 'Отзывы и видео', p: ['После отправки заказа вы можете оставить отзыв об изделии и загрузить его видео. Загружая видео, вы разрешаете нам показывать его на сайте.', 'Видео появляются после нашей проверки; неуместные отзывы или видео мы можем не публиковать или удалить. При удалении отзыва удаляется и его видео.'] },
       { h: 'Качество', p: ['Натуральная кожа — природный материал: небольшие различия в текстуре и цвете не являются дефектом. Если у изделия производственный брак, мы заменим его или вернём деньги.'] },
-      { h: 'Контакты', p: ['По любым вопросам пишите нам в TikTok (@triada25), Facebook или через контакты, указанные на сайте.'] }
+      { h: 'Контакты', p: ['По любым вопросам пишите нам в WhatsApp (+995 592 00 77 86), TikTok (@triada25), Facebook, Instagram (@triad_georgia) или через контакты, указанные на сайте.'] }
     ]
   }
 };

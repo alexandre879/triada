@@ -88,6 +88,7 @@ export default function Footer({ minimal = false }) {
           <div className="socials" style={{ marginTop: 18 }}>
             <a href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok"><Icon name="tiktok" /></a>
             <a href={CONFIG.facebook} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><Icon name="facebook" /></a>
+            <a href={CONFIG.instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"><Icon name="instagram" /></a>
             <a href={`https://wa.me/${CONFIG.whatsapp}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp"><Icon name="whatsapp" /></a>
           </div>
         </div>

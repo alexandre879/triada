@@ -107,6 +107,7 @@ def _rules() -> str:
         lines.append(f"- WhatsApp: https://wa.me/{shop['WHATSAPP']}")
     lines.append('- TikTok: https://www.tiktok.com/@triada25')
     lines.append('- Facebook: https://www.facebook.com/61564148285577')
+    lines.append('- Instagram: https://www.instagram.com/triad_georgia/ (@triad_georgia)')
     return '\n'.join(lines)
 
 

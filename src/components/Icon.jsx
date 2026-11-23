@@ -30,6 +30,7 @@ const PATHS = {
   info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.01" /></>,
   card: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h3" /></>,
   tag: <><path d="M3 12V4h8l10 10-8 8L3 12Z" /><circle cx="7.5" cy="8.5" r="1.5" /></>,
+  facebook: <path fill="currentColor" stroke="none" d="M13.6 21v-7.6h2.6l.4-3h-3V8.5c0-.9.3-1.5 1.5-1.5h1.6V4.3c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H7.9v3h2.6V21h3.1Z" />,
   tiktok: <path fill="currentColor" stroke="none" d="M16.6 3c.4 2.3 1.9 3.8 4.2 4v3.1c-1.5 0-2.9-.4-4.2-1.2v6.4c0 3.4-2.6 5.7-5.7 5.7S5.2 18.6 5.2 15.4c0-3.3 2.8-5.9 6.3-5.5v3.2c-1.6-.4-3.1.7-3.1 2.3 0 1.4 1.1 2.4 2.4 2.4 1.5 0 2.5-1.1 2.5-2.7V3h3.3Z" />
 };
 

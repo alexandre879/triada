@@ -50,6 +50,7 @@ export default function About() {
           <div className="btn-row">
             <a className="btn btn-primary btn-lg" href="/shop">{t('hero_cta')} <Icon name="arrow" /></a>
             <a className="btn btn-outline btn-lg" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer"><Icon name="tiktok" /> {CONFIG.tiktokHandle}</a>
+            <a className="btn btn-outline btn-lg" href={CONFIG.facebook} target="_blank" rel="noopener noreferrer"><Icon name="facebook" /> Facebook</a>
           </div>
         </div>
       </section>

@@ -12,6 +12,7 @@ const TRIADA = (() => {
     brandLatin: 'TRIAD',
     tiktok: 'https://www.tiktok.com/@triada25',
     tiktokHandle: '@triada25',
+    facebook: 'https://www.facebook.com/61564148285577',   // the shop's Facebook page
     whatsapp: '',              // TODO e.g. '995555123456' (no +, no spaces). Empty = WhatsApp share sheet
     phone: '',                 // TODO e.g. '+995 555 12 34 56'
     email: '',                 // TODO e.g. 'info@triadasell.com'
@@ -491,7 +492,7 @@ const TRIADA = (() => {
       help_paypal: c => `PayPal — PayPal-ის ანგარიშით ან ბარათით, PayPal-ის დაცულ გვერდზე. PayPal-ს ლარი არ აქვს, ამიტომ თანხა ჩამოიჭრება ${c === 'EUR' ? 'ევროში' : 'აშშ დოლარში'}, ეროვნული ბანკის დღევანდელი კურსით.`,
       help_returns_text: ['გამოუყენებელი, არაპერსონალიზებული ნივთის დაბრუნება ან გაცვლა შესაძლებელია მიღებიდან 14 დღის განმავლობაში.', 'პერსონალიზებული ნივთი (ქარგვით ან გრავირებით) ინდივიდუალურად მზადდება და დაბრუნებას არ ექვემდებარება, თუ მას ქარხნული წუნი არ აქვს.', 'წუნის შემთხვევაში ნივთს უფასოდ შეგიცვლით ან თანხას დაგიბრუნებთ.', 'დაბრუნებისთვის მოგვწერეთ შეკვეთის ნომრით.'],
       help_care_text: ['შეინახეთ მშრალ ადგილას, პირდაპირი მზისგან მოშორებით.', 'დაბინძურებისას გაწმინდეთ მშრალი რბილი ქსოვილით.', '2–3 თვეში ერთხელ დაიტანეთ ტყავის კრემი.', 'ნატურალურ ტყავს დროთა განმავლობაში ლამაზი პატინა უჩნდება — ეს მისი ხასიათია.'],
-      help_contact_text: 'გაქვთ კითხვა? მოგვწერეთ TikTok-ზე ან WhatsApp-ით — ვპასუხობთ სამუშაო საათებში.',
+      help_contact_text: 'გაქვთ კითხვა? მოგვწერეთ TikTok-ზე ან Facebook-ზე — ვპასუხობთ სამუშაო საათებში.',
       track_cta: 'შეამოწმე შეკვეთის სტატუსი',
       // card payments
       pay_card_desc: 'Visa · Mastercard · Apple Pay · Google Pay — ბანკის დაცულ გვერდზე',
@@ -767,7 +768,7 @@ const TRIADA = (() => {
       help_paypal: c => `PayPal — with your PayPal balance or a card, on PayPal’s secure page. PayPal has no Georgian lari, so you’re charged in ${c === 'EUR' ? 'euros' : 'US dollars'} at today’s National Bank of Georgia rate.`,
       help_returns_text: ['Unused, non-personalised items can be returned or exchanged within 14 days of delivery.', 'Personalised items (embroidered or engraved) are made just for you and can’t be returned unless they are faulty.', 'If an item is faulty we replace it or refund you free of charge.', 'To start a return, message us with your order number.'],
       help_care_text: ['Keep dry and away from direct sunlight.', 'Wipe with a soft dry cloth when needed.', 'Condition with leather cream every 2–3 months.', 'Genuine leather develops a beautiful patina over time — that’s its character.'],
-      help_contact_text: 'Have a question? Message us on TikTok or WhatsApp — we reply during opening hours.',
+      help_contact_text: 'Have a question? Message us on TikTok or Facebook — we reply during opening hours.',
       track_cta: 'Check your order status',
       // card payments
       pay_card_desc: 'Visa · Mastercard · Apple Pay · Google Pay — on the bank’s secure page',

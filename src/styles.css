@@ -129,6 +129,11 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .btn-ghost:hover { background: var(--surface-2); color: var(--ink); }
 .btn-tt { background: #dc1f47; color: #fff; } /* TikTok red, deepened just enough for readable white text (4.85:1) */
 .btn-tt:hover { background: #cf1b42; box-shadow: 0 14px 40px -12px rgba(254, 44, 85, .55); }
+.btn-fb { background: #1563d6; color: #fff; } /* Facebook blue, deepened for readable white text */
+.btn-fb:hover { background: #1257bf; box-shadow: 0 14px 40px -12px rgba(24, 119, 242, .55); }
+.menu-socials { display: flex; gap: 8px; }
+.contact-list + .btn-row { margin-top: 20px; }
+.menu-socials .menu-social { width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 99px; }
 .btn-wa { background: #1f9d55; color: #fff; }
 .btn-wa:hover { background: #22b05f; }
 .btn-lg { height: 58px; padding: 0 32px; font-size: 15.5px; }

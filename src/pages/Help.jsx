@@ -121,9 +121,9 @@ export default function Help() {
               {CONFIG.email && <li><Icon name="mail" /><a href={`mailto:${CONFIG.email}`}>{CONFIG.email}</a></li>}
             </ul>
             <div className="btn-row">
-              <a className="btn btn-tt" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer"><Icon name="tiktok" /> {CONFIG.tiktokHandle}</a>
+              <a className="btn btn-tt" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer"><Icon name="tiktok" /> TikTok</a>
               <a className="btn btn-fb" href={CONFIG.facebook} target="_blank" rel="noopener noreferrer"><Icon name="facebook" /> Facebook</a>
-              <a className="btn btn-ig" href={CONFIG.instagram} target="_blank" rel="noopener noreferrer"><Icon name="instagram" /> {CONFIG.instagramHandle}</a>
+              <a className="btn btn-ig" href={CONFIG.instagram} target="_blank" rel="noopener noreferrer"><Icon name="instagram" /> Instagram</a>
               {wa && <a className="btn btn-wa" href={wa} target="_blank" rel="noopener noreferrer"><Icon name="whatsapp" /> WhatsApp</a>}
             </div>
           </Section>

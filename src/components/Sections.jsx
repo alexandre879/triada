@@ -159,7 +159,7 @@ export function Story() {
           <blockquote className="motto">{t('motto')}</blockquote>
           <div className="btn-row">
             <a className="btn btn-primary btn-lg" href="/about">{t('story_cta')} <Icon name="arrow" /></a>
-            <a className="btn btn-outline btn-lg" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer"><Icon name="tiktok" /> {CONFIG.tiktokHandle}</a>
+            <a className="btn btn-outline btn-lg" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer"><Icon name="tiktok" /> TikTok</a>
           </div>
         </div>
       </div>

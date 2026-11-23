@@ -6,6 +6,14 @@ import { money } from '../lib/store.jsx';
 import Icon from './Icon.jsx';
 import ProductArt from './ProductArt.jsx';
 
+/** The shop's social accounts, as they appear in the hero (each opens in its own app or tab). */
+const socials = () => [
+  { id: 'tiktok', name: 'TikTok', href: CONFIG.tiktok },
+  { id: 'instagram', name: 'Instagram', href: CONFIG.instagram },
+  { id: 'facebook', name: 'Facebook', href: CONFIG.facebook },
+  { id: 'whatsapp', name: 'WhatsApp', href: CONFIG.whatsapp ? `https://wa.me/${CONFIG.whatsapp}` : '' }
+].filter(s => s.href);
+
 // products shown on the hero "pedestal", cycling every few seconds
 const SHOWCASE = [
   { id: 'belt-classic', color: 'cognac', text: 'TRIADA', font: 'block' },
@@ -45,12 +53,19 @@ export default function Hero() {
             <a className="btn btn-primary btn-lg" href="/shop">{t('hero_cta')} <Icon name="arrow" /></a>
             <a className="btn btn-outline btn-lg" href="/personalize"><Icon name="sparkle" /> {t('hero_cta2')}</a>
           </div>
-          <a className="hero-proof" href={CONFIG.tiktok} target="_blank" rel="noopener noreferrer">
-            <span className="tt-ic"><Icon name="tiktok" /></span>
-            <span><b>{CONFIG.stats.likes}</b> {t('stat_likes')}</span>
-            <i aria-hidden="true" />
-            <span><b>{CONFIG.stats.followers}</b> {t('stat_followers')}</span>
-          </a>
+          <div className="hero-social" role="group" aria-label={t('social_follow')}>
+            <div className="hs-icons">
+              {socials().map(s => (
+                <a key={s.id} className={`hs-ic hs-${s.id}`} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={s.name} title={s.name}>
+                  <Icon name={s.id} />
+                </a>
+              ))}
+            </div>
+            <div className="hs-text">
+              <b>{t('social_follow')}</b>
+              <span>{socials().map(s => s.name).join(' · ')}</span>
+            </div>
+          </div>
         </div>
 
         <div className="hero-stage" data-reveal onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>

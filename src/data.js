@@ -336,6 +336,7 @@ const TRIADA = (() => {
       hero_sub: 'ხელნაკეთი ქამრები, საფულეები და ნარდი ნატურალური ტყავისგან — პირდაპირ ჩვენი სახელოსნოდან, თქვენი სახელის ქარგვით.',
       hero_cta: 'კატალოგის ნახვა', hero_cta2: 'შექმენი შენი',
       hero_card_label: 'ყველა ქამარი', hero_tt_label: 'მოწონება TikTok-ზე',
+      social_follow: 'გამოგვყევით',
       stat_followers: 'გამომწერი TikTok-ზე', stat_likes: 'მოწონება', stat_videos: 'ვიდეო სახელოსნოდან', stat_georgian: 'ქართული წარმოება',
 
       ticker: ['ნატურალური ტყავი', 'ხელნაკეთი', 'ქარგვა თქვენი სახელით', 'კორპორატიული შეკვეთები', 'მიწოდება მთელ საქართველოში', 'მხოლოდ ქართული'],
@@ -621,6 +622,7 @@ const TRIADA = (() => {
       hero_sub: 'Handmade belts, wallets and nardi in genuine leather — straight from our workshop, personalised with your name.',
       hero_cta: 'Shop the collection', hero_cta2: 'Make it yours',
       hero_card_label: 'Every belt', hero_tt_label: 'likes on TikTok',
+      social_follow: 'Follow us',
       stat_followers: 'TikTok followers', stat_likes: 'likes', stat_videos: 'workshop videos', stat_georgian: 'made in Georgia',
 
       ticker: ['Genuine leather', 'Handmade', 'Your name embroidered', 'Corporate orders', 'Delivery across Georgia', 'Only Georgian'],

@@ -213,6 +213,7 @@ REST_FRAMEWORK = {
         'auth_verify': os.environ.get('THROTTLE_AUTH_VERIFY', '60/hour'),
         'geo': os.environ.get('THROTTLE_GEO', '120/hour'),
         'reviews': os.environ.get('THROTTLE_REVIEWS', '30/hour'),
+        'design': os.environ.get('THROTTLE_DESIGN', '10/hour'),  # "your own design" requests
         'assistant': os.environ.get('THROTTLE_ASSISTANT', '40/hour'),  # chat messages per visitor
     },
     'NUM_PROXIES': int(os.environ['NUM_PROXIES']) if os.environ.get('NUM_PROXIES') else None,
@@ -240,7 +241,7 @@ SHOP = {
         'TRACKING_URL': os.environ.get('COURIER_TRACKING_URL', ''),  # e.g. https://courier.ge/track?code={code}
     },
     # Terms and Conditions every customer accepts at checkout; change together with LEGAL_UPDATED in src/legal.js
-    'TERMS_VERSION': '2026-11-19',
+    'TERMS_VERSION': '2026-11-25',
     # ways to pay outside the site: cod = cash, hand to hand (courier or pick-up), transfer = bank transfer.
     # Online: PayPal (PAYMENTS['PAYPAL']) and bank cards (PAYMENTS['PROVIDERS']) appear once their keys are set.
     'PAYMENT_METHODS': [m for m in env_list('PAYMENT_METHODS', 'cod') if m in ('cod', 'transfer')],
@@ -420,6 +421,8 @@ UNFOLD = {
                     {'title': 'მიმოხილვა', 'icon': 'space_dashboard', 'link': reverse_lazy('admin:index')},
                     {'title': 'შეკვეთები', 'icon': 'shopping_bag', 'link': reverse_lazy('admin:shop_order_changelist'),
                      'badge': 'shop.dashboard.new_orders_badge'},
+                    {'title': 'შენი დიზაინი', 'icon': 'palette', 'link': reverse_lazy('admin:shop_designrequest_changelist'),
+                     'badge': 'shop.dashboard.design_badge'},
                     {'title': 'კლიენტები', 'icon': 'group', 'link': reverse_lazy('admin:shop_customer_changelist')},
                     {'title': 'შეფასებები', 'icon': 'star', 'link': reverse_lazy('admin:shop_review_changelist'),
                      'badge': 'shop.dashboard.reviews_badge'},

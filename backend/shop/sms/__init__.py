@@ -281,3 +281,32 @@ def balance():
         log.warning('sms balance check failed: %s', exc)
     cache.set('sms:balance', value, timeout=600 if value >= 0 else 120)
     return value if value >= 0 else None
+
+
+# ---------------------------------------------------------------- "your own design": the workshop's price is ready
+
+DESIGN_TEMPLATES = {
+    'ka': 'ტრიადა: თქვენი დიზაინის ფასი მზადაა — {price} ₾/ც. ნახეთ და დაადასტურეთ: {link}',
+    'en': 'Triada: your design is priced at {price} GEL each. See and confirm: {link}',
+    'ru': 'Триада: цена вашего дизайна — {price} ₾/шт. Посмотреть и подтвердить: {link}',
+}
+
+
+def design_text(request) -> str:
+    price = f'{request.quote_price:.2f}'.rstrip('0').rstrip('.')
+    text = DESIGN_TEMPLATES.get(request.lang, DESIGN_TEMPLATES['ka']).format(price=price, link=request.link)
+    return transliterate(text) if settings.SMS['LATIN'] else text
+
+
+def notify_design(request):
+    """SMS the customer that their design has a price (only when an SMS provider is set up)."""
+    if not enabled():
+        return False
+    from ..models import SmsMessage
+    msg = SmsMessage.objects.create(order=None, phone=request.phone, event='design_quoted', text=design_text(request),
+                                    reference=uuid.uuid4().hex[:16])
+    if settings.SMS.get('SYNC'):
+        _deliver(msg.pk)
+    else:
+        threading.Thread(target=_deliver, args=(msg.pk,), daemon=True).start()
+    return True

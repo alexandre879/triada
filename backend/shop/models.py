@@ -553,3 +553,131 @@ class OnlinePayment(models.Model):
 
     def __str__(self):
         return f'{self.order.number} · {self.provider} · {self.get_status_display()}'
+
+
+# ---------------------------------------------------------------- "Your own design" (custom design requests)
+
+def _design_token() -> str:
+    return get_random_string(16, 'abcdefghijkmnpqrstuvwxyz23456789')
+
+
+class DesignRequest(models.Model):
+    """A customer's own design — a logo, sketch or photo — to be made into one of the shop's items.
+    The workshop sets the price; the customer confirms it on their private link, and it becomes a normal order."""
+
+    class Status(models.TextChoices):
+        NEW = 'new', 'ახალი — ფასს ელოდება'
+        QUOTED = 'quoted', 'ფასი გაეგზავნა'
+        ACCEPTED = 'accepted', 'შეკვეთილია'
+        DECLINED = 'declined', 'კლიენტმა უარი თქვა'
+        REJECTED = 'rejected', 'ვერ დავამზადებთ'
+
+    number = models.CharField('ნომერი', max_length=20, unique=True, editable=False)
+    token = models.CharField('საიდუმლო ბმულის კოდი', max_length=24, default=_design_token, editable=False)
+    status = models.CharField('სტატუსი', max_length=12, choices=Status.choices, default=Status.NEW, db_index=True)
+    product = models.ForeignKey(Product, on_delete=models.SET_NULL, null=True, blank=True, verbose_name='ნივთი',
+                                help_text='ცარიელი = „სხვა ნივთი“ (კლიენტმა აღწერაში ახსნა)')
+    description = models.TextField('რა უნდა კლიენტს')
+    color = models.CharField('ფერი', max_length=20, blank=True)
+    qty = models.PositiveSmallIntegerField('რაოდენობა', default=1, validators=[MinValueValidator(1), MaxValueValidator(50)])
+    first_name = models.CharField('სახელი', max_length=60)
+    last_name = models.CharField('გვარი', max_length=60, blank=True)
+    phone = models.CharField('ტელეფონი', max_length=20, db_index=True)
+    email = models.EmailField('ელ-ფოსტა', blank=True)
+    city = models.CharField('ქალაქი', max_length=60, blank=True)
+    customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name='design_requests',
+                                 verbose_name='კლიენტის ანგარიში')
+    lang = models.CharField('ენა', max_length=2, default='ka')
+    # the workshop's answer
+    quote_price = models.DecimalField('ფასი ერთ ცალზე (₾)', max_digits=9, decimal_places=2, null=True, blank=True,
+                                      validators=[MinValueValidator(0)],
+                                      help_text='ჩაწერეთ ფასი და შეინახეთ — კლიენტს ეგზავნება ბმული, სადაც ნახავს და დაადასტურებს')
+    make_days = models.PositiveSmallIntegerField('დამზადების ვადა (დღე)', null=True, blank=True)
+    quote_note = models.TextField('შეტყობინება კლიენტს', blank=True, help_text='ჩანს კლიენტის გვერდზე ფასთან ერთად')
+    admin_note = models.TextField('შიდა შენიშვნა', blank=True)
+    order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name='design_requests',
+                              verbose_name='შეკვეთა')
+    quoted_at = models.DateTimeField('ფასი გაეგზავნა', null=True, blank=True)
+    answered_at = models.DateTimeField('კლიენტმა უპასუხა', null=True, blank=True)
+    created_at = models.DateTimeField('შეიქმნა', auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField('განახლდა', auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        verbose_name = 'დიზაინის მოთხოვნა'
+        verbose_name_plural = 'შენი დიზაინი — მოთხოვნები'
+
+    def __str__(self):
+        return self.number
+
+    @staticmethod
+    def generate_number() -> str:
+        date = timezone.localdate().strftime('%y%m%d')
+        while True:
+            number = f'D-{date}-{get_random_string(4, ORDER_NUMBER_ALPHABET)}'
+            if not DesignRequest.objects.filter(number=number).exists():
+                return number
+
+    @property
+    def customer_name(self):
+        return f'{self.first_name} {self.last_name}'.strip()
+
+    @property
+    def link(self) -> str:
+        """The customer's private page: the request, the workshop's price, confirm or decline."""
+        return f"{settings.PAYMENTS['SITE_URL']}/design/{self.number}?k={self.token}"
+
+    def save(self, *args, **kwargs):
+        if not self.number:
+            self.number = self.generate_number()
+        # the workshop entered a price: the customer is told (SMS when it's switched on; the admin also has a WhatsApp button)
+        just_quoted = self.status == self.Status.NEW and self.quote_price is not None and self.pk is not None
+        if just_quoted:
+            self.status = self.Status.QUOTED
+            self.quoted_at = timezone.now()
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'status', 'quoted_at'}
+        super().save(*args, **kwargs)
+        if just_quoted:
+            from django.db import transaction
+            from . import sms
+            transaction.on_commit(lambda: sms.notify_design(self))
+
+
+def design_image_path(instance, filename):
+    return f'design/{instance.request.number}/{uuid.uuid4().hex[:12]}-{filename}'
+
+
+class DesignImage(models.Model):
+    """A picture the customer attached: their logo, sketch or photo (stored as WebP, like product photos)."""
+    request = models.ForeignKey(DesignRequest, on_delete=models.CASCADE, related_name='images', verbose_name='მოთხოვნა')
+    image = models.ImageField('სურათი', upload_to=design_image_path)
+    thumb = models.ImageField('მინიატურა', upload_to=design_image_path, blank=True, editable=False)
+    width = models.PositiveIntegerField(default=0, editable=False)
+    height = models.PositiveIntegerField(default=0, editable=False)
+    original_name = models.CharField('ფაილის სახელი', max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
+        verbose_name = 'სურათი'
+        verbose_name_plural = 'კლიენტის სურათები'
+
+    def __str__(self):
+        return f'{self.request.number} #{self.pk}'
+
+    def save(self, *args, **kwargs):
+        from .images import process
+        if self.image and not getattr(self.image, '_committed', True):
+            self.original_name = (getattr(self.image, 'name', '') or '')[:120]
+            full, thumb, (self.width, self.height) = process(self.image.file)
+            self.image.save(full.name, full, save=False)
+            self.thumb.save(thumb.name, thumb, save=False)
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        image, thumb = self.image, self.thumb
+        super().delete(*args, **kwargs)
+        for f in (image, thumb):
+            if f:
+                f.storage.delete(f.name)

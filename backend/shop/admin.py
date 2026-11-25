@@ -14,8 +14,8 @@ from unfold.forms import AdminPasswordChangeForm, UserChangeForm, UserCreationFo
 
 from .dashboard import STATUS_LABEL
 from . import payments
-from .models import (Coupon, Customer, CustomerToken, Inquiry, OnlinePayment, Order, OrderEvent, OrderItem, Product,
-                     ProductImage, Review, SmsMessage)
+from .models import (Coupon, Customer, CustomerToken, DesignImage, DesignRequest, Inquiry, OnlinePayment, Order, OrderEvent,
+                     OrderItem, Product, ProductImage, Review, SmsMessage)
 
 PAYMENT_LABEL = {'unpaid': 'default', 'pending': 'warning', 'paid': 'success', 'failed': 'danger',
                  'refunded': 'info', 'partially_refunded': 'info'}
@@ -541,3 +541,114 @@ class SmsMessageAdmin(ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+# ---------------------------------------------------------------- "your own design" requests
+
+DESIGN_LABEL = {'new': 'warning', 'quoted': 'info', 'accepted': 'success', 'declined': 'default', 'rejected': 'danger'}
+DESIGN_WHATSAPP = {
+    'ka': 'გამარჯობა, {name}! ტრიადა გწერთ: თქვენი დიზაინის ({number}) ფასია {price} ₾/ც. ნახეთ და დაადასტურეთ აქ: {link}',
+    'en': 'Hello {name}! This is Triada: your design ({number}) is {price} GEL each. See and confirm it here: {link}',
+    'ru': 'Здравствуйте, {name}! Это Триада: ваш дизайн ({number}) стоит {price} ₾/шт. Посмотреть и подтвердить: {link}',
+}
+
+
+class DesignImageInline(TabularInline):
+    model = DesignImage
+    extra = 0
+    can_delete = False
+    tab = True
+    verbose_name_plural = 'კლიენტის სურათები'
+    fields = ['preview', 'original_name']
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    @display(description='სურათი (დააჭირეთ — სრული ზომით)')
+    def preview(self, obj):
+        return format_html('<a href="{}" target="_blank" rel="noopener"><img src="{}" alt="" style="max-height:260px;max-width:360px;border-radius:12px"></a>',
+                           obj.image.url, (obj.thumb or obj.image).url)
+
+
+@admin.register(DesignRequest)
+class DesignRequestAdmin(ModelAdmin):
+    """Customers' own designs (logo, sketch, photo). Look at the pictures, write the price per item and save:
+    the customer gets their private link — by SMS when SMS is on, or press "WhatsApp" to send it yourself.
+    When they confirm, it becomes a normal order (Orders)."""
+    list_display = ['number', 'status_label', 'item', 'qty', 'full_name', 'phone', 'quote_price', 'pictures', 'created_at']
+    list_filter = ['status', 'created_at']
+    list_filter_submit = True
+    search_fields = ['number', 'phone', 'first_name', 'last_name', 'email', 'description']
+    readonly_fields = ['number', 'status', 'product', 'color', 'qty', 'description', 'full_name', 'phone', 'email', 'city',
+                       'lang', 'customer', 'order_link', 'send_whatsapp', 'customer_link', 'quoted_at', 'answered_at', 'created_at']
+    fieldsets = [
+        ('მოთხოვნა', {'fields': ['number', 'status', 'product', 'color', 'qty', 'description']}),
+        ('ფასი კლიენტს', {'fields': ['quote_price', 'make_days', 'quote_note', 'send_whatsapp', 'customer_link']}),
+        ('კლიენტი', {'fields': ['full_name', 'phone', 'email', 'city', 'lang', 'customer']}),
+        ('შედეგი', {'fields': ['order_link', 'quoted_at', 'answered_at', 'admin_note', 'created_at']}),
+    ]
+    inlines = [DesignImageInline]
+    actions = ['mark_rejected']
+
+    def has_add_permission(self, request):
+        return False  # requests come from the website
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = list(super().get_readonly_fields(request, obj))
+        if obj and obj.status in (DesignRequest.Status.ACCEPTED, DesignRequest.Status.DECLINED, DesignRequest.Status.REJECTED):
+            fields += ['quote_price', 'make_days', 'quote_note']  # answered: the price can't change any more
+        return fields
+
+    @display(description='სტატუსი', ordering='status', label=DESIGN_LABEL)
+    def status_label(self, obj):
+        return obj.status, obj.get_status_display()
+
+    @display(description='სახელი, გვარი')
+    def full_name(self, obj):
+        return obj.customer_name
+
+    @display(description='ნივთი')
+    def item(self, obj):
+        return obj.product.name_ka if obj.product else 'სხვა ნივთი'
+
+    @display(description='სურათები')
+    def pictures(self, obj):
+        return obj.images.count() or '—'
+
+    @display(description='კლიენტის ბმული')
+    def customer_link(self, obj):
+        return format_html('<a href="{0}" target="_blank" rel="noopener">{0}</a>', obj.link)
+
+    @display(description='გაუგზავნეთ კლიენტს')
+    def send_whatsapp(self, obj):
+        if obj.quote_price is None:
+            return 'ჯერ ჩაწერეთ ფასი და შეინახეთ — შემდეგ აქ გამოჩნდება WhatsApp-ის ღილაკი'
+        from urllib.parse import quote
+        price = f'{obj.quote_price:.2f}'.rstrip('0').rstrip('.')
+        text = DESIGN_WHATSAPP.get(obj.lang, DESIGN_WHATSAPP['ka']).format(name=obj.first_name, number=obj.number, price=price, link=obj.link)
+        phone = re.sub(r'\D', '', obj.phone)
+        return format_html('<a class="button" href="https://wa.me/{}?text={}" target="_blank" rel="noopener" '
+                           'style="display:inline-block;padding:8px 16px;border-radius:8px;background:#25d366;color:#fff;font-weight:600">'
+                           'WhatsApp — ფასის და ბმულის გაგზავნა</a>', phone, quote(text))
+
+    @display(description='შეკვეთა')
+    def order_link(self, obj):
+        if not obj.order_id:
+            return '—'
+        from django.urls import reverse
+        return format_html('<a href="{}">{}</a>', reverse('admin:shop_order_change', args=[obj.order_id]), obj.order.number)
+
+    def save_model(self, request, obj, form, change):
+        was_new = change and DesignRequest.objects.filter(pk=obj.pk, status=DesignRequest.Status.NEW).exists()
+        super().save_model(request, obj, form, change)
+        if was_new and obj.status == DesignRequest.Status.QUOTED:
+            from . import sms
+            how = 'კლიენტს SMS-ით გაეგზავნა ბმული' if sms.enabled() else 'გაუგზავნეთ კლიენტს ბმული WhatsApp-ის ღილაკით (ქვემოთ)'
+            self.message_user(request, f'ფასი შენახულია. {how}.', messages.SUCCESS)
+
+    @action(description='ვერ დავამზადებთ (უარი)', icon='block')
+    def mark_rejected(self, request, queryset):
+        n = queryset.filter(status__in=[DesignRequest.Status.NEW, DesignRequest.Status.QUOTED]).update(
+            status=DesignRequest.Status.REJECTED, answered_at=timezone.now())
+        self.message_user(request, f'უარი: {n} მოთხოვნა. კლიენტს თავის გვერდზე უჩანს — სასურველია დაურეკოთ ან მისწეროთ მიზეზი.')

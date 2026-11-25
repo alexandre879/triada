@@ -64,6 +64,7 @@ export default function Footer({ minimal = false }) {
           <ul>
             {CATEGORIES.map(c => <li key={c.id}><a href={`/shop/${c.id}`}>{L(c)}</a></li>)}
             <li><a href="/personalize">{t('nav_personalize')}</a></li>
+            <li><a href="/design">{t('nav_design')}</a></li>
           </ul>
         </Group>
         <Group title={t('footer_help')}>

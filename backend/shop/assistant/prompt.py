@@ -102,6 +102,9 @@ def _rules() -> str:
         f"- Payment: {'; '.join(pay)}.",
         '- Ordering: add to cart, then checkout; the phone number is confirmed with an SMS code. Gift option: no price in the box, card message.',
         '- Customers can cancel their own order on the website while it is still new and unpaid.',
+        '- Your own design (/design): customers upload a logo, sketch or photo (up to 3 pictures) for any item and describe it; '
+        'the workshop prices it individually within 1–2 working days (SMS / WhatsApp with a private link); nothing is ordered '
+        'or paid until the customer confirms the price on that link. Simple name/initials engraving is the regular personalization.',
     ]
     if shop['WHATSAPP']:
         lines.append(f"- WhatsApp: https://wa.me/{shop['WHATSAPP']}")

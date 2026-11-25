@@ -104,6 +104,7 @@ function ProductView({ p, initialColor }) {
         <div>
           <ProductOptions cfg={cfg} heading="h1" buyNow buyRef={buyRef} />
           <CopyLink title={L(p.name)} />
+          <a className="link-btn dz-pdp-link" href={`/design?product=${p.id}`}><Icon name="sparkle" /> {t('design_pdp_link')}</a>
         </div>
       </section>
 

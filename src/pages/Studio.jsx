@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CONFIG } from '../data.js';
 import { ProductGallery, ProductOptions, useConfigurator } from '../components/ProductConfigurator.jsx';
+import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
 import { byId, useCatalog } from '../lib/catalog.jsx';
 import { useLang } from '../lib/i18n.jsx';
@@ -56,6 +57,10 @@ export default function Studio() {
         </div>
         {id && <StudioWorkbench key={id} p={byId(id)} initialText={textRef.current} textRef={textRef} />}
         <p className="muted small studio-hint">{t('studio_hint')}</p>
+        <div className="co-card dz-cta">
+          <div><b>{t('design_cta_title')}</b><p className="muted">{t('design_cta_text')}</p></div>
+          <a className="btn btn-primary" href="/design">{t('design_cta')} <Icon name="arrow" /></a>
+        </div>
       </section>
     </>
   );

@@ -27,6 +27,24 @@ async function request(method, url, data) {
   return body;
 }
 
+/** POST a FormData with upload progress (onProgress 0…1). A file the web server refuses as too big → a field error. */
+function upload(url, form, onProgress, fileField) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', url);
+    xhr.setRequestHeader('Accept', 'application/json');
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    xhr.onload = () => {
+      let body = null;
+      try { body = JSON.parse(xhr.responseText); } catch { /* not JSON (e.g. the web server refused a huge file) */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body);
+      else reject(new ApiError(xhr.status, body || (xhr.status === 413 ? { error: 'validation', fields: { [fileField]: 'too_large' } } : null)));
+    };
+    xhr.onerror = () => reject(new ApiError(0, { error: 'network' }));
+    xhr.send(form);
+  });
+}
+
 export const api = {
   catalog: () => request('GET', '/api/catalog/'),
   quote: payload => request('POST', '/api/cart/quote/', payload),
@@ -50,20 +68,12 @@ export const api = {
   postReview: (slug, data) => request('POST', `/api/products/${encodeURIComponent(slug)}/reviews/`, data),
   deleteReview: slug => request('DELETE', `/api/products/${encodeURIComponent(slug)}/reviews/`),
   // a review with a video file (FormData); onProgress(0…1) while uploading — phone videos can be large
-  postReviewWithVideo: (slug, form, onProgress) => new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `/api/products/${encodeURIComponent(slug)}/reviews/`);
-    xhr.setRequestHeader('Accept', 'application/json');
-    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
-    xhr.onload = () => {
-      let body = null;
-      try { body = JSON.parse(xhr.responseText); } catch { /* not JSON (e.g. the web server refused a huge file) */ }
-      if (xhr.status >= 200 && xhr.status < 300) resolve(body);
-      else reject(new ApiError(xhr.status, body || (xhr.status === 413 ? { error: 'validation', fields: { video: 'too_large' } } : null)));
-    };
-    xhr.onerror = () => reject(new ApiError(0, { error: 'network' }));
-    xhr.send(form);
-  }),
+  postReviewWithVideo: (slug, form, onProgress) => upload(`/api/products/${encodeURIComponent(slug)}/reviews/`, form, onProgress, 'video'),
+  // "your own design": the request with up to 3 pictures, its private page (number + secret key), confirm / decline
+  createDesign: (form, onProgress) => upload('/api/design/', form, onProgress, 'images'),
+  design: (number, k) => request('GET', `/api/design/${encodeURIComponent(number)}/?k=${encodeURIComponent(k || '')}`),
+  acceptDesign: (number, body) => request('POST', `/api/design/${encodeURIComponent(number)}/accept/`, body),
+  declineDesign: (number, k) => request('POST', `/api/design/${encodeURIComponent(number)}/decline/`, { k }),
   reviewable: () => request('GET', '/api/account/reviewable/'),
   wishlist: () => request('GET', '/api/account/wishlist/'),
   saveWishlist: items => request('PUT', '/api/account/wishlist/', { items }),

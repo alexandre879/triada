@@ -40,6 +40,7 @@ def public_config():
         'courier': {'name': SHOP['COURIER']['NAME'], 'phone': SHOP['COURIER']['PHONE']},
         'termsVersion': SHOP['TERMS_VERSION'],
         'videoMaxMb': settings.MAX_VIDEO_UPLOAD_MB,
+        'imageMaxMb': settings.MAX_IMAGE_UPLOAD_MB,  # "your own design" pictures
         'beltSizes': SHOP['BELT_SIZES'],
         'maxEngraving': SHOP['MAX_ENGRAVING'],
         # what checkout offers: cash (and bank transfer if switched on); 'card' = online, once PayPal or a bank is set up
@@ -279,7 +280,7 @@ def test_bank(request, payment_uuid):
 
 # ---------------------------------------------------------------- SEO
 
-STATIC_PAGES = ['/', '/shop', '/personalize', '/about', '/help', '/app', '/terms', '/privacy']
+STATIC_PAGES = ['/', '/shop', '/personalize', '/design', '/about', '/help', '/app', '/terms', '/privacy']
 
 
 def sitemap(request):
@@ -296,7 +297,7 @@ def sitemap(request):
 
 def robots(request):
     base = request.build_absolute_uri('/').rstrip('/')
-    lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /checkout', 'Disallow: /order', 'Disallow: /account']
+    lines = ['User-agent: *', 'Allow: /', 'Disallow: /api/', 'Disallow: /checkout', 'Disallow: /order', 'Disallow: /account', 'Disallow: /design/']
     if settings.ADMIN_URL == 'admin/':  # never advertise a custom (secret) admin address
         lines.append('Disallow: /admin/')
     lines += ['', f'Sitemap: {base}/sitemap.xml']
@@ -362,6 +363,7 @@ PAGE_META = {
     '/help': ('დახმარება', 'მიწოდება, გადახდა, დაბრუნება, ქამრის ზომა და ტყავის მოვლა.'),
     '/terms': ('წესები და პირობები', 'ტრიადას ონლაინ მაღაზიის წესები და პირობები.'),
     '/privacy': ('კონფიდენციალურობის პოლიტიკა', 'როგორ ვიყენებთ და ვიცავთ თქვენს მონაცემებს.'),
+    '/design': ('შენი დიზაინი', 'ატვირთე ლოგო, ესკიზი ან ფოტო — დაგიმზადებთ ტყავის ნივთს შენი დიზაინით. ფასი ინდივიდუალურად.'),
     '/app': ('აპლიკაცია', 'დააყენე ტრიადას აპლიკაცია ტელეფონზე — Android და iPhone.'),
 }
 _index_cache = {}

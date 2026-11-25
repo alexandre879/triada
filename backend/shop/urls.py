@@ -3,7 +3,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.urls import include, path, re_path
 from rest_framework.routers import DefaultRouter
 
-from . import account_views, geo, reviews, views
+from . import account_views, design, geo, reviews, views
 from .assistant.views import AssistantChatView
 
 
@@ -36,6 +36,10 @@ urlpatterns = [
     path('products/<slug:slug>/reviews/', reviews.ProductReviewsView.as_view(), name='product-reviews'),
     path('account/reviewable/', reviews.ReviewableView.as_view(), name='account-reviewable'),
     path('assistant/chat/', AssistantChatView.as_view(), name='assistant-chat'),
+    path('design/', design.DesignCreateView.as_view(), name='design-create'),
+    path('design/<str:number>/', design.DesignDetailView.as_view(), name='design-detail'),
+    path('design/<str:number>/accept/', design.DesignAcceptView.as_view(), name='design-accept'),
+    path('design/<str:number>/decline/', design.DesignDeclineView.as_view(), name='design-decline'),
     path('', include(router.urls)),
     re_path(r'^.*$', api_not_found),
 ]

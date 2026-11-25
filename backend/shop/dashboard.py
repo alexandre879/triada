@@ -30,6 +30,12 @@ def reviews_badge(request):
     return n or None
 
 
+def design_badge(request):
+    """"Your own design" requests still waiting for a price."""
+    from .models import DesignRequest
+    return DesignRequest.objects.filter(status=DesignRequest.Status.NEW).count() or None
+
+
 def failed_sms_badge(request):
     """SMS that didn't go out or didn't arrive in the last 7 days."""
     from .models import SmsMessage

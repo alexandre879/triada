@@ -58,3 +58,13 @@ def paid_message(payment) -> str:
     charged = f' ({payment.charged_amount} {payment.currency})' if payment.charged_amount and payment.currency != 'GEL' else ''
     return (f'✅ <b>გადახდილია {order.number}</b> — {payment.amount} ₾{charged}\n'
             f'💳 {NAMES.get(payment.provider, {}).get("ka", payment.provider)} · 👤 {escape(order.customer_name)} · 📞 {order.phone}')
+
+
+def design_message(request) -> str:
+    """Telegram: a new "your own design" request is waiting for a price."""
+    item = escape(request.product.name_ka) if request.product else 'სხვა ნივთი'
+    text = escape(request.description[:300])
+    pics = request.images.count()
+    return (f'🎨 <b>შენი დიზაინი {request.number}</b> — {item} × {request.qty}\n'
+            f'👤 {escape(request.customer_name)} · 📞 {request.phone}\n'
+            f'📝 {text}\n🖼 {pics} სურათი — ფასი ჩაწერეთ ადმინში (შენი დიზაინი — მოთხოვნები)')

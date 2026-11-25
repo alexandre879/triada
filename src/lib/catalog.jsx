@@ -28,6 +28,7 @@ function applyServerConfig(c) {
   if (c.map) CONFIG.map = c.map;
   if (c.courier) CONFIG.courier = c.courier;
   if (c.videoMaxMb) CONFIG.videoMaxMb = c.videoMaxMb;
+  if (c.imageMaxMb) CONFIG.imageMaxMb = c.imageMaxMb;
 }
 
 export function CatalogProvider({ children }) {

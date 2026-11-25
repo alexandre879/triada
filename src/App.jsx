@@ -46,6 +46,8 @@ const Checkout = lazyPage(() => import('./pages/Checkout.jsx'));
 const OrderPage = lazyPage(() => import('./pages/Order.jsx'));
 const AppPage = lazyPage(() => import('./pages/AppPage.jsx'));
 const Account = lazyPage(() => import('./pages/Account.jsx'));
+const Design = lazyPage(() => import('./pages/Design.jsx'));
+const DesignStatus = lazyPage(() => import('./pages/DesignStatus.jsx'));
 const NotFound = lazyPage(() => import('./pages/NotFound.jsx'));
 
 function LoadError() {
@@ -106,6 +108,8 @@ const ROUTES = [
   [/^\/shop(?:\/([\w-]+))?$/, m => <ShopPage key={m[1] || 'all'} cat={m[1]} />],
   [/^\/product\/([\w-]+)$/, m => <ProductPage id={m[1]} />],
   [/^\/personalize$/, () => <Studio />],
+  [/^\/design$/, () => <Design />],
+  [/^\/design\/([\w-]+)$/, m => <DesignStatus key={m[1]} number={m[1].toUpperCase()} />],
   [/^\/about$/, () => <About />],
   [/^\/help$/, () => <Help />],
   [/^\/terms$/, () => <Legal key="terms" doc="terms" />],

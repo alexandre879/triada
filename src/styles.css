@@ -1577,3 +1577,62 @@ body.has-app-banner { --ai-y: 96px; }
 }
 /* Russian: headings set in the Georgian serif use the brand's Cormorant instead (it has Cyrillic; Noto Georgian doesn't) */
 :root:lang(ru) { --ka-serif: 'Cormorant Garamond', 'Noto Serif Georgian', Georgia, serif; }
+
+/* ---------- "Your own design" (/design, /design/<number>) ---------- */
+.dz-steps { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 22px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--ink-2); }
+.dz-steps li { display: flex; align-items: center; gap: 10px; }
+.dz-steps b { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 99px; border: 1px solid var(--gold); color: var(--gold-2); font-size: 12.5px; }
+.dz { display: grid; gap: 22px; max-width: 900px; padding-top: 30px; padding-bottom: 70px; }
+.dz-form { display: grid; gap: 22px; }
+.dz-other-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(214, 179, 123, .08); color: var(--gold); }
+.dz-other-ic .ic { width: 24px; height: 24px; }
+.dz-other small { display: block; margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+.dz-pictures { display: grid; gap: 8px; }
+.dz-thumbs { display: flex; flex-wrap: wrap; gap: 12px; }
+.dz-thumb { position: relative; display: block; width: 120px; height: 120px; margin: 0; overflow: hidden; border-radius: 14px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03); }
+.dz-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.dz-file { display: grid; place-items: center; height: 100%; padding: 8px; font-size: 12px; color: var(--ink-2); text-align: center; word-break: break-all; }
+.dz-remove { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; background: rgba(11, 9, 8, .78); }
+.dz-add { display: grid; place-items: center; align-content: center; gap: 6px; width: 120px; height: 120px; border-radius: 14px; border: 1.5px dashed var(--line-3); color: var(--ink-2); font-size: 13px; transition: border-color .25s, color .25s; }
+.dz-add:hover, .dz-add:focus-visible { border-color: var(--gold); color: var(--gold-2); }
+.dz-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px 40px; }
+.dz-any { height: 28px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line-2); font-size: 12.5px; color: var(--ink-2); }
+.dz-any.is-active { border-color: var(--gold); color: var(--gold-2); }
+.dz-qty { display: inline-flex; align-items: center; gap: 8px; padding: 3px; border-radius: 99px; border: 1px solid var(--line-2); }
+.dz-qty b { min-width: 28px; text-align: center; }
+.dz-submit { display: grid; gap: 12px; }
+.dz-submit > .muted { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.dz-sent { display: grid; justify-items: center; gap: 12px; padding: 40px 28px; text-align: center; }
+.dz-sent h2 { float: none; }
+.dz-mine h2 { font-size: 20px; }
+.dz-mine ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.dz-mine a { display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); }
+.dz-mine a:hover { border-color: var(--line-3); }
+.dz-pill { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: rgba(255, 255, 255, .06); color: var(--ink-2); }
+.dz-pill.is-new { background: rgba(214, 179, 123, .12); color: var(--gold-2); }
+.dz-pill.is-quoted { background: rgba(44, 69, 222, .2); color: #a9b8ff; }
+.dz-pill.is-accepted { background: rgba(120, 220, 44, .14); color: #9be86a; }
+.dz-pill.is-declined, .dz-pill.is-rejected { background: rgba(240, 117, 101, .12); color: #ffb3a9; }
+.page-hero .dz-pill { margin-top: 12px; }
+.dz-status { display: grid; gap: 22px; padding-top: 30px; padding-bottom: 70px; }
+@media (min-width: 900px) { .dz-status { grid-template-columns: 1fr 1.1fr; align-items: start; } }
+.dz-item { display: flex; align-items: center; gap: 14px; }
+.dz-item .art-wrap { flex: none; width: 64px; height: 64px; }
+.dz-item b { display: block; }
+.dz-desc { margin: 0; white-space: pre-wrap; color: var(--ink-2); }
+.dz-label { margin: 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.dz-side { display: grid; gap: 18px; }
+.dz-price { margin: 0; font-family: var(--serif); font-size: 36px; color: var(--gold-2); }
+.dz-price small { font-family: var(--sans); font-size: 15px; color: var(--ink-2); }
+.dz-quote .muted { display: flex; align-items: center; gap: 8px; margin: 0; }
+.dz-note { margin: 0; padding: 12px 14px; border-left: 2px solid var(--gold); border-radius: 0 10px 10px 0; background: rgba(214, 179, 123, .06); color: var(--ink-2); }
+.dz-note small { display: block; margin-bottom: 4px; font-size: 11.5px; color: var(--muted); }
+.dz-confirm fieldset { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.dz-confirm fieldset legend { float: none; margin-bottom: 4px; font-family: var(--caps); font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); }
+.dz-decline { justify-self: center; }
+.dz-info p { margin: 0; color: var(--ink-2); }
+.dz-info.is-accepted { justify-items: start; }
+.dz-cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 26px; }
+.dz-cta b { font-size: 18px; }
+.dz-cta p { margin: 4px 0 0; }
+.dz-pdp-link { margin-top: 14px; }

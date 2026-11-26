@@ -184,6 +184,28 @@ class DesignTests(TestCase):
         self.assertEqual(pickup.status_code, 201, pickup.content)
         self.assertEqual(float(pickup.json()['order']['shipping']), 0.0)
 
+    def test_delivery_pin_on_the_map(self):
+        made = self.make()
+        self.quote(made['number'])
+        self.assertEqual(self.accept(made, lat=55.75, lng=37.62).json()['fields'], {'location': 'invalid'})  # not in Georgia
+        res = self.accept(made, lat=41.7151, lng=44.8271)
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual(res.json()['order']['location'], {'lat': 41.7151, 'lng': 44.8271})
+        order = Order.objects.get(number=res.json()['order']['number'])
+        self.assertIn('google.com/maps', order.map_url)  # the courier's link
+
+    def test_request_form_location(self):
+        made = self.make(address='ზაირა არსენიშვილის ქუჩა', lat='41.7225', lng='44.7925')
+        r = self.api.get(f"/api/design/{made['number']}/", {'k': made['token']}).json()['request']
+        self.assertEqual((r['address'], r['location']), ('ზაირა არსენიშვილის ქუჩა', {'lat': 41.7225, 'lng': 44.7925}))
+        self.assertEqual(self.send(lat='55.75', lng='37.62').json()['fields'], {'location': 'invalid'})  # not in Georgia
+
+    def test_pickup_ignores_the_pin(self):
+        made = self.make()
+        self.quote(made['number'])
+        res = self.accept(made, shippingMethod='pickup', city='', address='', lat=41.7151, lng=44.8271)
+        self.assertIsNone(res.json()['order']['location'])
+
     @override_settings(PAYMENTS={**PAYPAL_ON, 'TEST_MODE': False})
     def test_confirm_with_paypal(self):
         with mock.patch('shop.payments.rates.requests.get') as nbg:

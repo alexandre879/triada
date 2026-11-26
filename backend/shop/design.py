@@ -25,7 +25,7 @@ from rest_framework.views import APIView
 from . import notify, sms
 from .auth import current_customer
 from .models import DesignImage, DesignRequest, Order, OrderItem, Product
-from .serializers import OrderPublicSerializer, err, money, normalize_phone, summarize
+from .serializers import OrderPublicSerializer, err, map_point, money, normalize_phone, summarize
 
 MAX_IMAGES = 3
 IMAGE_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.heic', '.heif'}
@@ -57,6 +57,9 @@ class DesignCreateSerializer(serializers.Serializer):
     phone = serializers.CharField(max_length=30)
     email = serializers.EmailField(required=False, allow_blank=True, default='')
     city = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
+    address = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
+    lat = serializers.FloatField(required=False, allow_null=True, default=None)
+    lng = serializers.FloatField(required=False, allow_null=True, default=None)
     lang = serializers.ChoiceField(choices=LANGS, default='ka')
     rights = serializers.BooleanField(default=False)  # "I may use these pictures"
     images = serializers.ListField(child=serializers.FileField(allow_empty_file=False), required=False, default=list)
@@ -87,6 +90,11 @@ class DesignCreateSerializer(serializers.Serializer):
         data['product'] = product
         if data['color'] and (not product or data['color'] not in product.colors):
             data['color'] = ''
+        data['location'] = None
+        if data['lat'] is not None or data['lng'] is not None:
+            data['location'] = map_point(data['lat'], data['lng'])
+            if not data['location']:
+                raise serializers.ValidationError({'location': err('invalid')})
         return data
 
 
@@ -104,6 +112,8 @@ def public(dr: DesignRequest) -> dict:
         'product': dr.product.slug if dr.product else '', 'productName': _names(dr.product),
         'description': dr.description, 'color': dr.color, 'qty': dr.qty,
         'firstName': dr.first_name, 'lastName': dr.last_name, 'phone': dr.phone, 'email': dr.email, 'city': dr.city,
+        'address': dr.address,
+        'location': {'lat': float(dr.location_lat), 'lng': float(dr.location_lng)} if dr.location_lat is not None else None,
         'images': [{'url': i.image.url, 'thumb': (i.thumb or i.image).url} for i in dr.images.all()],
         'quote': {
             'price': str(dr.quote_price), 'total': str(money(dr.quote_price * dr.qty)),
@@ -135,7 +145,8 @@ class DesignCreateView(APIView):
             dr = DesignRequest.objects.create(
                 product=d['product'], description=d['description'].strip(), color=d['color'], qty=d['qty'],
                 first_name=d['firstName'].strip(), last_name=d['lastName'].strip(), phone=d['phone'], email=d['email'],
-                city=d['city'].strip(), lang=d['lang'], customer=account)
+                city=d['city'].strip(), address=d['address'].strip(), lang=d['lang'], customer=account,
+                location_lat=d['location'][0] if d['location'] else None, location_lng=d['location'][1] if d['location'] else None)
             for f in d['images']:
                 DesignImage.objects.create(request=dr, image=f)
         transaction.on_commit(lambda: notify.send_async(notify.design_message(dr)))
@@ -159,6 +170,9 @@ class DesignAcceptSerializer(serializers.Serializer):
     city = serializers.CharField(max_length=60, required=False, allow_blank=True, default='')
     address = serializers.CharField(max_length=200, required=False, allow_blank=True, default='')
     note = serializers.CharField(max_length=500, required=False, allow_blank=True, default='')
+    # the delivery pin on the map (optional, as at checkout) — the courier opens it in Google Maps
+    lat = serializers.FloatField(required=False, allow_null=True, default=None)
+    lng = serializers.FloatField(required=False, allow_null=True, default=None)
     acceptTerms = serializers.BooleanField(default=False)
 
     def validate_acceptTerms(self, value):
@@ -176,12 +190,17 @@ class DesignAcceptSerializer(serializers.Serializer):
                 raise serializers.ValidationError({'paymentProvider': err('invalid')})
         else:
             data['paymentProvider'] = ''
+        data['location'] = None
         if data['shippingMethod'] == Order.Shipping.PICKUP:
             data['city'] = data['address'] = ''
         else:
             missing = {f: err('required') for f in ('city', 'address') if not data[f].strip()}
             if missing:
                 raise serializers.ValidationError(missing)
+            if data['lat'] is not None or data['lng'] is not None:
+                data['location'] = map_point(data['lat'], data['lng'])
+                if not data['location']:  # outside Georgia, or only half a point
+                    raise serializers.ValidationError({'location': err('invalid')})
         return data
 
 
@@ -208,6 +227,7 @@ class DesignAcceptView(APIView):
                 customer=current_customer(request) or dr.customer,
                 first_name=dr.first_name, last_name=dr.last_name, phone=dr.phone, email=dr.email,
                 city=d['city'].strip(), address=d['address'].strip(),
+                location_lat=d['location'][0] if d['location'] else None, location_lng=d['location'][1] if d['location'] else None,
                 note='\n'.join(filter(None, [d['note'].strip(), f'შენი დიზაინი: {dr.number}'])),
                 shipping_method=d['shippingMethod'], payment_method=d['paymentMethod'], payment_provider=d['paymentProvider'],
                 subtotal=subtotal, discount=totals['discount'], shipping_cost=totals['shipping'], total=totals['total'],

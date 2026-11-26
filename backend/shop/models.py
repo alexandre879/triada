@@ -585,6 +585,10 @@ class DesignRequest(models.Model):
     phone = models.CharField('ტელეფონი', max_length=20, db_index=True)
     email = models.EmailField('ელ-ფოსტა', blank=True)
     city = models.CharField('ქალაქი', max_length=60, blank=True)
+    address = models.CharField('მისამართი', max_length=200, blank=True)
+    # the delivery pin the customer dropped on the map (optional) — carried over to the order
+    location_lat = models.DecimalField('განედი', max_digits=9, decimal_places=6, null=True, blank=True)
+    location_lng = models.DecimalField('გრძედი', max_digits=9, decimal_places=6, null=True, blank=True)
     customer = models.ForeignKey(Customer, on_delete=models.SET_NULL, null=True, blank=True, related_name='design_requests',
                                  verbose_name='კლიენტის ანგარიში')
     lang = models.CharField('ენა', max_length=2, default='ka')

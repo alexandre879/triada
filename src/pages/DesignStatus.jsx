@@ -1,7 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { COLORS, CONFIG, SHIPPING_GROUPS } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
+import { useAccount } from '../lib/account.jsx';
 import { ApiError, api, errorKey } from '../lib/api.js';
 import { byId } from '../lib/catalog.jsx';
 import { rememberDesign, savedDesigns } from '../lib/designs.js';
@@ -13,6 +14,8 @@ import { foreignMoney, money, shippingFor } from '../lib/store.jsx';
 import { LAST_ORDER_KEY } from './Checkout.jsx';
 
 const TermsDialog = lazy(() => import('../components/TermsDialog.jsx'));
+const MapPicker = lazy(() => import('../components/MapPicker.jsx'));
+const inTbilisi = m => m.startsWith('tbilisi');
 
 /** The workshop's price is ready: delivery, payment, Terms → a normal order. */
 function Confirm({ request, k, onDeclined }) {
@@ -25,7 +28,13 @@ function Confirm({ request, k, onDeclined }) {
   const [ship, setShip] = useState('tbilisi');
   const [pay, setPay] = useState(choices[0] || 'cod');
   const defaultCity = { ka: 'თბილისი', ru: 'Тбилиси' }[lang] || 'Tbilisi';  // as at checkout
-  const [form, setForm] = useState({ city: request.city || defaultCity, address: '', note: '' });
+  // what the customer already marked on the request form carries over
+  const [form, setForm] = useState({ city: request.city || defaultCity, address: request.address || '', note: '' });
+  // the delivery pin, as at checkout (optional): the courier opens it in Google Maps
+  const { customer } = useAccount();
+  const [pin, setPin] = useState(() => request.location
+    || (customer?.lat != null && customer?.lng != null ? { lat: customer.lat, lng: customer.lng } : null));
+  const mapFilled = useRef({ address: '', city: '' });
   const [terms, setTerms] = useState(false);
   const [termsOpen, setTermsOpen] = useState(false);
   const [errors, setErrors] = useState({});
@@ -35,6 +44,16 @@ function Confirm({ request, k, onDeclined }) {
   const shipping = shippingFor(ship, subtotal);
   const total = subtotal + shipping;
   const set = key => e => { setForm(f => ({ ...f, [key]: e.target.value })); setErrors(er => ({ ...er, [key]: undefined })); };
+  // street name for the pin → the address fields, unless the customer typed something of their own
+  const onMapAddress = ({ address, city }) => {
+    setForm(f => {
+      const next = { ...f };
+      if (address && (!f.address.trim() || f.address === mapFilled.current.address)) { next.address = address; mapFilled.current.address = address; }
+      if (city && (!f.city.trim() || f.city === defaultCity || f.city === mapFilled.current.city)) { next.city = city; mapFilled.current.city = city; }
+      return next;
+    });
+    setErrors(er => ({ ...er, address: undefined, city: undefined, location: undefined }));
+  };
 
   const submit = async e => {
     e.preventDefault();
@@ -49,7 +68,8 @@ function Confirm({ request, k, onDeclined }) {
     try {
       const { order } = await api.acceptDesign(request.number, {
         k, shippingMethod: ship, paymentMethod: online ? 'card' : pay, paymentProvider: pay === 'paypal' ? 'paypal' : pay === 'card' ? bank.id : '',
-        city: form.city.trim(), address: form.address.trim(), note: form.note.trim(), acceptTerms: true
+        city: form.city.trim(), address: form.address.trim(), note: form.note.trim(), acceptTerms: true,
+        ...(ship !== 'pickup' && pin ? { lat: pin.lat, lng: pin.lng } : {})
       });
       rememberOrder(order);
       try { sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order)); } catch { /* storage unavailable */ }
@@ -116,6 +136,15 @@ function Confirm({ request, k, onDeclined }) {
               <input value={form.address} onChange={set('address')} autoComplete="street-address" maxLength={200} aria-invalid={!!errors.address} />
               {errors.address && <small className="err-msg" role="alert">{errors.address}</small>}
             </label>
+          </div>
+        )}
+        {ship !== 'pickup' && (
+          <div className="map-field">
+            <p className="map-field-head"><b>{t('map_title')}</b> <small>{t('map_sub')}</small></p>
+            <Suspense fallback={<div className="map-picker is-loading" />}>
+              <MapPicker value={pin} onChange={pt => { setPin(pt); setErrors(er => ({ ...er, location: undefined })); }}
+                onAddress={onMapAddress} area={inTbilisi(ship) ? 'tbilisi' : 'regions'} error={errors.location} />
+            </Suspense>
           </div>
         )}
         <label className="field">

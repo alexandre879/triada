@@ -580,12 +580,12 @@ class DesignRequestAdmin(ModelAdmin):
     list_filter = ['status', 'created_at']
     list_filter_submit = True
     search_fields = ['number', 'phone', 'first_name', 'last_name', 'email', 'description']
-    readonly_fields = ['number', 'status', 'product', 'color', 'qty', 'description', 'full_name', 'phone', 'email', 'city',
+    readonly_fields = ['number', 'status', 'product', 'color', 'qty', 'description', 'full_name', 'phone', 'email', 'city', 'address', 'map_link',
                        'lang', 'customer', 'order_link', 'send_whatsapp', 'customer_link', 'quoted_at', 'answered_at', 'created_at']
     fieldsets = [
         ('მოთხოვნა', {'fields': ['number', 'status', 'product', 'color', 'qty', 'description']}),
         ('ფასი კლიენტს', {'fields': ['quote_price', 'make_days', 'quote_note', 'send_whatsapp', 'customer_link']}),
-        ('კლიენტი', {'fields': ['full_name', 'phone', 'email', 'city', 'lang', 'customer']}),
+        ('კლიენტი', {'fields': ['full_name', 'phone', 'email', 'city', 'address', 'map_link', 'lang', 'customer']}),
         ('შედეგი', {'fields': ['order_link', 'quoted_at', 'answered_at', 'admin_note', 'created_at']}),
     ]
     inlines = [DesignImageInline]
@@ -607,6 +607,13 @@ class DesignRequestAdmin(ModelAdmin):
     @display(description='სახელი, გვარი')
     def full_name(self, obj):
         return obj.customer_name
+
+    @display(description='რუკაზე')
+    def map_link(self, obj):
+        if obj.location_lat is None:
+            return '—'
+        url = f'https://www.google.com/maps/search/?api=1&query={obj.location_lat},{obj.location_lng}'
+        return format_html('<a href="{}" target="_blank" rel="noopener">Google Maps-ში გახსნა</a>', url)
 
     @display(description='ნივთი')
     def item(self, obj):

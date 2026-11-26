@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { COLORS, CONFIG } from '../data.js';
 import Icon from '../components/Icon.jsx';
 import ProductArt from '../components/ProductArt.jsx';
@@ -16,6 +16,7 @@ import { usePageMeta } from '../lib/seo.js';
  * The workshop prices it in the admin; the customer then confirms on their private page (DesignStatus.jsx).
  */
 const MAX_IMAGES = 3;
+const MapPicker = lazy(() => import('../components/MapPicker.jsx'));
 const IMAGE_TYPES = /\.(jpe?g|png|webp|heic|heif)$/i;
 
 export const DESIGN_STATUS = ['new', 'quoted', 'accepted', 'declined', 'rejected'];
@@ -103,7 +104,9 @@ export default function Design() {
   usePageMeta(t('nav_design'), t('design_sub'));
   const [item, setItem] = useState(() => (query.product && byId(query.product) ? query.product : ''));
   const [files, setFiles] = useState([]);
-  const [form, setForm] = useState({ description: '', color: '', qty: 1, firstName: '', lastName: '', phone: '', email: '', city: '' });
+  const [form, setForm] = useState({ description: '', color: '', qty: 1, firstName: '', lastName: '', phone: '', email: '', city: '', address: '' });
+  const [pin, setPin] = useState(null);                 // where to deliver, marked on the map (as at checkout)
+  const mapFilled = useRef({ address: '', city: '' });
   const [rights, setRights] = useState(false);
   const [errors, setErrors] = useState({});
   const [alert, setAlert] = useState('');
@@ -114,10 +117,22 @@ export default function Design() {
   useEffect(() => { // signed in: fill in what the account knows
     if (!customer) return;
     setForm(f => ({ ...f, firstName: f.firstName || customer.firstName || '', lastName: f.lastName || customer.lastName || '',
-      email: f.email || customer.email || '', city: f.city || customer.city || '', phone: f.phone || (customer.phone || '').replace(/^\+995/, '') }));
+      email: f.email || customer.email || '', city: f.city || customer.city || '', address: f.address || customer.address || '',
+      phone: f.phone || (customer.phone || '').replace(/^\+995/, '') }));
+    if (customer.lat != null && customer.lng != null) setPin(pt => pt || { lat: customer.lat, lng: customer.lng });
   }, [customer]);
 
   const set = k => e => { setForm(f => ({ ...f, [k]: e.target.value })); setErrors(er => ({ ...er, [k]: undefined })); };
+  // street name for the pin → the address fields, unless the customer typed something of their own
+  const onMapAddress = ({ address, city }) => {
+    setForm(f => {
+      const next = { ...f };
+      if (address && (!f.address.trim() || f.address === mapFilled.current.address)) { next.address = address; mapFilled.current.address = address; }
+      if (city && (!f.city.trim() || f.city === mapFilled.current.city)) { next.city = city; mapFilled.current.city = city; }
+      return next;
+    });
+    setErrors(er => ({ ...er, location: undefined }));
+  };
   const addFiles = list => {
     const ok = [];
     let problem = '';
@@ -159,7 +174,8 @@ export default function Design() {
     data.append('product', item);
     data.append('color', product ? form.color : '');
     data.append('qty', String(form.qty));
-    ['description', 'firstName', 'lastName', 'phone', 'email', 'city'].forEach(k => data.append(k, form[k].trim()));
+    ['description', 'firstName', 'lastName', 'phone', 'email', 'city', 'address'].forEach(k => data.append(k, form[k].trim()));
+    if (pin) { data.append('lat', String(pin.lat)); data.append('lng', String(pin.lng)); }
     data.append('lang', lang);
     data.append('rights', 'true');
     files.forEach(f => data.append('images', f, f.name));
@@ -189,7 +205,7 @@ export default function Design() {
 
   const another = () => {
     setSent(null); setFiles([]); setRights(false); setErrors({});
-    setForm(f => ({ ...f, description: '', color: '', qty: 1 }));
+    setForm(f => ({ ...f, description: '', color: '', qty: 1 }));  // name, phone and place stay for the next one
   };
 
   return (
@@ -290,10 +306,23 @@ export default function Design() {
                   {errors.email && <small className="err-msg" role="alert">{errors.email}</small>}
                 </label>
               </div>
-              <label className="field">
-                <span>{t('co_city')}</span>
-                <input value={form.city} onChange={set('city')} autoComplete="address-level2" maxLength={60} />
-              </label>
+              <div className="field-row">
+                <label className="field">
+                  <span>{t('co_city')}</span>
+                  <input value={form.city} onChange={set('city')} autoComplete="address-level2" maxLength={60} />
+                </label>
+                <label className="field">
+                  <span>{t('co_address')}</span>
+                  <input value={form.address} onChange={set('address')} autoComplete="street-address" maxLength={200} />
+                </label>
+              </div>
+              <div className="map-field" data-field="location">
+                <p className="map-field-head"><b>{t('map_title')}</b> <small>{t('map_sub')}</small></p>
+                <Suspense fallback={<div className="map-picker is-loading" />}>
+                  <MapPicker value={pin} onChange={pt => { setPin(pt); setErrors(er => ({ ...er, location: undefined })); }}
+                    onAddress={onMapAddress} error={errors.location} />
+                </Suspense>
+              </div>
               <label className={`terms-check dz-rights ${errors.rights ? 'has-error' : ''}`} data-field="rights">
                 <input type="checkbox" checked={rights} onChange={e => { setRights(e.target.checked); setErrors(er => ({ ...er, rights: undefined })); }} />
                 <span className="terms-box-ui" aria-hidden="true"><Icon name="check" /></span>
